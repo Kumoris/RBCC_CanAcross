@@ -17,7 +17,6 @@ import './styles.css'
 import { SettingsPage, UserPicker } from './profile/Settings'
 import { useProfile } from './profile/useProfile'
 import { effectiveProfile, myPersona, type Persona } from './profile/persona'
-import { dietaryLabels } from './profile/options'
 import { DietaryCardPage } from './dietary-card/DietaryCardPage'
 import { buildProfile } from './profile/document.js'
 import { RestaurantPage } from './taste-of-home/RestaurantPage'
@@ -129,8 +128,7 @@ function App() {
           {!firstVisit && <Routes>
             <Route path="/" element={<>
               <Greeting user={user} zh={zh} />
-              <Results key={user.id} user={user} zh={zh} tab={tab} setTab={setTab} taste={visit.taste}
-                savedLabels={dietaryLabels(profile.answers, zh)} />
+              <Results key={user.id} user={user} zh={zh} tab={tab} setTab={setTab} taste={visit.taste} />
             </>} />
             <Route path="/dietary-card" element={<DietaryCardPage profile={profile} userId={user.id} zh={zh} />} />
             <Route path="/restaurants/:restaurantId" element={<RestaurantPage profile={profile} zh={zh}

@@ -2,7 +2,8 @@ import { useEffect, useId, useRef, useState, type ReactNode } from 'react'
 import { ChevronDown, Heart, Shuffle, SlidersHorizontal, Sparkles, X } from 'lucide-react'
 import { Link } from 'react-router-dom'
 import type { Dish } from '../matching/types'
-import { dimensions, type Dimension, type Extra, type Filters, type Ordering } from './discoverFilters'
+import { dimensions, extraOptions, type Dimension, type Extra, type Filters, type Ordering } from './discoverFilters'
+import type { SavedNeed } from './sessionNeeds'
 
 type DropdownProps = {
   label: string
@@ -57,8 +58,10 @@ function Dropdown({ label, count, dietary, children }: DropdownProps) {
 
 type Props = {
   zh: boolean
-  savedLabels: string[]
-  availableExtras: Extra[]
+  needs: SavedNeed[]
+  onToggleNeed: (id: string) => void
+  onRestore: () => void
+  coveredExtras: Extra[]
   extra: Extra[]
   onExtra: (id: Extra) => void
   dishes: Dish[]
@@ -82,40 +85,42 @@ const translations: Record<string, string> = {
 }
 
 export default function DiscoverFilters({
-  zh, savedLabels, availableExtras, extra, onExtra, dishes, filters, mode, onMode, showOrder, canUseFamiliar,
+  zh, needs, onToggleNeed, onRestore, coveredExtras, extra, onExtra, dishes, filters, mode, onMode, showOrder, canUseFamiliar,
   canShuffle, onShuffle, onToggle, onClear,
 }: Props) {
-  const count = savedLabels.length + extra.length
+  const paused = needs.filter(need => !need.checked).map(need => need.label)
+  const count = needs.length - paused.length + extra.length
   const tooltip = useId()
   const labelFor = (text: string) => zh ? translations[text] ?? text : text === 'No pork' ? 'No pork or pork derivatives' : text
   const chip = (text: string, remove: () => void) =>
     <button key={text} className="filter-chip" aria-label={(zh ? '移除' : 'Remove ') + labelFor(text)} onClick={remove}>
       {labelFor(text)} <X size={14} />
     </button>
-  const chips = [
-    ...dimensions.flatMap(({ label }) => filters[label].map(option => chip(option, () => onToggle(label, option)))),
-    ...extra.map(id => chip('No ' + id, () => onExtra(id))),
-  ]
+  const chips = dimensions.flatMap(({ label }) => filters[label].map(option => chip(option, () => onToggle(label, option))))
 
   return (
     <section aria-label={zh ? '探索广州筛选' : 'Discover filters'} className="discover-filters">
       <div className="discover-bar">
         <div className="discover-options">
           <Dropdown label={zh ? '饮食要求' : 'My Dietary Needs'} count={count} dietary>
-            {savedLabels.length > 0 && <fieldset>
+            <p>{zh ? '更改仅在本次探索广州时生效。' : 'Changes apply to this Discover session only.'}</p>
+            {needs.length > 0 && <fieldset>
               <legend>{zh ? '已保存的要求' : 'Saved requirements'}</legend>
-              {savedLabels.map(label => <label key={label}>
-                <input type="checkbox" checked disabled />{label}
+              {needs.map(need => <label key={need.id}>
+                <input type="checkbox" checked={need.checked} onChange={() => onToggleNeed(need.id)} />{need.label}
               </label>)}
             </fieldset>}
             <Link className="clear-filters" to="/settings">{zh ? '前往设置修改' : 'Edit in Settings'}</Link>
-            {availableExtras.length > 0 && <fieldset>
+            <fieldset>
               <legend>{zh ? '仅本次浏览追加' : 'Also avoid this session'}</legend>
-              {availableExtras.map(id => <label key={id}>
+              {extraOptions.map(id => <label key={id}>
                 <input type="checkbox" checked={extra.includes(id)} onChange={() => onExtra(id)} />
                 {labelFor('No ' + id)}
+                {coveredExtras.includes(id) && <span className="ml-auto text-xs text-teal">
+                  {zh ? '已有要求涵盖' : 'Already covered'}
+                </span>}
               </label>)}
-            </fieldset>}
+            </fieldset>
           </Dropdown>
           {dimensions.map(({ label, hint, options }) =>
             <Dropdown key={label} label={labelFor(label)} count={filters[label].length}>
@@ -152,6 +157,11 @@ export default function DiscoverFilters({
           </button>
         </div>}
       </div>
+      {paused.length > 0 && <div className="dietary-notice" role="status">
+        <span>{zh ? '结果可能不符合已临时关闭的要求（' + paused.join('、') + '）。'
+          : 'Results may conflict with saved needs you turned off (' + paused.join(', ') + ').'}</span>
+        <button className="clear-filters" onClick={onRestore}>{zh ? '恢复已保存的要求' : 'Reapply saved needs'}</button>
+      </div>}
       {chips.length > 0 && <div className="active-filters">
         {chips}
         <button className="clear-filters" onClick={onClear}>{zh ? '清除筛选' : 'Clear filters'}</button>

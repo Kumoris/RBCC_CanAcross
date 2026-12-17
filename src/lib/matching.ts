@@ -71,13 +71,17 @@ function* dishIngredients(dish: Dish) {
   }
 }
 
-export function matchDish(dish: Dish, user: User, restaurant: Restaurant): MatchResult {
+// Discover can override certification for the session without updating the saved profile.
+export type MatchingUser = User & { requireHalalMeat?: boolean }
+
+export function matchDish(dish: Dish, user: MatchingUser, restaurant: Restaurant): MatchResult {
   const forbidden = new Set([
     ...user.templates.flatMap(id => templates[id]),
     ...user.allergens,
     ...user.customExclusions,
   ])
-  const checkMeat = user.templates.includes('halal') && !restaurant.halalCertified
+  const requireHalalMeat = user.requireHalalMeat ?? user.templates.includes('halal')
+  const checkMeat = requireHalalMeat && !restaurant.halalCertified
   const reasons: MatchResult['reasons'] = []
   let confidence: Source = dish.ingredients.length ? 'merchant_confirmed' : 'ai_inferred'
 

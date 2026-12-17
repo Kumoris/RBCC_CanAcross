@@ -8,6 +8,7 @@ type Props<T> = Review & {
   mock: boolean
   browse: boolean
   filters: string[]
+  notice?: ReactNode
   matches: T[]
   pending: T[]
   empty: string
@@ -15,7 +16,7 @@ type Props<T> = Review & {
 }
 
 // Presentation only. Each page supplies its own lists and local state.
-export function ResultList<T>({ zh, mock, browse, filters, matches, pending, review, setReview, empty, render }: Props<T>) {
+export function ResultList<T>({ zh, mock, browse, filters, notice, matches, pending, review, setReview, empty, render }: Props<T>) {
   const t = (en: string, cn: string) => zh ? cn : en
   const showPending = review && pending.length > 0 && !browse
   const display = browse ? [...matches, ...pending] : showPending ? pending : matches
@@ -35,7 +36,7 @@ export function ResultList<T>({ zh, mock, browse, filters, matches, pending, rev
     <p className="scope">
       {filters.length > 0 && <strong>{filters.join(' / ')} · </strong>}
       {mock && t('Mock data for demos only. ', '模拟数据，仅供演示。')}
-      {t('Confirm details with staff.', '请与商家确认实际情况。')}
+      {notice ?? t('Confirm details with staff.', '请与商家确认实际情况。')}
     </p>
     {display.length ? <div className="cards grid sm:grid-cols-2 lg:grid-cols-3">{display.map(render)}</div> :
       <div className="empty-results">
