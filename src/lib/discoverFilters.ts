@@ -1,5 +1,6 @@
 import type { discover } from './guide'
 import type { Dish, User } from './matching'
+import templates from '../data/dietTemplates.json'
 
 type DishPick = ReturnType<typeof discover>[number]
 type Preferences = Pick<User, 'likes'> & {
@@ -19,13 +20,63 @@ function readable(tag: string) {
   return tag.replaceAll('_', ' ').replace(/^./, first => first.toUpperCase())
 }
 
-export function dietaryGroups(user: User) {
+export function profileNeeds(user: User) {
+  return {
+    templates: user.templates,
+    allergens: user.allergens,
+    customExclusions: user.customExclusions,
+    requireHalalMeat: user.templates.includes('halal'),
+  }
+}
+
+export type DietaryNeeds = ReturnType<typeof profileNeeds>
+
+type DietaryOption = {
+  label: string
+  saved: boolean
+  checked: boolean
+  coveredBy?: string
+  next: DietaryNeeds
+}
+
+function toggle<T>(selected: T[], value: T) {
+  return selected.includes(value) ? selected.filter(item => item !== value) : [...selected, value]
+}
+
+// Build options from the original profile so unchecked needs remain available.
+export function dietaryGroups(user: User, needs: DietaryNeeds): { label: string; items: DietaryOption[] }[] {
+  const exclusions = new Set([...user.customExclusions, 'seafood', 'pork', 'beef'])
   return [
-    { label: 'Dietary restrictions', items: user.templates.map(readable) },
-    // The halal template also enforces this separate restaurant rule in matchDish.
-    { label: 'Restaurant certification', items: user.templates.includes('halal') ? ['Halal-certified meat'] : [] },
-    { label: 'Food allergies', items: user.allergens.map(readable) },
-    { label: 'Excluded ingredients', items: user.customExclusions.map(readable) },
+    {
+      label: 'Dietary restrictions',
+      items: user.templates.map(id => ({
+        label: readable(id), saved: true, checked: needs.templates.includes(id),
+        next: { ...needs, templates: toggle(needs.templates, id) },
+      })),
+    },
+    {
+      label: 'Restaurant certification',
+      items: user.templates.includes('halal') ? [{
+        label: 'Halal-certified meat', saved: true, checked: needs.requireHalalMeat,
+        next: { ...needs, requireHalalMeat: !needs.requireHalalMeat },
+      }] : [],
+    },
+    {
+      label: 'Food allergies',
+      items: user.allergens.map(tag => ({
+        label: `${readable(tag)} allergy`, saved: true, checked: needs.allergens.includes(tag),
+        next: { ...needs, allergens: toggle(needs.allergens, tag) },
+      })),
+    },
+    {
+      label: 'Additional ingredient exclusions',
+      items: [...exclusions].map(tag => ({
+        label: `No ${tag.replaceAll('_', ' ')}`, saved: user.customExclusions.includes(tag),
+        checked: needs.customExclusions.includes(tag),
+        coveredBy: needs.templates.filter(id => templates[id].includes(tag)).map(readable).join(', '),
+        next: { ...needs, customExclusions: toggle(needs.customExclusions, tag) },
+      })),
+    },
   ].filter(group => group.items.length)
 }
 
@@ -41,11 +92,9 @@ export const dimensions = [
     label: 'Category',
     hint: 'From dish names',
     options: {
-      'Rice & Noodles': named(/\b(rice|noodles?|chow fun|congee)\b/i),
-      Chicken: named(/\bchicken\b/i),
-      Seafood: named(/\b(fish|shrimp)\b/i),
-      Vegetables: named(/\b(gai lan|bok choy)\b/i),
-      Desserts: named(/\b(pudding|egg tarts?|mango pomelo sago)\b/i),
+      Meals: named(/\b(chicken|gai lan|fish|congee|chow fun|noodle soup|bok choy|fried rice)\b/i),
+      Drinks: named(/\b(tea|coffee|juice|soda|smoothie|lemonade|drink)\b/i),
+      Snacks: named(/\b(rice rolls|pudding|har gow|egg tarts?|sesame balls|turnip cake|bao|sago)\b/i),
     },
   },
   {
@@ -58,16 +107,6 @@ export const dimensions = [
       Chilli: listed('chopped_chili'),
       Sesame: listed('sesame'),
       'Soy sauce': listed('soy_sauce'),
-    },
-  },
-  {
-    label: 'Texture',
-    hint: 'From available dish comparisons',
-    options: {
-      Crispy: described(/\b(crisp|crispy)\b/i),
-      Silky: described(/\bsilky\b/i),
-      Soft: described(/\bsoft\b/i),
-      Smooth: described(/\bsmooth\b/i),
     },
   },
   {
@@ -84,16 +123,10 @@ export const dimensions = [
 
 export type Dimension = typeof dimensions[number]['label']
 export type Filters = Record<Dimension, string[]>
-export const emptyFilters: Filters = { Category: [], Flavour: [], Texture: [], 'Cooking Method': [] }
+export const emptyFilters: Filters = { Category: [], Flavour: [], 'Cooking Method': [] }
 
 export function toggleFilter(filters: Filters, dimension: Dimension, option: string): Filters {
-  const selected = filters[dimension]
-  return {
-    ...filters,
-    [dimension]: selected.includes(option)
-      ? selected.filter(value => value !== option)
-      : [...selected, option],
-  }
+  return { ...filters, [dimension]: toggle(filters[dimension], option) }
 }
 
 export function filterDishes(eligible: DishPick[], filters: Filters) {

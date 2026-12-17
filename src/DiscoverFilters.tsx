@@ -1,16 +1,20 @@
 import { useEffect, useId, useRef, useState, type ReactNode } from 'react'
-import { ChevronDown, Heart, LockKeyhole, Shuffle, Sparkles, X } from 'lucide-react'
-import { dietaryGroups, dimensions, hasPreferences, type Dimension, type Filters, type Ordering } from './lib/discoverFilters'
+import { ChevronDown, Heart, Shuffle, SlidersHorizontal, Sparkles, X } from 'lucide-react'
+import {
+  dietaryGroups, dimensions, hasPreferences, profileNeeds,
+  type DietaryNeeds, type Dimension, type Filters, type Ordering,
+} from './lib/discoverFilters'
+import { dishes } from './lib/guide'
 import type { User } from './lib/matching'
 
 type DropdownProps = {
   label: string
   count: number
-  locked?: boolean
+  dietary?: boolean
   children: ReactNode
 }
 
-function Dropdown({ label, count, locked, children }: DropdownProps) {
+function Dropdown({ label, count, dietary, children }: DropdownProps) {
   const [open, setOpen] = useState(false)
   const id = useId()
   const container = useRef<HTMLDivElement>(null)
@@ -40,11 +44,11 @@ function Dropdown({ label, count, locked, children }: DropdownProps) {
 
   return (
     <div className="discover-dropdown" ref={container}>
-      <button ref={trigger} className="filter-pill" data-locked={locked} data-active={count > 0}
+      <button ref={trigger} className="filter-pill" data-dietary={dietary} data-active={count > 0}
         aria-expanded={open} aria-controls={open ? id : undefined} onClick={() => setOpen(!open)}>
-        {locked && <LockKeyhole size={14} />}
+        {dietary && <SlidersHorizontal size={14} />}
         {label}
-        {(locked || count > 0) && <span className="filter-count">{count}</span>}
+        {(dietary || count > 0) && <span className="filter-count">{count}</span>}
         <ChevronDown className="filter-chevron" size={15} />
       </button>
       {open && <div id={id} ref={panel} className="filter-panel" role="group" aria-label={label}>
@@ -56,6 +60,8 @@ function Dropdown({ label, count, locked, children }: DropdownProps) {
 
 type Props = {
   user: User
+  needs: DietaryNeeds
+  onNeedsChange: (needs: DietaryNeeds) => void
   filters: Filters
   mode: Ordering['mode']
   onMode: (mode: Ordering['mode']) => void
@@ -65,9 +71,13 @@ type Props = {
   onClear: () => void
 }
 
-export default function DiscoverFilters({ user, filters, mode, onMode, canShuffle, onShuffle, onToggle, onClear }: Props) {
-  const groups = dietaryGroups(user)
-  const count = groups.reduce((total, group) => total + group.items.length, 0)
+export default function DiscoverFilters({
+  user, needs, onNeedsChange, filters, mode, onMode, canShuffle, onShuffle, onToggle, onClear,
+}: Props) {
+  const groups = dietaryGroups(user, needs)
+  const items = groups.flatMap(group => group.items)
+  const count = items.filter(item => item.checked).length
+  const paused = items.filter(item => item.saved && !item.checked).map(item => item.label)
   const canUseFamiliar = hasPreferences(user)
   const tooltip = useId()
   const chips = dimensions.flatMap(({ label }) => filters[label].map(option =>
@@ -81,25 +91,36 @@ export default function DiscoverFilters({ user, filters, mode, onMode, canShuffl
     <section aria-label="Discover filters" className="discover-filters">
       <div className="discover-bar">
         <div className="discover-options">
-          <Dropdown label="My Dietary Needs" count={count} locked>
-            {groups.length === 0 && <p>No dietary needs recorded.</p>}
+          <Dropdown label="My Dietary Needs" count={count} dietary>
+            <p>Changes apply to this session only.</p>
             {groups.map(({ label, items }) =>
               <fieldset key={label}>
                 <legend>{label}</legend>
-                {items.map(item => <label key={item}><input type="checkbox" checked disabled />{item}</label>)}
+                {items.map(item =>
+                  <label key={item.label}>
+                    <input type="checkbox" checked={item.checked} onChange={() => onNeedsChange(item.next)}
+                      aria-label={item.label} aria-description={item.coveredBy ? `Also in ${item.coveredBy}` : undefined} />
+                    {item.label}
+                    {item.coveredBy && <span className="ml-auto text-xs text-teal">Also in {item.coveredBy}</span>}
+                  </label>
+                )}
               </fieldset>
             )}
           </Dropdown>
           {dimensions.map(({ label, hint, options }) =>
             <Dropdown key={label} label={label} count={filters[label].length}>
               <p>{hint}</p>
-              {Object.keys(options).map(option =>
-                <label key={option}>
-                  <input type="checkbox" checked={filters[label].includes(option)}
-                    onChange={() => onToggle(label, option)} />
-                  {option}
-                </label>
-              )}
+              {Object.entries(options).map(([option, matches]) => {
+                const available = dishes.some(matches)
+                return (
+                  <label key={option}>
+                    <input type="checkbox" checked={filters[label].includes(option)} disabled={!available}
+                      onChange={() => onToggle(label, option)} />
+                    {option}
+                    {!available && <span className="ml-auto text-xs">None listed</span>}
+                  </label>
+                )
+              })}
             </Dropdown>
           )}
         </div>
@@ -120,6 +141,13 @@ export default function DiscoverFilters({ user, filters, mode, onMode, canShuffl
           </button>
         </div>
       </div>
+      {paused.length > 0 && <div className="dietary-notice" role="status">
+        <span>Results may conflict with saved needs you turned off ({paused.join(', ')}).</span>
+        <button className="clear-filters" onClick={() => onNeedsChange({
+          ...profileNeeds(user),
+          customExclusions: [...new Set([...user.customExclusions, ...needs.customExclusions])],
+        })}>Reapply saved needs</button>
+      </div>}
       {chips.length > 0 && <div className="active-filters">
         {chips}
         <button className="clear-filters" onClick={onClear}>Clear filters</button>

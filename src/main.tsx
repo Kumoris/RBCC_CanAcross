@@ -9,7 +9,9 @@ import {
 } from 'lucide-react'
 import { discover, tasteOfHome, users } from './lib/guide'
 import DiscoverFilters from './DiscoverFilters'
-import { defaultMode, emptyFilters, filterDishes, orderDishes, shuffledOrder, toggleFilter, type Ordering } from './lib/discoverFilters'
+import {
+  defaultMode, emptyFilters, filterDishes, orderDishes, profileNeeds, shuffledOrder, toggleFilter, type Ordering,
+} from './lib/discoverFilters'
 import confidenceLabels from './data/confidence.json'
 import '@fontsource-variable/dm-sans'
 import '@fontsource-variable/fraunces'
@@ -106,8 +108,9 @@ function RestaurantCard({ item: { restaurant, count } }: { item: RestaurantPick 
 
 function Home({ user, tab, setTab }: { user: Persona; tab: Tab; setTab: (next: Tab) => void }) {
   const sheet = useRef<HTMLDialogElement>(null)
-  const recommendations = discover(user)
-  const places = tasteOfHome(user, recommendations)
+  const [needs, setNeeds] = useState(() => profileNeeds(user))
+  const recommendations = discover({ ...user, ...needs })
+  const places = tab === 'home' ? tasteOfHome(user) : []
   const [filters, setFilters] = useState(emptyFilters)
   const [ordering, setOrdering] = useState<Ordering>(() =>
     defaultMode(user) === 'familiar' ? { mode: 'familiar' } : shuffledOrder(recommendations, 'surprise')
@@ -131,6 +134,7 @@ function Home({ user, tab, setTab }: { user: Persona; tab: Tab; setTab: (next: T
         </button>}
       </div>
       {tab === 'discover' && <DiscoverFilters user={user} filters={filters} mode={ordering.mode}
+        needs={needs} onNeedsChange={setNeeds}
         onMode={mode => setOrdering(mode === 'familiar' ? { mode } : shuffledOrder(recommendations, mode, visible))}
         canShuffle={visible.length > 1}
         onShuffle={() => setOrdering(shuffledOrder(recommendations, ordering.mode, visible))}

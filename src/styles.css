@@ -290,7 +290,7 @@ body:has(dialog[open]) { overflow: hidden; }
 }
 .filter-pill:hover, .filter-pill[aria-expanded=true] { border-color: var(--color-teal); }
 .filter-pill[data-active=true], .filter-chip { color: var(--color-teal); background: #e5f4ed; border: 1px solid #95baad; }
-.filter-pill[data-locked=true] { color: white; background: var(--color-teal); border-color: var(--color-teal); }
+.filter-pill[data-dietary=true] { color: white; background: var(--color-teal); border-color: var(--color-teal); }
 .filter-pill[aria-expanded=true] .filter-chevron { transform: rotate(180deg); }
 .filter-count {
   min-width: 18px;
@@ -301,7 +301,7 @@ body:has(dialog[open]) { overflow: hidden; }
   color: white;
   background: var(--color-teal);
 }
-.filter-pill[data-locked=true] .filter-count { background: #ffffff35; }
+.filter-pill[data-dietary=true] .filter-count { background: #ffffff35; }
 .filter-panel, .discover-mode [role=tooltip] {
   position: absolute;
   z-index: 2;
@@ -339,6 +339,18 @@ body:has(dialog[open]) { overflow: hidden; }
 .filter-panel input { accent-color: var(--color-teal); width: 16px; height: 16px; flex-shrink: 0; }
 .filter-panel label:has(:enabled), .filter-panel input:enabled { cursor: pointer; }
 .filter-panel label:has(:enabled):is(:hover, :focus-within, :has(:checked)) { background: #f2f9f5; }
+.filter-panel label:has(:disabled) { color: #66736c; }
+.dietary-notice {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 10px;
+  margin-top: 12px;
+  border-radius: 12px;
+  padding: 6px 12px;
+  color: #875123;
+  background: #fff6e7;
+}
 .discover-order { flex-shrink: 0; width: min(100%, 440px); }
 .discover-shuffle {
   color: var(--color-teal);
@@ -377,7 +389,7 @@ body:has(dialog[open]) { overflow: hidden; }
 @media (max-width: 460px), (min-width: 1024px) and (max-width: 1259px) {
   .discover-filters { font-size: 12px; }
   .filter-pill { padding-inline: 9px 7px; gap: 4px; }
-  .filter-pill[data-active=true]:not([data-locked]) { padding-inline: 7px 5px; gap: 3px; }
+  .filter-pill[data-active=true]:not([data-dietary]) { padding-inline: 7px 5px; gap: 3px; }
   .filter-count { min-width: 16px; line-height: 16px; }
   .discover-options { gap: 5px; }
   .discover-mode button { padding-inline: 6px; }
@@ -396,5 +408,5 @@ body:has(dialog[open]) { overflow: hidden; }
   .discover-order { width: auto; }
 }
 @media (min-width: 1260px) {
-  .filter-pill[data-active=true]:not([data-locked]) { padding-inline: 9px 7px; gap: 5px; }
+  .filter-pill[data-active=true]:not([data-dietary]) { padding-inline: 9px 7px; gap: 5px; }
 }
