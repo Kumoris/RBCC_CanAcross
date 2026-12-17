@@ -1,9 +1,9 @@
 import { MY, GB, VN, US } from 'country-flag-icons/react/3x2'
 import { StrictMode, useEffect, useMemo, useState } from 'react'
 import { createRoot } from 'react-dom/client'
-import { BrowserRouter, Link, NavLink, Route, Routes, useLocation } from 'react-router-dom'
+import { BrowserRouter, Link, NavLink, Route, Routes, useLocation, useNavigate } from 'react-router-dom'
 import {
-  ArrowLeft, ChevronDown, Compass, Heart, House, Leaf, MapPin, MoonStar, NutOff, Search, Settings, Utensils, Waves,
+  ArrowLeft, ChevronDown, Compass, Heart, House, IdCard, Leaf, MapPin, MoonStar, NutOff, Search, Settings, Utensils, Waves,
 } from 'lucide-react'
 import { catalog, recommendationsFor, users } from './lib/guide'
 import { CuisineFilter, Results, type Filters } from './Results'
@@ -12,7 +12,8 @@ import '@fontsource-variable/fraunces'
 import './styles.css'
 import { SettingsPage, UserPicker } from './profile/Settings'
 import { useProfile } from './profile/useProfile'
-import { myPersona } from './profile/persona'
+import { demoProfile, myPersona } from './profile/persona'
+import { ContextCard, DietaryCardPage } from './dietary-card/DietaryCardPage'
 import { buildProfile } from './profile/document.js'
 import { RestaurantDetails } from './restaurant/RestaurantDetails'
 import { useRestaurantVisit, type TasteList } from './restaurant/navigation'
@@ -25,7 +26,7 @@ const flags: Record<string, typeof MY> = { MY, GB, VN, US }
 function Header(props: Parameters<typeof UserPicker>[0]) {
   const { user, zh } = props
   const { pathname } = useLocation()
-  const compact = pathname === '/settings' || pathname.startsWith('/restaurants/')
+  const compact = pathname === '/settings' || pathname === '/dietary-card' || pathname.startsWith('/restaurants/')
   return (
     <header className="bg-white border-b border-line">
       <div className={'wrap header-content' + (compact ? ' compact' : '')}>
@@ -104,8 +105,10 @@ function Placeholder({ title }: { title: string }) {
 
 function App() {
   const state = useProfile()
+  const navigate = useNavigate()
+  const fromCard = useLocation().state?.fromDietaryCard === true
   const visit = useRestaurantVisit()
-  const { userId, change, cuisines, setCuisines } = visit
+  const { userId, change, cuisines, setCuisines, onCard } = visit
   // Let a first-time visitor open a shared restaurant URL in browse mode.
   const [direct, setDirect] = useState(visit.onDetail || visit.fromDetails || visit.tasteHome)
   useEffect(() => {
@@ -119,12 +122,13 @@ function App() {
   const zh = user === mine && !state.showGuide ? mine.language === 'zh-CN' : demoLanguage ?? mine.language === 'zh-CN'
   const picker = { user, mine, change, zh }
   const day = new Intl.DateTimeFormat('sv-SE', { timeZone: 'Asia/Shanghai' }).format(new Date())
-  const result = useMemo(() => recommendationsFor(user, state.profile, { cuisines, asOf: day }),
-    [user, state.profile, cuisines, day])
+  const cardProfile = useMemo(() => user === mine ? state.profile : demoProfile(user), [mine, state.profile, user])
+  const result = useMemo(() => onCard ? null : recommendationsFor(user, state.profile, { cuisines, asOf: day }),
+    [onCard, user, state.profile, cuisines, day])
   // A temporary cuisine filter is not an answer to the dietary questionnaire.
   // Keep all engine decisions and the original Discover result intact.
   const restaurantView = useMemo(() => {
-    if (user !== mine || !cuisines.length) return result
+    if (!result || user !== mine || !cuisines.length) return result
     const { mode } = normalizeProfile(state.profile, catalog.ingredients)
     return { ...result, criteria: { ...result.criteria, mode } }
   }, [user, mine, cuisines, state.profile, result])
@@ -134,21 +138,26 @@ function App() {
   }
   useEffect(() => { document.documentElement.lang = zh ? 'zh-CN' : 'en' }, [zh])
   if (state.sync === 'loading') return <div className="loading-profile"><img src="/bowl.svg" alt="Beyond the Menu" /></div>
-  if (state.showGuide && !direct) return <iframe className="guide-frame" title="Create your plate" src="/canacross.html" />
+  if (state.showGuide && !direct && !onCard && !fromCard) return <iframe className="guide-frame" title="Create your plate" src="/canacross.html" />
   return (
     <>
       <Header {...picker} />
       <main className="wrap">
         <Routes>
-          <Route path="/" element={<Home user={user} result={tab === 'home' ? restaurantView : result} zh={zh} tab={tab} setTab={setTab}
+          <Route path="/" element={result && restaurantView && <Home user={user} result={tab === 'home' ? restaurantView : result} zh={zh} tab={tab} setTab={setTab}
             returnTo={visit.returnTo} cuisines={cuisines} setCuisines={setCuisines} />} />
-          <Route path="/restaurants/:restaurantId" element={<RestaurantDetails result={restaurantView} zh={zh}
+          <Route path="/dietary-card" element={<DietaryCardPage profile={cardProfile} userId={user.id} zh={zh} />} />
+          <Route path="/restaurants/:restaurantId" element={restaurantView && <RestaurantDetails result={restaurantView} zh={zh}
+            communicationSlot={context => <ContextCard context={context} profile={cardProfile} zh={zh} userId={user.id} />}
             userId={user.id} day={day} back={visit.back} switchLanguage={switchLanguage} />} />
           <Route path="/settings" element={<>
+            {fromCard && <button className="restaurant-return" onClick={() => navigate(-1)}>
+              <ArrowLeft size={17} />{zh ? '返回饮食卡' : 'Back to Dietary Card'}
+            </button>}
             {visit.fromDetails && <button className="restaurant-return" onClick={visit.backToRestaurant}>
               <ArrowLeft size={17} />{zh ? '返回餐厅' : 'Back to restaurant'}
             </button>}
-            <SettingsPage key={userId} {...picker} state={state} setDemoLanguage={setDemoLanguage} />
+            <SettingsPage key={userId} {...picker} state={state} setDemoLanguage={setDemoLanguage} fromCard={fromCard} />
           </>} />
           <Route path="/search" element={<Placeholder title="Search" />} />
         </Routes>
@@ -157,7 +166,10 @@ function App() {
         <NavLink to="/" onClick={() => window.scrollTo(0, 0)}>
           <House />{zh ? '首页' : 'Home'}
         </NavLink>
-        <NavLink to="/settings" state={visit.onDetail ? { fromRestaurant: true } : null}><Settings />{zh ? '设置' : 'Settings'}</NavLink>
+        <NavLink to="/dietary-card" state={{ tasteUser: userId }}><IdCard />{zh ? '饮食卡' : 'Dietary Card'}</NavLink>
+        <NavLink to="/settings" state={visit.onDetail ? { fromRestaurant: true } : onCard ? { fromDietaryCard: true } : null}>
+          <Settings />{zh ? '设置' : 'Settings'}
+        </NavLink>
       </nav>
     </>
   )

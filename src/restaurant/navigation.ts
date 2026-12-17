@@ -14,6 +14,7 @@ export type TasteList = {
 
 export function useRestaurantVisit() {
   const detail = useMatch('/restaurants/:restaurantId')
+  const onCard = !!useMatch('/dietary-card')
   const location = useLocation()
   const navigate = useNavigate()
   const entry: TasteList | undefined = detail ? location.state?.tasteList : undefined
@@ -28,17 +29,18 @@ export function useRestaurantVisit() {
 
   // Retain a changed demo selection on reload without replacing the return snapshot.
   useLayoutEffect(() => {
-    if (detail && userId !== activeUser) {
+    if ((detail || onCard) && userId !== activeUser) {
       navigate(location.pathname, { replace: true, state: { ...location.state, tasteUser: userId } })
     }
-  }, [detail, userId, activeUser, location, navigate])
+  }, [detail, onCard, userId, activeUser, location, navigate])
 
   useLayoutEffect(() => {
-    if (detail) {
-      remember(entry)
-      window.scrollTo(0, 0)
-    }
+    if (detail) remember(entry)
   }, [detail, entry])
+  // Opening and dismissing a communication card keeps the same restaurant.
+  useLayoutEffect(() => {
+    if (detail) window.scrollTo(0, 0)
+  }, [detail])
 
   function back() {
     if (entry) navigate(-1)
@@ -46,7 +48,7 @@ export function useRestaurantVisit() {
   }
 
   return {
-    onDetail: !!detail, back, backToRestaurant: () => navigate(-1),
+    onDetail: !!detail, onCard, back, backToRestaurant: () => navigate(-1),
     userId, change, cuisines, setCuisines,
     returnTo: location.key === list?.key ? list : undefined,
     fromDetails: location.state?.fromRestaurant === true,

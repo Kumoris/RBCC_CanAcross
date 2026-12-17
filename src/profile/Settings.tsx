@@ -29,7 +29,9 @@ const demoSummaries: Record<string, string[][]> = {
   alex: [[], ['Peanuts', '花生'], [], []],
 }
 
-export function SettingsPage({ state, setDemoLanguage, ...props }: SwitchProps & { state: ReturnType<typeof useProfile>; setDemoLanguage: (zh: boolean) => void }) {
+export function SettingsPage({ state, setDemoLanguage, fromCard, ...props }: SwitchProps & {
+  state: ReturnType<typeof useProfile>; setDemoLanguage: (zh: boolean) => void; fromCard?: boolean
+}) {
   const { profile, sync, save, retry } = state
   const { user, change, zh } = props
   const [expanded, setExpanded] = useState(false)
@@ -114,7 +116,10 @@ export function SettingsPage({ state, setDemoLanguage, ...props }: SwitchProps &
     {panel && <Editor key={panel} panel={panel} profile={profile} close={() => open(null)} save={next => {
       open(null)
       save(next)
-      if (!next) navigate('/')
+      if (!next) {
+        if (fromCard) navigate(-1)
+        else navigate('/')
+      }
     }} />}
   </div>
 }

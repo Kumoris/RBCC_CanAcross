@@ -188,7 +188,8 @@ nav a {
   flex-direction: column;
   gap: 4px;
   height: 70px;
-  width: min(45%, 240px);
+  flex: 1 1 0;
+  max-width: 240px;
   color: #69746e;
   font-size: 12px;
   font-weight: 600;

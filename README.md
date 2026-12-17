@@ -11,7 +11,7 @@ npm ci
 npm run dev
 ```
 
-Open the URL printed by Vite. The profile API starts automatically. Run `npm test` for matching and profile tests. Run `npm run build` followed by `npm run preview` to try the production bundle with the same API. This prototype is for one person at a time. Use fictional data only.
+Open the URL printed by Vite. The profile API starts automatically. Run `npm test` for matching, profile and dietary card tests. Run `npm run build` followed by `npm run preview` to try the production bundle with the same API. This prototype is for one person at a time. Use fictional data only.
 
 ## Guide and Settings
 
@@ -23,6 +23,10 @@ Keep the teammate's `local-canacross/` folder next to this repository, or set `C
 4. Switch between My profile, Amir, Maya, Linh and Alex using the header or Settings. Personal edits do not overwrite the four fixtures. Try Linh for the bánh cuốn comparison in Discover Guangzhou, or Alex to see dishes with peanut conflicts disappear.
 
 The JSON API and integration examples are documented in the [backend guide](backend/README.md). The profile file stays out of Git. A static-only host can retain edits in the browser but needs the API for file storage.
+
+## My Dietary Card
+
+Open [Dietary Card](http://localhost:5173/dietary-card) to show the active profile’s requirements in Chinese and English. Review any untranslated notes before using **Show to Staff**, **Save as Image** or **Copy Text**. In **Taste of Home**, choose **Show Dietary Card** at a restaurant or **Ask About This Dish** in a dish sheet to include local checks and conflicts. See the [Chinese handover guide](docs/dietary-card.md) for templates, privacy and test coverage.
 
 ## Data and matching
 
