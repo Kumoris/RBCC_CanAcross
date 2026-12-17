@@ -1,3 +1,4 @@
+import { LandingEntry } from './landing/LandingEntry'
 import { Onboarding } from './onboarding/Onboarding'
 import { fromGuide, toGuide } from './profile/guide'
 import './welcome.css'
@@ -161,5 +162,5 @@ function App() {
 }
 
 createRoot(document.getElementById('root')!).render(
-  <StrictMode><BrowserRouter><App /></BrowserRouter></StrictMode>
+  <StrictMode><BrowserRouter><LandingEntry><App /></LandingEntry></BrowserRouter></StrictMode>
 )
