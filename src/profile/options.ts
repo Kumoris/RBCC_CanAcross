@@ -1,5 +1,29 @@
 import { countries } from 'country-flag-icons'
+import religionFiltersRaw from '../data/religionFilters.json'
 import { standardAllergens, type Answers } from './guide'
+
+const religionTabooLabels = new Map<string, { zh: string; en: string }>()
+for (const rel of religionFiltersRaw.religions) {
+  for (const tb of rel.taboos) {
+    religionTabooLabels.set(tb.id, { zh: tb.nameZh, en: tb.nameEn })
+  }
+}
+
+const intensityLabels: Record<string, [string, string]> = {
+  light: ['清淡', 'Light'],
+  balanced: ['适中', 'Balanced'],
+  bold: ['浓重', 'Bold'],
+}
+const flavorPrefLabels: Record<string, [string, string]> = {
+  umami: ['鲜香', 'Umami'],
+  savory: ['咸香', 'Savory'],
+  tangy: ['酸爽', 'Tangy'],
+  sweet: ['偏甜', 'Sweet'],
+}
+const spicinessLabels: Record<string, [string, string]> = {
+  not_spicy: ['不辣', 'Not Spicy'],
+  spicy: ['有辣', 'Spicy'],
+}
 
 // Keys are the values returned by CanAcross. Labels never affect matching.
 export const options = {
@@ -53,11 +77,20 @@ export function countryName(code: string, zh: boolean) {
 
 export function summaries(a: Answers, zh: boolean) {
   const format = (items: string[]) => items.filter(Boolean).map(v => label(v, zh))
+  const relLabels = (a.religionTaboos ?? []).map(id => {
+    const item = religionTabooLabels.get(id)
+    return item ? (zh ? item.zh : item.en) : id
+  })
+  const v2Taste = [
+    a.tasteIntensity && intensityLabels[a.tasteIntensity]?.[zh ? 0 : 1],
+    ...(a.tasteFlavors ?? []).map(id => flavorPrefLabels[id]?.[zh ? 0 : 1]),
+    a.tasteSpiciness && spicinessLabels[a.tasteSpiciness]?.[zh ? 0 : 1],
+  ].filter(Boolean) as string[]
   return {
-    diet: [...format([...a.avoid, ...a.porkDetails, ...a.seaDetails]), a.other].filter(Boolean),
+    diet: [...relLabels, ...format([...a.avoid, ...a.porkDetails, ...a.seaDetails]), a.other].filter(Boolean),
     allergy: [...format(a.allergy), a.allergyUncertain ? zh ? '还不确定' : 'Not sure yet' : ''].filter(Boolean),
     veg: format([a.veg, ...a.vegAvoid, ...a.vegExtra]),
-    taste: [...format([...a.familiar, ...a.flavor]), a.customFamiliar, ...format(a.taste)].filter(Boolean),
+    taste: [...v2Taste, ...format([...a.familiar, ...a.flavor]), a.customFamiliar, ...format(a.taste)].filter(Boolean),
   }
 }
 
@@ -72,8 +105,7 @@ export function profileTags(a: Answers, zh: boolean) {
   const allergies = a.allergy.map(item => zh ? item + '过敏' : 'Allergy · ' + label(item, false))
   if (a.allergyUncertain) allergies.push(zh ? '过敏原待确认' : 'Allergens uncertain')
   const diet = a.veg === '非素食' ? [] : s.veg
-  const taste = [...a.flavor, ...a.familiar, ...(a.taste.includes('尝鲜') ? ['尝鲜'] : [])].map(item => label(item, zh))
-  if (a.customFamiliar) taste.push(a.customFamiliar)
-  const primary = [s.diet[0], allergies[0], diet[0], taste[0]]
-  return [...new Set([...primary, ...allergies, ...taste, ...diet, ...s.diet].filter(Boolean))]
+  const taste = s.taste
+  const primary = [s.diet[0], diet[0], allergies[0], taste[0]]
+  return [...new Set([...primary, ...s.diet, ...diet, ...allergies, ...taste].filter(Boolean))]
 }

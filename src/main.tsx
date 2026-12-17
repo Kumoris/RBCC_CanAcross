@@ -19,9 +19,11 @@ import { useProfile } from './profile/useProfile'
 import { effectiveProfile, myPersona, type Persona } from './profile/persona'
 import { DietaryCardPage } from './dietary-card/DietaryCardPage'
 import { buildProfile } from './profile/document.js'
-import { RestaurantPage } from './taste-of-home/RestaurantPage'
+import { CatalogVenuePage } from './taste-of-home/CatalogVenuePage'
 import { useRestaurantVisit } from './restaurant/navigation'
 import { LocationButton } from './LocationButton'
+import { LocationProvider } from './location/LocationProvider'
+import { SearchPage } from './SearchPage'
 
 const flags: Record<string, typeof MY> = { MY, GB, VN, US }
 
@@ -65,21 +67,12 @@ function Greeting({ user, zh }: { user: Persona; zh: boolean }) {
       <div className="tea-copy">
       <h1 id="welcome-title">CanAcross</h1>
       <p className="tea-intro">{zh ? '发现符合你口味和饮食要求的广州菜。' : 'Find Guangzhou dishes that fit your tastes and dietary needs.'}</p>
-      <LocationButton />
+      <LocationButton zh={zh} />
       <div className="profile flex items-center">
         <span>{Flag && <Flag className="flag" aria-hidden="true" />}{user.country}</span>
         <span><ProfileIcon size={16} />{user.profile}</span>
       </div>
       </div>
-    </section>
-  )
-}
-
-function Placeholder({ title }: { title: string }) {
-  return (
-    <section className="placeholder">
-      <h1>{title} — coming soon</h1>
-      <Link to="/" className="mt-6 inline-flex gap-2 items-center"><ArrowLeft size={18} /> Back home</Link>
     </section>
   )
 }
@@ -115,7 +108,7 @@ function App() {
   return (
     <>
       <Header {...picker} />
-      {(editing || firstVisit) && <Onboarding initial={toGuide(state.profile).settings}
+      {(editing || firstVisit) && <Onboarding initial={toGuide(state.profile).settings} zh={zh}
         onCancel={editing ? () => setEditing(false) : undefined}
         onComplete={settings => {
           const imported = fromGuide({ version: 1, initialized: true, settings })
@@ -125,27 +118,29 @@ function App() {
           return true
         }} />}
       <main className="wrap">
-        <EligibilityProvider userId={user.id} profile={profile}>
-          {!firstVisit && <Routes>
-            <Route path="/" element={<>
-              <Greeting user={user} zh={zh} />
-              <Results key={user.id} user={user} zh={zh} tab={tab} setTab={setTab} taste={visit.taste} />
-            </>} />
-            <Route path="/dietary-card" element={<DietaryCardPage profile={profile} userId={user.id} zh={zh} />} />
-            <Route path="/restaurants/:restaurantId" element={<RestaurantPage profile={profile} zh={zh}
-              userId={user.id} back={visit.back} switchLanguage={switchLanguage} />} />
-            <Route path="/settings" element={<>
-              {fromCard && <button className="restaurant-return" onClick={() => navigate(-1)}>
-                <ArrowLeft size={17} />{zh ? '返回饮食卡' : 'Back to Dietary Card'}
-              </button>}
-              {visit.fromDetails && <button className="restaurant-return" onClick={visit.backToRestaurant}>
-                <ArrowLeft size={17} />{zh ? '返回餐厅' : 'Back to restaurant'}
-              </button>}
-              <SettingsPage editGuide={() => setEditing(true)} key={userId} {...picker} state={state} setDemoLanguage={setDemoLanguage} fromCard={fromCard} />
-            </>} />
-            <Route path="/search" element={<Placeholder title="Search" />} />
-          </Routes>}
-        </EligibilityProvider>
+        <LocationProvider>
+          <EligibilityProvider userId={user.id} profile={profile}>
+            {!firstVisit && <Routes>
+              <Route path="/" element={<>
+                <Greeting user={user} zh={zh} />
+                <Results live key={user.id} user={user} zh={zh} tab={tab} setTab={setTab} taste={visit.taste} />
+              </>} />
+              <Route path="/dietary-card" element={<DietaryCardPage profile={profile} userId={user.id} zh={zh} />} />
+              <Route path="/restaurants/:restaurantId" element={<CatalogVenuePage profile={profile} zh={zh}
+                userId={user.id} back={visit.back} switchLanguage={switchLanguage} />} />
+              <Route path="/settings" element={<>
+                {fromCard && <button className="restaurant-return" onClick={() => navigate(-1)}>
+                  <ArrowLeft size={17} />{zh ? '返回饮食卡' : 'Back to Dietary Card'}
+                </button>}
+                {visit.fromDetails && <button className="restaurant-return" onClick={visit.backToRestaurant}>
+                  <ArrowLeft size={17} />{zh ? '返回餐厅' : 'Back to restaurant'}
+                </button>}
+                <SettingsPage editGuide={() => setEditing(true)} key={userId} {...picker} state={state} setDemoLanguage={setDemoLanguage} fromCard={fromCard} />
+              </>} />
+              <Route path="/search" element={<SearchPage profile={profile} zh={zh} />} />
+            </Routes>}
+          </EligibilityProvider>
+        </LocationProvider>
       </main>
       <nav aria-label="Main" className="fixed inset-x-0 bottom-0 flex justify-center bg-white border-t border-line">
         <NavLink to="/" onClick={() => window.scrollTo(0, 0)}>

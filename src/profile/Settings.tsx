@@ -1,12 +1,12 @@
 import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { ArrowLeftRight, Check, ChevronDown, ChevronRight, CircleCheck, CloudOff, Globe2, Languages, Leaf, LoaderCircle,
-  NutOff, Pencil, RotateCcw, ShieldCheck, Utensils } from 'lucide-react'
+import { ArrowLeftRight, Check, ChevronDown, ChevronRight, CircleCheck, CloudOff, Globe2, Landmark, Languages, Leaf, LoaderCircle,
+  NutOff, Pencil, RotateCcw, Sparkles } from 'lucide-react'
 import flag from 'country-flag-icons/unicode'
 import { users } from '../lib/guide'
 import type { Persona } from './persona'
-import { buildProfile, sections } from './document.js'
-import { Editor, titles, type Panel } from './Editor'
+import { buildProfile } from './document.js'
+import { Editor, titles, type Panel, type Section } from './Editor'
 import { profileTags, summaries } from './options'
 import type { useProfile } from './useProfile'
 import './settings.css'
@@ -21,12 +21,13 @@ export function UserPicker({ user, mine, change, zh }: SwitchProps) {
   </select>
 }
 
-const icons = { diet: ShieldCheck, allergy: NutOff, veg: Leaf, taste: Utensils }
-const demoSummaries: Record<string, string[][]> = {
-  amir: [['Halal', '清真饮食'], [], [], []],
-  maya: [[], [], ['Vegetarian', '素食'], []],
-  linh: [[], [], [], ['Soft & silky', '柔软、丝滑']],
-  alex: [[], ['Peanuts', '花生'], [], []],
+const displaySections: readonly Section[] = ['diet', 'veg', 'allergy', 'taste']
+const icons = { diet: Landmark, veg: Leaf, allergy: NutOff, taste: Sparkles }
+const demoSummaries: Record<string, Record<Section, [string, string] | []>> = {
+  amir: { diet: ['Halal', '清真饮食'], veg: [], allergy: [], taste: [] },
+  maya: { diet: [], veg: ['Vegetarian', '素食'], allergy: [], taste: [] },
+  linh: { diet: [], veg: [], allergy: [], taste: ['Soft & silky', '柔软、丝滑'] },
+  alex: { diet: [], veg: [], allergy: ['Peanuts', '花生'], taste: [] },
 }
 
 export function SettingsPage({ editGuide, state, setDemoLanguage, fromCard, ...props }: SwitchProps & {
@@ -40,7 +41,7 @@ export function SettingsPage({ editGuide, state, setDemoLanguage, fromCard, ...p
   const navigate = useNavigate()
   const t = (en: string, cn: string) => zh ? cn : en
   const mine = user.id === 'mine'
-  const tags = mine ? profileTags(profile.answers, zh) : demoSummaries[user.id].flatMap(pair => pair[zh ? 1 : 0] || [])
+  const tags = mine ? profileTags(profile.answers, zh) : Object.values(demoSummaries[user.id]).flatMap(pair => pair[zh ? 1 : 0] || [])
   const summary = summaries(profile.answers, zh)
   const failed = sync === 'offline' || sync === 'memory'
   const syncLabel = sync === 'saving' ? t('Saving…', '保存中…') :
@@ -76,9 +77,9 @@ export function SettingsPage({ editGuide, state, setDemoLanguage, fromCard, ...p
         {mine && <button className="setting-row" onClick={editGuide}>
           <Pencil size={17} /><strong>{t('Edit dining questionnaire', '编辑饮食问卷')}</strong><ChevronRight className="row-arrow" />
         </button>}
-        {sections.map((key, i) => {
+        {displaySections.map(key => {
           const Icon = icons[key]
-          const detail = mine ? summary[key].join(zh ? '、' : ', ') : demoSummaries[user.id]?.[i][zh ? 1 : 0]
+          const detail = mine ? summary[key].join(zh ? '、' : ', ') : demoSummaries[user.id]?.[key]?.[zh ? 1 : 0]
           return <button type="button" key={key} className="setting-row" disabled={!mine} onClick={() => open(key)}>
             <span className={'symbol ' + key}><Icon /></span>
             <span className="row-copy">

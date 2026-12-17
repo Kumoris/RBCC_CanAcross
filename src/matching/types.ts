@@ -41,12 +41,22 @@ export type Restaurant = Named & {
   cuisineCountries?: string[]
   cuisine?: string
   district?: string
+  businessArea?: string
   address?: string
   addressVerified?: boolean
+  latWgs84?: number
+  lonWgs84?: number
+  latGcj02?: number
+  lonGcj02?: number
+  distanceMeters?: number
+  rating?: number
+  priceRmb?: number
   openingHours?: string
   phone?: string
   priceLevel?: string
   image?: string
+  photoUrls?: string[]
+  badges?: string[]
   halalCertified?: boolean
   certifications?: Partial<Record<CertificationId, Certification>>
   venueDietType?: VenueDietType

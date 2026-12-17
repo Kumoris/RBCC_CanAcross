@@ -13,6 +13,10 @@ export function strings(value) {
 /** @param {unknown} value */
 const text = (value) => typeof value === 'string' ? value.trim() : ''
 
+const VALID_INTENSITIES = new Set(['light', 'balanced', 'bold'])
+const VALID_FLAVORS = new Set(['umami', 'savory', 'tangy', 'sweet'])
+const VALID_SPICINESS = new Set(['not_spicy', 'spicy'])
+
 /**
  * Keep the team's Chinese option values even in the English UI. Never infer
  * restrictions from religion or country. Clear only answers on inactive paths.
@@ -23,7 +27,21 @@ export function normalizeAnswers(input = {}) {
   const taste = strings(input.taste)
   const veg = text(input.veg)
   const familiar = taste.includes('熟悉的菜')
-  return {
+  const religionTaboos = strings(input.religionTaboos)
+  const rawIntensity = text(input.tasteIntensity)
+  const tasteIntensity = VALID_INTENSITIES.has(rawIntensity) ? rawIntensity : ''
+  const tasteFlavors = strings(input.tasteFlavors).filter(v => VALID_FLAVORS.has(v))
+  const rawSpiciness = text(input.tasteSpiciness)
+  const tasteSpiciness = VALID_SPICINESS.has(rawSpiciness) ? rawSpiciness : ''
+
+  /** @type {{
+   * completed: string[], avoid: string[], porkDetails: string[], seaDetails: string[],
+   * other: string, allergy: string[], allergyUncertain: boolean, veg: string,
+   * vegAvoid: string[], vegExtra: string[], taste: string[], familiar: string[],
+   * customFamiliar: string, flavor: string[],
+   * religionTaboos?: string[], tasteIntensity?: string, tasteFlavors?: string[], tasteSpiciness?: string
+   * }} */
+  const out = {
     completed: strings(input.completed).filter(key => sections.some(section => section === key)),
     avoid,
     porkDetails: avoid.includes('不吃猪肉') ? strings(input.porkDetails) : [],
@@ -39,6 +57,11 @@ export function normalizeAnswers(input = {}) {
     customFamiliar: familiar ? text(input.customFamiliar) : '',
     flavor: taste.includes('直接选口感/味道') ? strings(input.flavor) : [],
   }
+  if (religionTaboos.length) out.religionTaboos = religionTaboos
+  if (tasteIntensity) out.tasteIntensity = tasteIntensity
+  if (tasteFlavors.length) out.tasteFlavors = tasteFlavors
+  if (tasteSpiciness) out.tasteSpiciness = tasteSpiciness
+  return out
 }
 
 /**
@@ -62,6 +85,7 @@ export function buildProfile(info, raw, updatedAt = new Date().toISOString()) {
     restaurantMatching: {
       certifications: a.avoid.filter(x => x === '餐厅须有清真认证' || x === '餐厅须有犹太洁食认证'),
       restrictions: a.avoid,
+      ...(a.religionTaboos?.length ? { religionTaboos: a.religionTaboos } : {}),
       porkDetails: a.porkDetails,
       seaDetails: a.seaDetails,
       allergens: a.allergy.map(name => ({ name, status: 'confirmed' })),
@@ -75,6 +99,9 @@ export function buildProfile(info, raw, updatedAt = new Date().toISOString()) {
       modes: a.taste,
       familiar: strings([...a.familiar, a.customFamiliar]),
       flavors: a.flavor,
+      ...(a.tasteIntensity ? { tasteIntensity: a.tasteIntensity } : {}),
+      ...(a.tasteFlavors?.length ? { tasteFlavors: a.tasteFlavors } : {}),
+      ...(a.tasteSpiciness ? { tasteSpiciness: a.tasteSpiciness } : {}),
       explore: a.taste.includes('尝鲜'),
     },
     answers: a,
@@ -97,6 +124,18 @@ export function parseProfile(value) {
     if (Array.isArray(sample)
       ? !Array.isArray(field) || !field.every(x => typeof x === 'string')
       : typeof sample !== typeof field) throw new TypeError('Invalid answer: ' + key)
+  }
+  if (a.religionTaboos !== undefined && (!Array.isArray(a.religionTaboos) || !a.religionTaboos.every(x => typeof x === 'string'))) {
+    throw new TypeError('Invalid answer: religionTaboos')
+  }
+  if (a.tasteIntensity !== undefined && typeof a.tasteIntensity !== 'string') {
+    throw new TypeError('Invalid answer: tasteIntensity')
+  }
+  if (a.tasteFlavors !== undefined && (!Array.isArray(a.tasteFlavors) || !a.tasteFlavors.every(x => typeof x === 'string'))) {
+    throw new TypeError('Invalid answer: tasteFlavors')
+  }
+  if (a.tasteSpiciness !== undefined && typeof a.tasteSpiciness !== 'string') {
+    throw new TypeError('Invalid answer: tasteSpiciness')
   }
   return buildProfile(p.basicInfo, a, p.updatedAt)
 }
