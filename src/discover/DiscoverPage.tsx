@@ -72,10 +72,12 @@ function DishPrice({ dish, zh }: { dish: Dish; zh: boolean }) {
   if (typeof amount === 'string' && !/^\d+(\.\d{1,2})?$/.test(amount)) return null
   const yuan = Number(amount)
   if (!Number.isFinite(yuan) || yuan < 0) return null
+  const unit = servingUnit?.trim()
+  const showUnit = unit && !/^1\s*(?:bowl|plate|碗|盘|份)$/i.test(unit)
 
   return <div className="dish-price">
     <span>¥{Number.isInteger(yuan) ? yuan : yuan.toFixed(2)}</span>
-    {servingUnit && <small>{servingUnit}</small>}
+    {showUnit && <small>{unit}</small>}
   </div>
 }
 
