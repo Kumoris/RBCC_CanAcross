@@ -205,7 +205,6 @@ export function Editor({ panel, profile, close, save }: Props) {
                             />
                             <span className="religion-taboo-copy">
                               <span className="religion-taboo-title">{zh ? tb.nameZh : tb.nameEn}</span>
-                              <span className="religion-taboo-desc">{zh ? tb.descriptionZh : tb.descriptionEn}</span>
                             </span>
                           </label>
                           {tb.ruleType === 'certification_filter' && tb.certificationRule && (

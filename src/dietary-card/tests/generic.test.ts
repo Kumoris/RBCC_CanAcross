@@ -249,4 +249,38 @@ describe('Restrictions, venue questions and overlaps', () => {
     expect(en).toContain(original)
     expect(categories(card).at(-1)).toBe('closing')
   })
+
+  it('renders dedicated bilingual religion taboos and special certification checks from religionTaboos', () => {
+    const card = make({
+      religionTaboos: ['islam_no_pork', 'islam_no_alcohol', 'islam_no_pork_shared_wok', 'judaism_meat_dairy_separation'],
+    })
+    expect(card.state).toBe('ready')
+    expect(categories(card)).toContain('religion')
+    expect(categories(card)).toContain('questions')
+    const { zh, en } = body(card)
+    expect(zh).toContain('伊斯兰教（清真）')
+    expect(zh).toContain('禁猪肉及猪源制品')
+    expect(zh).toContain('禁酒精及含酒调料')
+    expect(zh).toContain('无猪肉')
+    expect(zh).toContain('肉奶分离')
+    expect(en).toContain('Islam (Halal)')
+    expect(en).toContain('No pork & pork derivatives')
+    expect(en).toContain('No mixing meat & dairy')
+  })
+
+  it('renders vegetarian preset and vegExtra allium/venue requirements clearly', () => {
+    const card = make({
+      veg: '奶素',
+      vegExtra: ['避开葱蒜等五辛', '必须是全素食餐厅'],
+    })
+    expect(card.state).toBe('ready')
+    expect(categories(card)).toContain('vegetarian')
+    expect(categories(card)).toContain('questions')
+    const { zh, en } = body(card)
+    expect(zh).toContain('奶素')
+    expect(zh).toContain('五辛')
+    expect(zh).toContain('只提供素食')
+    expect(en).toContain('lacto vegetarian')
+    expect(en).toContain('alliums')
+  })
 })

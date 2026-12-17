@@ -133,6 +133,7 @@ export type DishCardItem = {
   tasteTags: TasteTags
   cookingMethods: string[]
   flavorBridgeNotes: string
+  flavorBridgeNotesZh?: string
   taggingLayer: string
   confidenceGrade: string
   recipePriorN: number
@@ -166,6 +167,7 @@ export type DishDetailRecord = {
   cookingMethods: string[]
   textures: string[]
   flavorBridgeNotes: string
+  flavorBridgeNotesZh?: string
   factEntries: DishFactEntry[]
   confirmedTags: BilingualTag[]
   likelyHiddenTags: BilingualTag[]
@@ -178,6 +180,7 @@ export type DishDetailRecord = {
   vegetarianCompatibility: Record<string, string>
   religionStatus: Record<string, string>
   actionableTipsZh: string[]
+  actionableTipsEn?: string[]
   taggingLayer: string
   confidenceGrade: string
   recipePriorN: number
@@ -304,6 +307,7 @@ export function queryVenues(params: {
   homeCountry?: string
   search?: string
   statusTab?: 'matched' | 'pending' | 'all'
+  sortBy?: 'distance' | 'dish_count'
   offset?: number
   limit?: number
 }, signal?: AbortSignal): Promise<VenuesQueryResponse> {
@@ -343,6 +347,7 @@ export function queryDishes(params: {
   spiciness?: SpicinessId | null
   search?: string
   statusTab?: 'matched' | 'pending' | 'all'
+  sortBy?: 'distance' | 'venue_count'
   offset?: number
   limit?: number
 }, signal?: AbortSignal): Promise<DishesQueryResponse> {

@@ -1,6 +1,6 @@
 import { memo, useEffect, useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { BadgeCheck, CircleHelp, FileText, Info, MapPin, Settings, Sparkles, Store } from 'lucide-react'
+import { ArrowUpDown, CircleHelp, Info, MapPin, Settings, Sparkles, Store } from 'lucide-react'
 import { queryDishes, type DishCardItem, type DishesQueryResponse } from '../api/catalogApi'
 import { formatDistance, useUserLocation } from '../location/LocationProvider'
 import { cuisineName } from '../matching/catalog'
@@ -10,31 +10,6 @@ import { DishDetailSheet } from './DishDetailSheet'
 import './discover-page.css'
 
 const PAGE_SIZE = 24
-
-function EvidenceBadge({ item, zh }: { item: DishCardItem; zh: boolean }) {
-  if (item.taggingLayer.startsWith('A_')) {
-    return (
-      <span className="badge confirmed">
-        <BadgeCheck size={14} aria-hidden="true" />
-        {zh ? '精校标准菜' : 'Curated Recipe'}
-      </span>
-    )
-  }
-  if (item.recipePriorN >= 5) {
-    return (
-      <span className="badge disclosed">
-        <FileText size={14} aria-hidden="true" />
-        {zh ? `菜谱实证 (${item.recipePriorN})` : `Recipe Prior (${item.recipePriorN})`}
-      </span>
-    )
-  }
-  return (
-    <span className="badge estimated">
-      <Sparkles size={14} aria-hidden="true" />
-      {zh ? '名称与后厨先验' : 'Kitchen Prior'}
-    </span>
-  )
-}
 
 type Props = {
   active: boolean
@@ -47,6 +22,7 @@ type Props = {
 export const CatalogDiscover = memo(function CatalogDiscover({ active, zh, cuisines, profile, sharedFilters }: Props) {
   const { location, radiusKm } = useUserLocation()
   const [statusTab, setStatusTab] = useState<'matched' | 'pending'>('matched')
+  const [sortBy, setSortBy] = useState<'distance' | 'venue_count'>('distance')
   const [selectedDish, setSelectedDish] = useState<DishCardItem | null>(null)
 
   const [data, setData] = useState<DishesQueryResponse | null>(null)
@@ -73,7 +49,8 @@ export const CatalogDiscover = memo(function CatalogDiscover({ active, zh, cuisi
     flavorPreferences: sharedFilters.flavorPreferences,
     spiciness: sharedFilters.spiciness,
     statusTab,
-  }), [profile, sharedFilters, location.latWgs84, location.lonWgs84, radiusKm, cuisines, statusTab])
+    sortBy,
+  }), [profile, sharedFilters, location.latWgs84, location.lonWgs84, radiusKm, cuisines, statusTab, sortBy])
 
   useEffect(() => {
     if (!active) return
@@ -136,16 +113,31 @@ export const CatalogDiscover = memo(function CatalogDiscover({ active, zh, cuisi
             )}
           </div>
         )}
-        <Link to="/settings"><Settings size={15} />{zh ? '修改偏好' : 'Preferences'}</Link>
+        <div className="match-line-right">
+          <div className="catalog-sort-bar" role="group" aria-label={zh ? '菜品排序方式' : 'Sort dishes'}>
+            <ArrowUpDown size={13} aria-hidden="true" />
+            <button type="button" aria-pressed={sortBy === 'distance'} onClick={() => setSortBy('distance')}>
+              {zh ? '距离最近' : 'Nearest'}
+            </button>
+            <button type="button" aria-pressed={sortBy === 'venue_count'} onClick={() => setSortBy('venue_count')}>
+              {zh ? '在售餐厅最多' : 'Most venues'}
+            </button>
+          </div>
+          <Link to="/settings"><Settings size={15} />{zh ? '修改偏好' : 'Preferences'}</Link>
+        </div>
       </div>
 
       <p className="scope">
         {cuisines.length > 0 && <strong>{cuisines.map(id => cuisineName(id, zh)).join(' / ')} · </strong>}
         <span className="dish-notice">
           <Info size={14} aria-hidden="true" />
-          {zh
-            ? `当前仅展示已配齐实拍菜品图的广州经典菜，按距「${location.labelZh}」最近在售门店由近到远排序${radiusKm ? `（半径 ${radiusKm} km）` : '（全广州）'}。`
-            : `Showing dishes with verified dish photos only, sorted nearest-first from ${location.labelEn}${radiusKm ? ` (within ${radiusKm} km)` : ' (all Guangzhou)'}.`}
+          {sortBy === 'venue_count'
+            ? (zh
+                ? `当前仅展示已配齐实拍菜品图的广州经典菜，已按${radiusKm ? `「${location.labelZh}」${radiusKm} km 内` : '全广州'}在售餐厅数量由多到少排序。`
+                : `Showing dishes with verified photos, sorted by most serving venues${radiusKm ? ` within ${radiusKm} km of ${location.labelEn}` : ' across Guangzhou'}.`)
+            : (zh
+                ? `当前仅展示已配齐实拍菜品图的广州经典菜，按距「${location.labelZh}」最近在售门店由近到远排序${radiusKm ? `（半径 ${radiusKm} km）` : '（全广州）'}。`
+                : `Showing dishes with verified dish photos only, sorted nearest-first from ${location.labelEn}${radiusKm ? ` (within ${radiusKm} km)` : ' (all Guangzhou)'}.`)}
         </span>
       </p>
 
@@ -175,7 +167,6 @@ export const CatalogDiscover = memo(function CatalogDiscover({ active, zh, cuisi
                   {item.dishImage && (
                     <img src={item.dishImage} alt={zh ? item.nameZh : item.nameEn} loading="lazy" />
                   )}
-                  <EvidenceBadge item={item} zh={zh} />
                 </div>
                 <div className="info">
                   <div className="dish-title">
@@ -185,9 +176,6 @@ export const CatalogDiscover = memo(function CatalogDiscover({ active, zh, cuisi
                       {formatDistance(item.nearestVenueDistanceMeters, zh)}
                     </span>
                   </div>
-                  {item.nameEn && item.nameEn !== item.nameZh && (
-                    <p className="translation">{zh ? item.nameEn : item.nameZh}</p>
-                  )}
 
                   <div className="dish-attributes">
                     <span className="dish-tag intensity-tag">
@@ -213,7 +201,7 @@ export const CatalogDiscover = memo(function CatalogDiscover({ active, zh, cuisi
                   {!pending && item.flavorBridgeNotes && (
                     <p className="comparison">
                       <Sparkles size={14} aria-hidden="true" />
-                      <span className="line-clamp-2">{item.flavorBridgeNotes}</span>
+                      <span className="line-clamp-2">{zh ? (item.flavorBridgeNotesZh || item.flavorBridgeNotes) : item.flavorBridgeNotes}</span>
                     </p>
                   )}
                 </div>

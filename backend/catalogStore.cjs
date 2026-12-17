@@ -79,70 +79,49 @@ const VEG_BASE_TAGS = ['meat', 'poultry', 'land_animal', 'seafood', 'fish', 'cru
 const VEGAN_EXTRA_TAGS = ['animal_derived', 'egg', 'dairy', 'honey', 'bird_nest']
 const ALLIUM_TAGS = ['five_pungent', 'garlic', 'scallion', 'onion', 'chive', 'leek']
 
-// Verified 1-to-1 dish photo mapping (real food images in public/images/*.webp).
-// Discover defaults to showing only dishes with verified dish images until more photos are added.
-const VERIFIED_DISH_IMAGES = {
-  GZ_DISH_0001: '/images/rolls.webp',            // 肠粉
-  GZ_DISH_0641: '/images/rolls.webp',            // 鲜虾肠粉
-  GZ_DISH_0254: '/images/chicken.webp',          // 豉油鸡
-  GZ_DISH_0044: '/images/pudding.webp',          // 双皮奶
-  GZ_DISH_0036: '/images/har-gow.webp',          // 虾饺
-  GZ_DISH_0022: '/images/tarts.webp',            // 蛋挞
-  GZ_DISH_0048: '/images/edamame-chicken.webp',  // 烧鸡
-  GZ_DISH_2941: '/images/gai-lan.webp',          // 姜汁炒芥兰
-  GZ_DISH_3236: '/images/gai-lan.webp',          // 姜汁酒炒芥兰
-  GZ_DISH_0216: '/images/fish.webp',             // 清蒸鲈鱼
-  GZ_DISH_0966: '/images/fish.webp',             // 清蒸鱼
-  GZ_DISH_0052: '/images/congee.webp',           // 皮蛋瘦肉粥
-  GZ_DISH_1882: '/images/congee.webp',           // 瘦肉粥
-  GZ_DISH_0958: '/images/sesame-balls.webp',     // 煎堆
-  GZ_DISH_0029: '/images/chow-fun.webp',         // 干炒牛河
-  GZ_DISH_0024: '/images/wonton.webp',           // 云吞面
-  GZ_DISH_0131: '/images/douhua.webp',           // 豆花
-  GZ_DISH_0095: '/images/turnip-cake.webp',      // 萝卜糕
-  GZ_DISH_2544: '/images/turnip-cake.webp',      // 煎萝卜糕
-  GZ_DISH_0078: '/images/pork-buns.webp',        // 叉烧包
-  GZ_DISH_1380: '/images/bok-choy.webp',         // 炒菜心
-  GZ_DISH_3402: '/images/bok-choy.webp',         // 白灼菜心
-  GZ_DISH_0013: '/images/mango.webp',            // 杨枝甘露
-  GZ_DISH_1547: '/images/fried-rice.webp',       // 海鲜炒饭
-  GZ_DISH_0378: '/images/fried-rice.webp',       // 扬州炒饭
-  GZ_DISH_0211: '/images/fried-rice.webp',       // 蛋炒饭
-  // Batch 2: 20 visually verified Guangzhou / Chinese signature dish photos
-  GZ_DISH_0009: '/images/roast-goose.webp',      // 烧鹅
-  GZ_DISH_0016: '/images/white-cut-chicken.webp',// 白切鸡
-  GZ_DISH_0038: '/images/char-siu.webp',         // 叉烧
-  GZ_DISH_0006: '/images/claypot-rice.webp',     // 煲仔饭
-  GZ_DISH_0040: '/images/sampan-congee.webp',    // 艇仔粥
-  GZ_DISH_0018: '/images/roast-squab.webp',      // 红烧乳鸽
-  GZ_DISH_0043: '/images/siu-mai.webp',          // 干蒸烧卖
-  GZ_DISH_0083: '/images/lava-bun.webp',         // 流沙包
-  GZ_DISH_0054: '/images/chicken-feet.webp',     // 豉汁蒸凤爪
-  GZ_DISH_0084: '/images/pineapple-bun.webp',    // 菠萝包
-  GZ_DISH_0051: '/images/youtiao.webp',          // 油条
-  GZ_DISH_0132: '/images/steamed-ribs.webp',     // 豉汁排骨
-  GZ_DISH_0136: '/images/sweet-sour-pork.webp',  // 咕噜肉
-  GZ_DISH_0135: '/images/malai-go.webp',         // 马拉糕
-  GZ_DISH_0139: '/images/ginger-milk-curd.webp', // 姜撞奶
-  GZ_DISH_0191: '/images/lo-mai-gai.webp',       // 糯米鸡
-  GZ_DISH_0011: '/images/iced-lemon-tea.webp',   // 柠檬茶
-  GZ_DISH_0008: '/images/suancai-yu.webp',       // 酸菜鱼
-  GZ_DISH_0035: '/images/suanla-fen.webp',       // 酸辣粉
-  GZ_DISH_0037: '/images/lamb-skewers.webp',     // 羊肉串
-}
+// Verified 1-to-1 dish photo mapping loaded from backend/dishImagesMap.json (246 dishes).
+// Discover defaults to showing only dishes with verified dish images.
+const VERIFIED_DISH_IMAGES = (() => {
+  const mapPath = path.join(__dirname, 'dishImagesMap.json')
+  if (fs.existsSync(mapPath)) {
+    return JSON.parse(fs.readFileSync(mapPath, 'utf8'))
+  }
+  return {}
+})()
+
+// Bilingual flavor notes (EN->ZH) and ordering tips (ZH->EN)
+const DISH_NOTES_BILINGUAL = (() => {
+  const p = path.join(__dirname, 'dishNotesBilingual.json')
+  return fs.existsSync(p) ? JSON.parse(fs.readFileSync(p, 'utf8')) : { notesZh: {}, tipsEn: {} }
+})()
+
+// Supplement bilingual English names for dishes & venues missing English in source JSON
+const BILINGUAL_NAMES_MAP = (() => {
+  const mapPath = path.join(__dirname, 'bilingualNamesMap.json')
+  if (fs.existsSync(mapPath)) {
+    return JSON.parse(fs.readFileSync(mapPath, 'utf8'))
+  }
+  return { dishes: {}, venues: {} }
+})()
 
 function resolveDataDir() {
   if (process.env.CATALOG_DATA_DIR && fs.existsSync(process.env.CATALOG_DATA_DIR)) {
     return process.env.CATALOG_DATA_DIR
   }
   const candidates = [
+    path.resolve(__dirname, 'catalog_data'),
     path.resolve(__dirname, '..', '..', 'research', '04_供给侧与产品底层数据', '4.2_MVP结构化菜单与规则库', 'frontend_ready_data'),
     path.resolve(process.cwd(), '..', 'research', '04_供给侧与产品底层数据', '4.2_MVP结构化菜单与规则库', 'frontend_ready_data'),
   ]
   for (const dir of candidates) {
-    if (fs.existsSync(path.join(dir, 'gz_venues_complete_all.jsonl'))) return dir
+    if (
+      fs.existsSync(path.join(dir, 'gz_venues_prototype_demo.jsonl')) ||
+      fs.existsSync(path.join(dir, 'gz_venues_complete_all.jsonl'))
+    ) {
+      return dir
+    }
   }
-  throw new Error('Could not locate frontend_ready_data directory. Set CATALOG_DATA_DIR env var.')
+  throw new Error('Could not locate catalog data directory (backend/data or frontend_ready_data). Set CATALOG_DATA_DIR env var.')
 }
 
 function haversineMeters(lat1, lon1, lat2, lon2) {
@@ -326,11 +305,21 @@ function parseCriteria(profile, options = {}, religionTaboosById = null) {
     }
   }
 
-  // Session extras from UnifiedFilterBar (seafood, pork, beef)
+  // Session extras from UnifiedFilterBar (meat/seafood + specialty parts/ingredients exclusions)
   for (const ex of extras) {
     if (ex === 'pork') PORK_ALL_TAGS.forEach(t => excludedTags.add(t))
     else if (ex === 'beef') { excludedTags.add('beef'); excludedTags.add('beef_fat') }
     else if (ex === 'seafood') ['seafood', 'fish', 'crustacean', 'mollusc', 'shellfish', 'oyster_sauce', 'fish_sauce', 'shrimp_paste', 'seafood_stock'].forEach(t => excludedTags.add(t))
+    else if (ex === 'offal') ['offal', 'liver', 'intestine', 'tripe_stomach', 'kidney_heart_lung', 'brain', 'tongue'].forEach(t => excludedTags.add(t))
+    else if (ex === 'poultry_feet') ['chicken_feet', 'duck_goose_feet'].forEach(t => excludedTags.add(t))
+    else if (ex === 'trotter_ear_tail') excludedTags.add('trotter_ear_tail')
+    else if (ex === 'blood') excludedTags.add('blood')
+    else if (ex === 'preserved_egg') excludedTags.add('preserved_egg')
+    else if (ex === 'amphibian_reptile') excludedTags.add('amphibian_reptile')
+    else if (ex === 'pigeon_quail') excludedTags.add('pigeon_quail')
+    else if (ex === 'fish_head_skin') excludedTags.add('fish_head_skin')
+    else if (ex === 'cilantro_coriander') excludedTags.add('cilantro_coriander')
+    else if (ex === 'bone_in_fish_bones') ['bone_in', 'fine_fish_bones', 'whole_head_served'].forEach(t => excludedTags.add(t))
   }
 
   // Two-level Religion Filters (7 major religions x 42 flat editable taboos, UNION semantics)
@@ -430,7 +419,8 @@ class CatalogStore {
     const start = Date.now()
 
     // 1. Load atomic tag labels + 7-religion two-level filter rules
-    const rulesDir = path.resolve(this.dataDir, '..', 'rules')
+    const bundledRulesDir = path.join(this.dataDir, 'rules')
+    const rulesDir = fs.existsSync(bundledRulesDir) ? bundledRulesDir : path.resolve(this.dataDir, '..', 'rules')
     const rulesTaxonomy = path.join(rulesDir, 'atomic_tags_taxonomy.json')
     if (fs.existsSync(rulesTaxonomy)) {
       const tax = JSON.parse(await fs.promises.readFile(rulesTaxonomy, 'utf8'))
@@ -451,6 +441,9 @@ class CatalogStore {
     // 2. Load linked dishes
     const dishesRaw = JSON.parse(await fs.promises.readFile(path.join(this.dataDir, 'gz_dishes_for_complete_venues.json'), 'utf8'))
     for (const d of dishesRaw.dishes) {
+      if (d.names && !d.names.en_canonical && BILINGUAL_NAMES_MAP.dishes?.[d.dish_id]) {
+        d.names.en_canonical = BILINGUAL_NAMES_MAP.dishes[d.dish_id]
+      }
       const exp = d.atomic_facts?.expanded_tags_by_status || {}
       d._confirmed = new Set(exp.confirmed || [])
       d._likely = new Set(exp.likely_hidden || [])
@@ -486,6 +479,9 @@ class CatalogStore {
     for await (const line of rl) {
       if (!line.trim()) continue
       const v = JSON.parse(line)
+      if (v.names && !v.names.en && BILINGUAL_NAMES_MAP.venues?.[v.venue_id]) {
+        v.names.en = BILINGUAL_NAMES_MAP.venues[v.venue_id]
+      }
       this.venues.push(v)
       this.venuesById.set(v.venue_id, v)
       const dist = v.location?.district || '未知'
@@ -1073,6 +1069,7 @@ class CatalogStore {
       },
       cookingMethods: dish.sensory_profile?.cooking_methods || [],
       flavorBridgeNotes: dish.sensory_profile?.flavor_bridge_notes || '',
+      flavorBridgeNotesZh: DISH_NOTES_BILINGUAL.notesZh?.[dish.dish_id] || '',
       taggingLayer: dish.audit_meta?.tagging_layer || 'C_title_and_kitchen_prior',
       confidenceGrade: dish.audit_meta?.confidence_grade || '',
       recipePriorN: dish.audit_meta?.recipe_prior_n || 0,
@@ -1145,6 +1142,7 @@ class CatalogStore {
       cookingMethods: dish.sensory_profile?.cooking_methods || [],
       textures: dish.sensory_profile?.textures || [],
       flavorBridgeNotes: dish.sensory_profile?.flavor_bridge_notes || '',
+      flavorBridgeNotesZh: DISH_NOTES_BILINGUAL.notesZh?.[dish.dish_id] || '',
       factEntries,
       confirmedTags: (exp.confirmed || []).map(t => ({ id: t, ...this.tagLabel(t) })),
       likelyHiddenTags: (exp.likely_hidden || []).map(t => ({ id: t, ...this.tagLabel(t) })),
@@ -1152,6 +1150,7 @@ class CatalogStore {
       vegetarianCompatibility: dish.derived_classifications?.vegetarian_compatibility || {},
       religionStatus: dish.derived_classifications?.religion_taboo_hits?.by_religion_default_status || {},
       actionableTipsZh: dish.derived_classifications?.actionable_dining_tips_zh || [],
+      actionableTipsEn: DISH_NOTES_BILINGUAL.tipsEn?.[dish.dish_id] || [],
       taggingLayer: dish.audit_meta?.tagging_layer || '',
       confidenceGrade: dish.audit_meta?.confidence_grade || '',
       recipePriorN: dish.audit_meta?.recipe_prior_n || 0,
@@ -1221,14 +1220,22 @@ class CatalogStore {
       }
     }
 
-    // Strict distance ascending sort (as requested: distance sort only for now)
+    // Sort within active distance radius: 'distance' (default) or 'dish_count' (most recorded dishes first)
+    const sortBy = body.sortBy === 'dish_count' ? 'dish_count' : 'distance'
+    const totalDishes = v => v.path_b_menu_derived?.matched_dish_count ?? 0
     const byDistance = (a, b) => a.dist - b.dist || a.v.venue_id.localeCompare(b.v.venue_id)
-    matched.sort(byDistance)
-    pending.sort(byDistance)
+    const byDishCount = (a, b) =>
+      totalDishes(b.v) - totalDishes(a.v) ||
+      b.ev.matchedDishIds.length - a.ev.matchedDishIds.length ||
+      a.dist - b.dist ||
+      a.v.venue_id.localeCompare(b.v.venue_id)
+    const comparator = sortBy === 'dish_count' ? byDishCount : byDistance
+    matched.sort(comparator)
+    pending.sort(comparator)
 
     let target
     if (criteria.mode === 'browse' || statusTab === 'all') {
-      target = [...matched, ...pending].sort(byDistance)
+      target = [...matched, ...pending].sort(comparator)
     } else if (statusTab === 'pending') {
       target = pending
     } else {
@@ -1441,14 +1448,20 @@ class CatalogStore {
       }
     }
 
-    // Strict distance ascending sort (nearest serving restaurant first)
+    // Sort within active distance radius: 'distance' (default) or 'venue_count' (most serving venues in radius first)
+    const sortBy = body.sortBy === 'venue_count' ? 'venue_count' : 'distance'
     const byNearestDist = (a, b) => a.nearestDist - b.nearestDist || a.d.dish_id.localeCompare(b.d.dish_id)
-    matched.sort(byNearestDist)
-    pending.sort(byNearestDist)
+    const byVenueCount = (a, b) =>
+      b.nearbyCount - a.nearbyCount ||
+      a.nearestDist - b.nearestDist ||
+      a.d.dish_id.localeCompare(b.d.dish_id)
+    const comparator = sortBy === 'venue_count' ? byVenueCount : byNearestDist
+    matched.sort(comparator)
+    pending.sort(comparator)
 
     let target
     if (criteria.mode === 'browse' || statusTab === 'all') {
-      target = [...matched, ...pending].sort(byNearestDist)
+      target = [...matched, ...pending].sort(comparator)
     } else if (statusTab === 'pending') {
       target = pending
     } else {

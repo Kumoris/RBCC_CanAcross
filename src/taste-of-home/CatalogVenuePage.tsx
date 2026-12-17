@@ -193,9 +193,6 @@ export function CatalogVenuePage({ profile, userId, zh, back, switchLanguage }: 
           <div className="rd-title">
             <h1 ref={heading} tabIndex={-1}>{title}</h1>
           </div>
-          {venue.nameEn && venue.nameEn !== venue.nameZh && (
-            <p className="rd-translation">{zh ? venue.nameEn : venue.nameZh}</p>
-          )}
 
           {/* Real DB Metrics Row: Distance + Avg Price + Rating + Cuisine + District */}
           <p className="rd-meta rd-meta-metrics">
@@ -387,9 +384,6 @@ export function CatalogVenuePage({ profile, userId, zh, back, switchLanguage }: 
                   <span className="rd-thumb"><Photo src={dish.dishImage ?? undefined} food /></span>
                   <span className="rd-item-description">
                     <strong>{zh ? dish.nameZh : (dish.nameEn || dish.nameZh)}</strong>
-                    {dish.nameEn && dish.nameEn !== dish.nameZh && (
-                      <span lang={zh ? 'en' : 'zh-CN'}>{zh ? dish.nameEn : dish.nameZh}</span>
-                    )}
                     <span className="rd-item-taste-inline">
                       {zh ? dish.tasteTags.intensityZh : dish.tasteTags.intensityEn}
                       {dish.tasteTags.flavorPreferences.length > 0 && (
@@ -402,7 +396,11 @@ export function CatalogVenuePage({ profile, userId, zh, back, switchLanguage }: 
                         <Icon size={16} />
                         <span>
                           <b>{statusName(st, zh)}</b>
-                          {topReason && ' · ' + (zh ? topReason.messageZh : topReason.messageEn)}
+                          {detail.criteria.mode === 'restricted' && st === 'MATCHED'
+                            ? (zh
+                                ? ' · 常规做法未见忌口（暂无门店配料实证，点单请核实）'
+                                : ' · No restricted items in typical recipe (unverified by venue — confirm on order)')
+                            : topReason && ' · ' + (zh ? topReason.messageZh : topReason.messageEn)}
                         </span>
                       </span>
                     )}

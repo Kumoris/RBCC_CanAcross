@@ -128,15 +128,11 @@ export function DishDetailSheet({
 
           {dish && <>
             <h2 id="rd-dish-title">{zh ? dish.nameZh : (dish.nameEn || dish.nameZh)}</h2>
-            {(dish.nameEn !== dish.nameZh || dish.aliases.length > 1) && (
+            {zh && dish.aliases.length > 1 && (
               <p className="rd-translation">
-                {dish.nameEn !== dish.nameZh ? (zh ? dish.nameEn : dish.nameZh) : ''}
-                {dish.aliases.length > 1 && (
-                  <span>
-                    {dish.nameEn !== dish.nameZh ? ' · ' : ''}
-                    {zh ? '常见别名：' : 'Aliases: '}{dish.aliases.slice(0, 4).join(zh ? '、' : ', ')}
-                  </span>
-                )}
+                <span>
+                  常见别名：{dish.aliases.slice(0, 4).join('、')}
+                </span>
               </p>
             )}
 
@@ -161,7 +157,7 @@ export function DishDetailSheet({
             {dish.flavorBridgeNotes && (
               <p className="sheet-bridge-note">
                 <Sparkles size={15} aria-hidden="true" />
-                <span>{dish.flavorBridgeNotes}</span>
+                <span>{zh ? (dish.flavorBridgeNotesZh || dish.flavorBridgeNotes) : dish.flavorBridgeNotes}</span>
               </p>
             )}
 
@@ -183,20 +179,28 @@ export function DishDetailSheet({
             <div className="rd-recipe">
               <dl>
                 <div>
-                  <dt>{zh ? '明确主料与调料（Confirmed）' : 'Confirmed ingredients & sauces'}</dt>
+                  <dt>{zh ? '明确主料与调料' : 'Confirmed ingredients & sauces'}</dt>
                   <dd>
-                    {confirmedFacts.length > 0
-                      ? confirmedFacts.map(f => f.labelZh).join('、')
-                      : dish.confirmedTags.length > 0
-                        ? dish.confirmedTags.map(t => (zh ? t.zh : t.en)).join(zh ? '、' : ', ')
-                        : (zh ? '以标准菜名常规做法为准' : 'Standard dish baseline')}
+                    {zh
+                      ? (confirmedFacts.length > 0
+                          ? confirmedFacts.map(f => f.labelZh).join('、')
+                          : dish.confirmedTags.length > 0
+                            ? dish.confirmedTags.map(t => t.zh).join('、')
+                            : '以标准菜名常规做法为准')
+                      : (dish.confirmedTags.length > 0
+                          ? dish.confirmedTags.map(t => t.en).join(', ')
+                          : 'Standard dish baseline')}
                   </dd>
                 </div>
 
-                {likelyFacts.length > 0 && (
+                {(zh ? likelyFacts.length > 0 : dish.likelyHiddenTags.length > 0) && (
                   <div>
-                    <dt>{zh ? '后厨常见隐性配料（Likely Hidden）' : 'Likely hidden kitchen ingredients'}</dt>
-                    <dd>{likelyFacts.map(f => f.labelZh).join('、')}</dd>
+                    <dt>{zh ? '后厨常见隐性配料' : 'Likely hidden kitchen ingredients'}</dt>
+                    <dd>
+                      {zh
+                        ? likelyFacts.map(f => f.labelZh).join('、')
+                        : dish.likelyHiddenTags.map(t => t.en).join(', ')}
+                    </dd>
                   </div>
                 )}
 
@@ -221,16 +225,20 @@ export function DishDetailSheet({
                 <div className="sheet-tips">
                   <h4><ShieldAlert size={16} aria-hidden="true" />{zh ? '广州点单避坑提醒' : 'Guangzhou ordering tips'}</h4>
                   <ul>
-                    {dish.actionableTipsZh.map((tip, i) => <li key={i}>{tip}</li>)}
+                    {(zh || !dish.actionableTipsEn?.length ? dish.actionableTipsZh : dish.actionableTipsEn).map((tip, i) => <li key={i}>{tip}</li>)}
                   </ul>
                 </div>
               )}
 
               <p className="rd-source">
                 <AlertTriangle size={14} aria-hidden="true" />
-                {zh
-                  ? `证据层：${dish.taggingLayer}${dish.recipePriorN > 0 ? `（参考 ${dish.recipePriorN} 份菜谱）` : ''} · 菜谱数据仅作先验参考，请以门店现场确认为准。`
-                  : `Evidence: ${dish.taggingLayer}${dish.recipePriorN > 0 ? ` (${dish.recipePriorN} recipes)` : ''} · Recipe priors only; always confirm with restaurant staff.`}
+                {status === 'EXCLUDED'
+                  ? (zh ? '结论：不建议点这道菜。' : 'Verdict: Not recommended for you.')
+                  : status === 'NEEDS_CONFIRMATION'
+                    ? (zh ? '结论：可能含忌口成分，点单前请向店员确认。' : 'Verdict: May contain restricted items — confirm before ordering.')
+                    : status === 'MATCHED'
+                      ? (zh ? '结论：常规做法符合你的饮食要求。' : 'Verdict: Typical recipe fits your dietary needs.')
+                      : (zh ? '常规做法参考。' : 'Typical recipe reference.')}
               </p>
             </div>
 

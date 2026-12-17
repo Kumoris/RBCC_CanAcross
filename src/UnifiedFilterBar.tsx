@@ -9,7 +9,6 @@ import type {
   SpicinessId,
 } from './api/catalogApi'
 import religionFiltersRaw from './data/religionFilters.json'
-import type { Extra } from './discover/discoverFilters'
 import { DistanceFilter } from './location/DistanceFilter'
 import { standardAllergens, type Profile } from './profile/guide'
 import { label as optionLabel } from './profile/options'
@@ -22,7 +21,7 @@ export type SharedCatalogFilters = {
   intensity: IntensityId | null
   flavorPreferences: FlavorPreferenceId[]
   spiciness: SpicinessId | null
-  extras: Extra[]
+  extras: string[]
   pausedNeeds: string[]
   selectedReligionId: string | null
   religionTabooIds: string[]
@@ -130,6 +129,19 @@ const FLAVOR_OPTIONS: { id: FlavorPreferenceId; zh: string; en: string }[] = [
 const SPICINESS_OPTIONS: { id: SpicinessId; zh: string; en: string }[] = [
   { id: 'not_spicy', zh: '不辣', en: 'Not Spicy' },
   { id: 'spicy', zh: '有辣', en: 'Spicy' },
+]
+
+const SPECIAL_EXCLUSION_OPTIONS: { id: string; zh: string; en: string }[] = [
+  { id: 'offal', zh: '不吃内脏', en: 'No offal' },
+  { id: 'poultry_feet', zh: '不吃鸡爪/鸭掌', en: 'No chicken/duck feet' },
+  { id: 'trotter_ear_tail', zh: '不吃猪脚/蹄耳尾', en: 'No trotters/ears/tail' },
+  { id: 'blood', zh: '不吃血制品', en: 'No animal blood' },
+  { id: 'preserved_egg', zh: '不吃皮蛋', en: 'No century egg' },
+  { id: 'amphibian_reptile', zh: '不吃牛蛙/甲鱼', en: 'No frog/turtle' },
+  { id: 'pigeon_quail', zh: '不吃乳鸽', en: 'No pigeon/squab' },
+  { id: 'fish_head_skin', zh: '不吃鱼头/鱼皮', en: 'No fish head/skin' },
+  { id: 'cilantro_coriander', zh: '不吃香菜', en: 'No cilantro' },
+  { id: 'bone_in_fish_bones', zh: '不吃带骨/细鱼刺', en: 'No bone-in/pin bones' },
 ]
 
 const CATEGORY_OPTIONS: { id: MenuCategoryId; zh: string; en: string }[] = [
@@ -240,7 +252,16 @@ export function UnifiedFilterBar({ zh, religionFilters, filters, setFilters }: P
   const tasteCount =
     (filters.intensity ? 1 : 0) +
     filters.flavorPreferences.length +
-    (filters.spiciness ? 1 : 0)
+    (filters.spiciness ? 1 : 0) +
+    filters.extras.length
+
+  const toggleExtra = (id: string) =>
+    setFilters(prev => ({
+      ...prev,
+      extras: prev.extras.includes(id)
+        ? prev.extras.filter(x => x !== id)
+        : [...prev.extras, id],
+    }))
 
   const toggleCategory = (id: MenuCategoryId) =>
     setFilters(prev => ({
@@ -340,6 +361,11 @@ export function UnifiedFilterBar({ zh, religionFilters, filters, setFilters }: P
       label: SPICINESS_OPTIONS.find(o => o.id === filters.spiciness)?.[zh ? 'zh' : 'en'] ?? filters.spiciness,
       remove: () => setFilters(prev => ({ ...prev, spiciness: null })),
     }] : []),
+    ...filters.extras.map(id => ({
+      key: 'ext-' + id,
+      label: SPECIAL_EXCLUSION_OPTIONS.find(o => o.id === id)?.[zh ? 'zh' : 'en'] ?? id,
+      remove: () => toggleExtra(id),
+    })),
     ...filters.menuCategories.map(id => ({
       key: 'cat-' + id,
       label: CATEGORY_OPTIONS.find(o => o.id === id)?.[zh ? 'zh' : 'en'] ?? id,
@@ -430,7 +456,6 @@ export function UnifiedFilterBar({ zh, religionFilters, filters, setFilters }: P
                             />
                             <span className="religion-taboo-copy">
                               <span className="religion-taboo-title">{zh ? tb.nameZh : tb.nameEn}</span>
-                              <span className="religion-taboo-desc">{zh ? tb.descriptionZh : tb.descriptionEn}</span>
                             </span>
                           </label>
                           {tb.ruleType === 'certification_filter' && tb.certificationRule && (
@@ -461,7 +486,7 @@ export function UnifiedFilterBar({ zh, religionFilters, filters, setFilters }: P
             panelClassName="taste-prefs-panel"
           >
             <fieldset className="taste-group">
-              <legend>{zh ? '素食流派（单选，再次点击取消）' : 'Vegetarian diet (single, tap again to clear)'}</legend>
+              <legend>{zh ? '素食流派（单选）' : 'Vegetarian diet (single)'}</legend>
               <div className="taste-pill-grid">
                 {VEG_OPTIONS.map(opt => {
                   const active = filters.veg === opt.id
@@ -485,7 +510,7 @@ export function UnifiedFilterBar({ zh, religionFilters, filters, setFilters }: P
             </fieldset>
 
             <fieldset className="taste-group">
-              <legend>{zh ? '额外要求（可多选 / 取消）' : 'Additional requirements (optional)'}</legend>
+              <legend>{zh ? '额外要求（多选）' : 'Additional requirements (multi)'}</legend>
               {VEG_EXTRA_OPTIONS.map(opt => (
                 <label key={opt.id}>
                   <input
@@ -516,7 +541,7 @@ export function UnifiedFilterBar({ zh, religionFilters, filters, setFilters }: P
             icon={<NutOff size={14} />}
             panelClassName="taste-prefs-panel"
           >
-            <p>{zh ? '勾选需要避开的过敏原（同步筛选食物与餐厅，每项均可取消）' : 'Avoid selected allergens across dishes & venues (tap to toggle)'}</p>
+            <p>{zh ? '勾选需要避开的过敏原' : 'Select allergens to avoid'}</p>
             <div className="taste-pill-grid allergen-grid">
               {standardAllergens.map(item => (
                 <button
@@ -549,7 +574,7 @@ export function UnifiedFilterBar({ zh, religionFilters, filters, setFilters }: P
             panelClassName="taste-prefs-panel"
           >
             <fieldset className="taste-group">
-              <legend>{zh ? '① 口味轻重（单选，再次点击取消）' : '1. Intensity (single, tap again to clear)'}</legend>
+              <legend>{zh ? '① 口味轻重（单选）' : '1. Intensity (single)'}</legend>
               <div className="taste-pill-grid">
                 {INTENSITY_OPTIONS.map(opt => (
                   <button
@@ -566,7 +591,7 @@ export function UnifiedFilterBar({ zh, religionFilters, filters, setFilters }: P
             </fieldset>
 
             <fieldset className="taste-group">
-              <legend>{zh ? '② 风味偏好（多选，再次点击取消）' : '2. Flavour (multi, tap again to clear)'}</legend>
+              <legend>{zh ? '② 风味偏好（多选）' : '2. Flavour (multi)'}</legend>
               <div className="taste-pill-grid">
                 {FLAVOR_OPTIONS.map(opt => (
                   <button
@@ -583,7 +608,7 @@ export function UnifiedFilterBar({ zh, religionFilters, filters, setFilters }: P
             </fieldset>
 
             <fieldset className="taste-group">
-              <legend>{zh ? '③ 辣度（单选，再次点击取消）' : '3. Spiciness (single, tap again to clear)'}</legend>
+              <legend>{zh ? '③ 辣度（单选）' : '3. Spiciness (single)'}</legend>
               <div className="taste-pill-grid">
                 {SPICINESS_OPTIONS.map(opt => (
                   <button
@@ -599,11 +624,28 @@ export function UnifiedFilterBar({ zh, religionFilters, filters, setFilters }: P
               </div>
             </fieldset>
 
+            <fieldset className="taste-group">
+              <legend>{zh ? '④ 部位与特殊食材排除（多选）' : '4. Exclude parts & ingredients (multi)'}</legend>
+              <div className="taste-pill-grid">
+                {SPECIAL_EXCLUSION_OPTIONS.map(opt => (
+                  <button
+                    type="button"
+                    key={opt.id}
+                    className="taste-opt-pill"
+                    aria-pressed={filters.extras.includes(opt.id)}
+                    onClick={() => toggleExtra(opt.id)}
+                  >
+                    {zh ? opt.zh : opt.en}
+                  </button>
+                ))}
+              </div>
+            </fieldset>
+
             {tasteCount > 0 && (
               <button
                 type="button"
                 className="clear-filters"
-                onClick={() => setFilters(prev => ({ ...prev, intensity: null, flavorPreferences: [], spiciness: null }))}
+                onClick={() => setFilters(prev => ({ ...prev, intensity: null, flavorPreferences: [], spiciness: null, extras: [] }))}
               >
                 {zh ? '全部取消选择' : 'Clear all preferences'}
               </button>
@@ -612,7 +654,7 @@ export function UnifiedFilterBar({ zh, religionFilters, filters, setFilters }: P
 
           {/* 5. Category */}
           <Dropdown label={zh ? '分类' : 'Category'} count={filters.menuCategories.length}>
-            <p>{zh ? '按餐品大类筛选（再次点击可取消勾选）' : 'Filter dishes & venues by meal category'}</p>
+            <p>{zh ? '按餐品大类筛选（多选）' : 'Filter by meal category (multi)'}</p>
             {CATEGORY_OPTIONS.map(opt => (
               <label key={opt.id}>
                 <input type="checkbox" checked={filters.menuCategories.includes(opt.id)} onChange={() => toggleCategory(opt.id)} />

@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { BadgeCheck, ChevronRight, CircleHelp, Globe, MapPin, Settings, Star, Store, Utensils } from 'lucide-react'
+import { ArrowUpDown, BadgeCheck, ChevronRight, CircleHelp, Globe, Info, MapPin, Settings, Star, Store, Utensils } from 'lucide-react'
 import { queryVenues, type VenueSummary, type VenuesQueryResponse } from '../api/catalogApi'
 import { formatDistance, useUserLocation } from '../location/LocationProvider'
 import { cuisineName } from '../matching/catalog'
@@ -13,15 +13,17 @@ import './taste-of-home.css'
 
 const PAGE_SIZE = 24
 
-function CatalogRestaurantCard({ item, zh, browse, hasFilters, userId, cuisines }: {
+function CatalogRestaurantCard({ item, zh, browse, hasDietaryRules, hasFilters, userId, cuisines }: {
   item: VenueSummary
   zh: boolean
   browse: boolean
+  hasDietaryRules: boolean
   hasFilters: boolean
   userId: string
   cuisines: string[]
 }) {
   const pending = !browse && item.status === 'NEEDS_CONFIRMATION'
+  const unverifiedSafeMatch = !browse && hasDietaryRules && item.status === 'MATCHED' && item.halalStatus !== 'certified'
   const link = useOpenRestaurant(item.venueId, userId, cuisines, pending)
 
   const footerLabel = browse
@@ -40,17 +42,27 @@ function CatalogRestaurantCard({ item, zh, browse, hasFilters, userId, cuisines 
     <a {...link} className="card restaurant" data-status={browse ? 'BROWSE' : item.status} data-venue={item.venueId}>
       <div className="photo">
         <Photo src={item.coverPhoto} />
-        {item.signageBadges.length > 0 && (
-          <span className="badge signage-l2">
-            <BadgeCheck size={15} />
-            {item.signageBadges.map(b => (zh ? b.zh : b.en)).join(' · ')}
-          </span>
-        )}
-        {!item.signageBadges.length && item.badges.length > 0 && (
-          <span className="badge authority">
-            <BadgeCheck size={15} />
-            {item.badges[0]}
-          </span>
+        {(item.signageBadges.length > 0 || item.badges.length > 0 || unverifiedSafeMatch) && (
+          <div className="venue-photo-badges">
+            {item.signageBadges.length > 0 && (
+              <span className="venue-photo-pill signage-l2">
+                <BadgeCheck size={14} aria-hidden="true" />
+                {item.signageBadges.map(b => (zh ? b.zh : b.en)).join(' · ')}
+              </span>
+            )}
+            {!item.signageBadges.length && item.badges.length > 0 && (
+              <span className="venue-photo-pill authority">
+                <BadgeCheck size={14} aria-hidden="true" />
+                {item.badges[0]}
+              </span>
+            )}
+            {unverifiedSafeMatch && (
+              <span className="venue-photo-pill unverified-match">
+                <Info size={13} aria-hidden="true" />
+                {zh ? '常规做法推定 · 暂无门店实证' : 'Recipe-based · Unverified'}
+              </span>
+            )}
+          </div>
         )}
       </div>
 
@@ -62,9 +74,6 @@ function CatalogRestaurantCard({ item, zh, browse, hasFilters, userId, cuisines 
             {formatDistance(item.distanceMeters, zh)}
           </span>
         </div>
-        {item.nameEn && item.nameEn !== item.nameZh && (
-          <p className="translation">{zh ? item.nameEn : item.nameZh}</p>
-        )}
         <p className="meta venue-meta-rich">
           <span>{zh ? item.cuisineZh : item.cuisineEn}</span>
           <span>·</span>
@@ -74,11 +83,6 @@ function CatalogRestaurantCard({ item, zh, browse, hasFilters, userId, cuisines 
           <span>·</span>
           <span className="venue-rating"><Star size={13} aria-hidden="true" />{item.rating.toFixed(1)}</span>
         </p>
-        {item.sampleDishes.length > 0 && (
-          <p className="venue-sample-dishes">
-            {item.sampleDishes.map(d => (zh ? d.zh : (d.en || d.zh))).filter(Boolean).join(zh ? '、' : ', ')}
-          </p>
-        )}
       </div>
 
       <footer>
@@ -103,6 +107,7 @@ type Props = {
 export function CatalogVenuesPage({ user, profile, zh, cuisines, sharedFilters, review, setReview }: Props) {
   const { location, radiusKm } = useUserLocation()
   const [homeCountryOnly, setHomeCountryOnly] = useState(false)
+  const [sortBy, setSortBy] = useState<'distance' | 'dish_count'>('distance')
   const [data, setData] = useState<VenuesQueryResponse | null>(null)
   const [items, setItems] = useState<VenueSummary[]>([])
   const [loading, setLoading] = useState(false)
@@ -131,7 +136,8 @@ export function CatalogVenuesPage({ user, profile, zh, cuisines, sharedFilters, 
     homeCountryOnly,
     homeCountry: user.homeCountry,
     statusTab: statusTab as 'matched' | 'pending',
-  }), [profile, sharedFilters, location.latWgs84, location.lonWgs84, radiusKm, cuisines, homeCountryOnly, user.homeCountry, statusTab])
+    sortBy,
+  }), [profile, sharedFilters, location.latWgs84, location.lonWgs84, radiusKm, cuisines, homeCountryOnly, user.homeCountry, statusTab, sortBy])
 
   useEffect(() => {
     const controller = new AbortController()
@@ -166,6 +172,7 @@ export function CatalogVenuesPage({ user, profile, zh, cuisines, sharedFilters, 
   }
 
   const browse = data?.criteria.mode === 'browse'
+  const hasDietaryRules = data?.criteria.mode === 'restricted'
   const matchedCount = data?.counts.matched ?? 0
   const pendingCount = data?.counts.pending ?? 0
   const showPending = !browse && review && pendingCount > 0
@@ -205,14 +212,29 @@ export function CatalogVenuesPage({ user, profile, zh, cuisines, sharedFilters, 
             )}
           </div>
         )}
-        <Link to="/settings"><Settings size={15} />{zh ? '修改偏好' : 'Preferences'}</Link>
+        <div className="match-line-right">
+          <div className="catalog-sort-bar" role="group" aria-label={zh ? '餐厅排序方式' : 'Sort restaurants'}>
+            <ArrowUpDown size={13} aria-hidden="true" />
+            <button type="button" aria-pressed={sortBy === 'distance'} onClick={() => setSortBy('distance')}>
+              {zh ? '距离最近' : 'Nearest'}
+            </button>
+            <button type="button" aria-pressed={sortBy === 'dish_count'} onClick={() => setSortBy('dish_count')}>
+              {zh ? '已收录菜品最多' : 'Most dishes'}
+            </button>
+          </div>
+          <Link to="/settings"><Settings size={15} />{zh ? '修改偏好' : 'Preferences'}</Link>
+        </div>
       </div>
 
       <p className="scope">
         {cuisines.length > 0 && <strong>{cuisines.map(id => cuisineName(id, zh)).join(' / ')} · </strong>}
-        {zh
-          ? `与「探索广州」同步使用同一套筛选条件，已按距「${location.labelZh}」由近到远排序${radiusKm ? `（半径 ${radiusKm} km）` : '（全广州 14,201 家数据齐全门店）'}。`
-          : `Using the same unified filters as Discover Guangzhou, sorted nearest-first from ${location.labelEn}${radiusKm ? ` (within ${radiusKm} km)` : ' (all 14,201 venues)'}.`}
+        {sortBy === 'dish_count'
+          ? (zh
+              ? `与「探索广州」同步使用同一套筛选条件，已按${radiusKm ? `「${location.labelZh}」${radiusKm} km 内` : '全广州'}餐厅已收录菜品数由多到少排序。`
+              : `Using the same unified filters as Discover Guangzhou, sorted by most recorded dishes${radiusKm ? ` within ${radiusKm} km of ${location.labelEn}` : ' across Guangzhou'}.`)
+          : (zh
+              ? `与「探索广州」同步使用同一套筛选条件，已按距「${location.labelZh}」由近到远排序${radiusKm ? `（半径 ${radiusKm} km）` : '（全广州精选门店）'}。`
+              : `Using the same unified filters as Discover Guangzhou, sorted nearest-first from ${location.labelEn}${radiusKm ? ` (within ${radiusKm} km)` : ' (all Guangzhou curated venues)'}.`)}
       </p>
 
       {error && <p className="sheet-error" role="alert">{error}</p>}
@@ -229,6 +251,7 @@ export function CatalogVenuesPage({ user, profile, zh, cuisines, sharedFilters, 
               item={item}
               zh={zh}
               browse={browse}
+              hasDietaryRules={hasDietaryRules}
               hasFilters={hasDishFilter}
               userId={user.id}
               cuisines={cuisines}

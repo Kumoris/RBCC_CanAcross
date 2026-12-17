@@ -49,6 +49,9 @@ export function generateDietaryCard(profile: Profile, context?: CommunicationDat
     })
   }
 
+  const religion = get('religion')
+  if (religion) sections.push(religion)
+
   const restrictions = [...(get('restrictions')?.lines ?? [])]
   const questions: CardLine[] = []
   const known = new Set<string>()
