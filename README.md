@@ -1,6 +1,6 @@
 # Beyond the Menu
 
-A mobile-first Guangzhou dining guide for demos and user testing. It runs entirely in the browser with local JSON and bundled assets.
+A mobile-first Guangzhou dining guide for demos and user testing. It uses a local demo catalog, bundled assets and a single JSON file for the current personal profile.
 
 ## Run locally
 
@@ -11,20 +11,30 @@ npm ci
 npm run dev
 ```
 
-Open the URL printed by Vite. Run `npm test` for matching and recommendation tests, or `npm run build` to type-check and create a production build in `dist/`. A static host should serve `index.html` for app routes.
+Open the URL printed by Vite. The profile API starts automatically. Run `npm test` for matching and profile tests. Run `npm run build` followed by `npm run preview` to try the production bundle with the same API. This prototype is for one person at a time. Use fictional data only.
 
-## Five-minute demo
+## Guide and Settings
 
-1. Start as Amir. Discover Guangzhou includes Soy Sauce Chicken from a mock certified restaurant. Har Gow is hidden because the filling may contain pork fat.
-2. Open Taste of Home. The two Malaysian restaurants appear with the certified one first. Each count covers only the mock dishes in this guide.
-3. Use the Demo dropdown to switch to Maya. The restaurants change to British cuisine. Return to Discover Guangzhou to see the vegetarian selections.
-4. Try Linh to see the bánh cuốn comparison, Har Gow and Classic Edamame Braised Chicken. Switch to Alex to see dishes with peanuts, peanut oil or possible peanut filling disappear.
-5. Search, filters, restaurant details and Settings show placeholders. Reloading resets the demo to Amir.
+Keep the teammate's `local-canacross/` folder next to this repository, or set `CANACROSS_HTML` to the location of its `frontend/offline.html` before starting or building. The Vite plugin serves that existing single-file guide in offline mode on the same origin. No changes to the teammate's sources and no second frontend server are needed. If the file is missing, the app starts with a blank editable profile. The four original personas still work.
+
+1. Start with **My profile**. Complete any sections in the guide, or leave them blank. Select **进入推荐主页**. The host imports `canacross.settings.v1` when initialization finishes. A refresh during setup retains the draft.
+2. Open **Settings** to change the avatar, display name and home country, edit one category or switch the app language. Cancel discards the current editor's draft. Select **Reset preferences** to clear the personal profile and start again.
+3. For a quick demo, set Malaysia as the home country and require a halal-certified venue. **Taste of Home** shows Palm & Spice. Add a peanut allergy and the mock candidate count drops from two to one. Clear the allergy to restore the count. Without a home country the list covers all cuisines.
+4. Switch between My profile, Amir, Maya, Linh and Alex using the header or Settings. Personal edits do not overwrite the four fixtures. Try Linh for the bánh cuốn comparison in Discover Guangzhou, or Alex to see dishes with peanut conflicts disappear.
+
+The JSON API and integration examples are documented in the [backend guide](backend/README.md). The profile file stays out of Git. A static-only host can retain edits in the browser but needs the API for file storage.
 
 ## Data and matching
 
-Edit `src/data/` to replace the fixtures. The restaurant names, certifications, ingredient lists and confidence labels are demo data. The edamame chicken fixture follows the supplied ingredient list. Photos illustrate the dishes. Do not use these records to make real dietary decisions.
+Both home tabs read one deterministic result from [the matching engine](src/matching/index.ts). Use **Cuisines** for a temporary multi-select filter. Reset it with **All cuisines**. Switching personas or refreshing the home page clears this filter. Home region narrows **Taste of Home** only. Open **To confirm** to review incomplete evidence. Skipping dietary setup enables ordinary browsing.
 
-`src/lib/matching.ts` checks compound ingredients recursively. Possible ingredients are modeled as AI-inferred possibilities in `mayContain` and produce reasons with source `may_contain`. Only listed ingredients determine the confidence badge. The guide excludes both kinds of conflict from Discover Guangzhou and ranks by confidence, then local classic status. Texture preferences do not change the ranking.
+In **Taste of Home**, open a restaurant to see its checks and menu. Select a dish for the recorded ingredients and reasons. Both back buttons return to the previous filters and scroll position. A shared path such as [Palm & Spice](http://localhost:5173/restaurants/palm) uses the visitor's own profile. Excluded dishes stay hidden until explicitly selected. Mock venues never offer directions.
+
+The [demo catalog](src/data/mock/index.ts) combines the original fixtures and additional fictional examples. Certifications, kitchen practices, recipes, and photos are illustrative. Do not use these records to make real dietary decisions. To import a real catalog, replace the data source in `src/lib/guide.ts` as a whole and keep the mock fixtures for tests.
+
+- [Matching rules and M2 demo](docs/matching-engine.md)
+- [Restaurant data contract](docs/restaurant-data-contract.md)
+- [Recommendation integration and JSON examples](docs/recommendation-integration.md)
+- [Test report](docs/matching-test-report.md)
 
 Generated images and the prompts used for them are documented in [IMAGE-PROMPTS.md](IMAGE-PROMPTS.md).

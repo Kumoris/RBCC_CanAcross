@@ -1,0 +1,256 @@
+{
+  "profile": {
+    "schemaVersion": "2.0.0",
+    "updatedAt": "2026-12-17T00:00:00.000Z",
+    "basicInfo": {
+      "name": "Demo Rowan",
+      "country": "GB",
+      "avatar": "/bowl.svg",
+      "language": "zh-CN"
+    },
+    "restaurantMatching": {
+      "certifications": [
+        "餐厅须有犹太洁食认证"
+      ],
+      "restrictions": [
+        "餐厅须有犹太洁食认证"
+      ],
+      "porkDetails": [],
+      "seaDetails": [],
+      "allergens": [
+        {
+          "name": "芒果",
+          "status": "confirmed"
+        }
+      ],
+      "allergensUnknown": false,
+      "vegetarian": "蛋奶素",
+      "vegAvoid": [],
+      "vegExtra": [],
+      "customRestrictions": []
+    },
+    "crossCulturalRecommendation": {
+      "modes": [
+        "熟悉的菜",
+        "直接选口感/味道",
+        "尝鲜"
+      ],
+      "familiar": [
+        "印度咖喱角 · Samosa"
+      ],
+      "flavors": [
+        "清淡",
+        "酥脆"
+      ],
+      "explore": true
+    },
+    "answers": {
+      "completed": [
+        "diet",
+        "allergy",
+        "veg",
+        "taste"
+      ],
+      "avoid": [
+        "餐厅须有犹太洁食认证"
+      ],
+      "porkDetails": [],
+      "seaDetails": [],
+      "other": "",
+      "allergy": [
+        "芒果"
+      ],
+      "allergyUncertain": false,
+      "veg": "蛋奶素",
+      "vegAvoid": [],
+      "vegExtra": [],
+      "taste": [
+        "熟悉的菜",
+        "直接选口感/味道",
+        "尝鲜"
+      ],
+      "familiar": [
+        "印度咖喱角 · Samosa"
+      ],
+      "customFamiliar": "",
+      "flavor": [
+        "清淡",
+        "酥脆"
+      ]
+    }
+  },
+  "requiredCuisines": [
+    "indian"
+  ],
+  "catalog": {
+    "restaurants": [
+      {
+        "id": "saffron",
+        "mock": true,
+        "nameEn": "[Mock] Saffron Leaf",
+        "nameZh": "藏红花素坊",
+        "cuisineTags": [
+          "indian"
+        ],
+        "cuisineCountries": [
+          "IN"
+        ],
+        "cuisine": "Indian",
+        "venueDietType": "vegan",
+        "district": "Tianhe",
+        "priceLevel": "¥¥",
+        "image": "/images/lotus.webp",
+        "certifications": {
+          "halal": {
+            "status": "verified",
+            "restaurantId": "saffron",
+            "source": "[Mock] SF-H"
+          },
+          "kosher": {
+            "status": "verified",
+            "restaurantId": "saffron",
+            "source": "[Mock] SF-K"
+          }
+        },
+        "kitchenPractices": {
+          "checks": {
+            "meat_dairy_separation": "verified"
+          },
+          "crossContact": {
+            "preparation": "clear",
+            "utensils": "clear",
+            "fryer": "clear"
+          }
+        },
+        "evidence": "[Mock] Saffron kitchen checklist"
+      }
+    ],
+    "dishes": [
+      {
+        "id": "saffron-greens",
+        "mock": true,
+        "restaurantId": "saffron",
+        "nameEn": "Cumin Greens",
+        "nameZh": "孜然香菇小白菜",
+        "image": "/images/bok-choy.webp",
+        "ingredients": [
+          "bok_choy",
+          "mushroom",
+          "cumin",
+          "salt"
+        ],
+        "cookingOil": [
+          "rapeseed_oil"
+        ],
+        "cookingMethods": [
+          "stir_fry"
+        ],
+        "ingredientStatus": "complete",
+        "ingredientEvidence": "[Mock] SF recipe 1"
+      },
+      {
+        "id": "saffron-sago",
+        "mock": true,
+        "restaurantId": "saffron",
+        "nameEn": "Mango Coconut Sago",
+        "nameZh": "芒果椰汁西米露",
+        "image": "/images/mango.webp",
+        "ingredients": [
+          "mango",
+          "sago",
+          "coconut_milk",
+          "sugar"
+        ],
+        "ingredientStatus": "complete",
+        "ingredientEvidence": "[Mock] SF recipe 2"
+      }
+    ],
+    "ingredients": [
+      {
+        "id": "rapeseed_oil",
+        "nameEn": "rapeseed oil",
+        "nameZh": "菜籽油",
+        "tags": [
+          "rapeseed_oil"
+        ],
+        "mock": true
+      },
+      {
+        "id": "salt",
+        "nameEn": "salt",
+        "nameZh": "盐",
+        "tags": [
+          "salt"
+        ],
+        "mock": true
+      },
+      {
+        "id": "sugar",
+        "nameEn": "sugar",
+        "nameZh": "糖",
+        "tags": [
+          "sugar"
+        ],
+        "mock": true
+      },
+      {
+        "id": "bok_choy",
+        "nameEn": "bok choy",
+        "nameZh": "小白菜",
+        "tags": [
+          "bok_choy"
+        ],
+        "mock": true
+      },
+      {
+        "id": "mushroom",
+        "nameEn": "mushroom",
+        "nameZh": "香菇",
+        "tags": [
+          "mushroom"
+        ],
+        "mock": true
+      },
+      {
+        "id": "mango",
+        "nameEn": "mango",
+        "nameZh": "芒果",
+        "tags": [
+          "mango"
+        ],
+        "mock": true
+      },
+      {
+        "id": "sago",
+        "nameEn": "sago",
+        "nameZh": "西米",
+        "tags": [
+          "sago"
+        ],
+        "mock": true
+      },
+      {
+        "id": "coconut_milk",
+        "nameEn": "coconut milk",
+        "nameZh": "椰奶",
+        "tags": [
+          "coconut_milk",
+          "coconut"
+        ],
+        "mock": true
+      },
+      {
+        "id": "cumin",
+        "mock": true,
+        "nameEn": "cumin",
+        "nameZh": "孜然",
+        "tags": [
+          "cumin"
+        ],
+        "aliases": [
+          "jeera"
+        ]
+      }
+    ]
+  }
+}

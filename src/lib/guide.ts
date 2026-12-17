@@ -1,34 +1,21 @@
-import dishData from '../data/dishes.json'
-import restaurantData from '../data/restaurants.json'
 import userData from '../data/users.json'
-import { matchDish, sourceRank, type Dish, type User } from './matching'
+import { mockCatalog } from '../data/mock'
+import { matchRestaurants, type Catalog, type MatchingProfile, type MatchingResult } from '../matching'
+import { demoProfile, type Persona } from '../profile/persona'
 
-type Persona = User & { country: string; profile: string; avatar: string }
 export const users = userData as Persona[]
-export const dishes = dishData as (Dish & { image: string })[]
-export const restaurants = restaurantData
+export const catalog: Catalog = mockCatalog
 
-export function discover(user: User) {
-  return dishes.flatMap(dish => {
-    const restaurant = restaurants.find(place => place.id === dish.restaurantId)
-    if (!restaurant || !dish.ingredients.length) return []
-    const { status, confidence } = matchDish(dish, user, restaurant)
-    if (status !== 'no_conflict_found') return []
-    const comparison = dish.familiarComparisons?.find(item => item.country === user.homeCountry)
-    return [{ dish, restaurant, confidence, comparison: comparison?.text }]
-  }).sort((a, b) =>
-    sourceRank[a.confidence] - sourceRank[b.confidence] ||
-    Number(b.dish.isGuangzhouClassic) - Number(a.dish.isGuangzhouClassic)
-  )
+export function recommendationsFor(user: Persona, personal: MatchingProfile,
+  { cuisines = [], asOf, data = catalog }: { cuisines?: string[]; asOf?: string; data?: Catalog } = {}) {
+  const profile: MatchingProfile = user.id === 'mine' ? personal : demoProfile(user)
+  const input = cuisines.length && !profile.restaurantMatching.requiredCuisines?.length
+    ? { ...profile, restaurantMatching: { ...profile.restaurantMatching, requiredCuisines: cuisines } }
+    : profile
+  return matchRestaurants(input, data.restaurants, data.dishes, data.ingredients, { asOf })
 }
 
-export function tasteOfHome(user: User, recommendations = discover(user)) {
-  const places = restaurants.filter(place => place.cuisineCountries.includes(user.homeCountry))
-  if (user.templates.includes('halal')) {
-    places.sort((a, b) => Number(b.halalCertified) - Number(a.halalCertified))
-  }
-  return places.map(restaurant => ({
-    restaurant,
-    count: recommendations.filter(item => item.restaurant.id === restaurant.id).length,
-  }))
+export function tasteOfHome(result: MatchingResult, country: string, pending = false) {
+  const places = pending ? result.pendingRestaurants : result.matchedRestaurants
+  return places.filter(place => !country || place.restaurant.cuisineCountries?.includes(country))
 }
