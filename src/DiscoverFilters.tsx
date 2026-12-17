@@ -115,8 +115,8 @@ export default function DiscoverFilters({ user, filters, mode, onMode, canShuffl
               <Sparkles size={15} /> Surprise Me
             </button>
           </div>
-          <button className="discover-shuffle" aria-label="Shuffle Again" disabled={!canShuffle} onClick={onShuffle}>
-            <Shuffle size={15} /> <span>Shuffle<span className="shuffle-again"> Again</span></span>
+          <button className="discover-shuffle" disabled={!canShuffle} onClick={onShuffle}>
+            <Shuffle size={15} /> Shuffle
           </button>
         </div>
       </div>

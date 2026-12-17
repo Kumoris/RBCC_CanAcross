@@ -383,9 +383,6 @@ body:has(dialog[open]) { overflow: hidden; }
   .discover-mode button { padding-inline: 6px; }
   .discover-shuffle { padding-inline: 9px; }
 }
-@media (max-width: 407px), (min-width: 1024px) and (max-width: 1120px) {
-  .shuffle-again { display: none; }
-}
 @media (max-width: 370px), (min-width: 1024px) and (max-width: 1075px) {
   .discover-mode svg { display: none; }
 }
