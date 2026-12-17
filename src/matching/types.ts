@@ -37,16 +37,30 @@ export type Certification = {
 }
 type Named = { id: string; nameEn: string; nameZh: string; mock?: boolean }
 export type Restaurant = Named & {
+  displayName?: string
+  // Search metadata only. These names do not establish a menu or a recipe.
+  signatureDishes?: string[]
+  signatureDishesRaw?: string | string[]
   cuisineTags?: string[]
   cuisineCountries?: string[]
   cuisine?: string
   district?: string
+  businessArea?: string
   address?: string
   addressVerified?: boolean
+  latWgs84?: number
+  lonWgs84?: number
+  latGcj02?: number
+  lonGcj02?: number
+  distanceMeters?: number
+  rating?: number
+  priceRmb?: number
   openingHours?: string
   phone?: string
   priceLevel?: string
   image?: string
+  photoUrls?: string[]
+  badges?: string[]
   halalCertified?: boolean
   certifications?: Partial<Record<CertificationId, Certification>>
   venueDietType?: VenueDietType
@@ -59,8 +73,11 @@ export type Restaurant = Named & {
 export type Ingredient = Named & { tags: string[]; components?: string[]; aliases?: string[] }
 export type IngredientRef = string | { ingredientId: string; source?: Source; reason?: string }
 export type Dish = Named & {
+  descriptionEn?: string
+  descriptionZh?: string
   restaurantId: string
-  price?: string
+  price?: number | string // RMB amount or an existing ¥-prefixed menu price
+  servingUnit?: string
   image?: string
   ingredients?: IngredientRef[]
   compoundIngredients?: IngredientRef[]

@@ -34,7 +34,8 @@ function enrich(candidate: Candidate, dish: Dish, restaurant: Catalog['restauran
       cuisineTags: (restaurant.cuisineTags ?? []).map(normalizeKey) },
     confidence: dishConfidence(dish),
     dish: {
-      ...candidate.dish, id: candidate.dishId, restaurantId: candidate.restaurantId, price: dish.price,
+      ...candidate.dish, id: candidate.dishId, restaurantId: candidate.restaurantId,
+      price: dish.price, servingUnit: dish.servingUnit,
       ingredients: refs(dish.ingredients), mayContain: refs(dish.mayContain),
       cookingOil: refs(dish.cookingOil), broth: refs(dish.broth), sauces: refs(dish.sauces),
       compoundIngredients: refs(dish.compoundIngredients), allergens: refs(dish.allergens),

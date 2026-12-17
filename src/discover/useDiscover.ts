@@ -34,5 +34,5 @@ export function useDiscover(result: MatchingResult, data: Catalog, cuisines: str
   }, [session, result, visible, rank])
 
   const matches = response?.input === visible && response.rank === rank ? response.rows : visible.candidates
-  return { pool, scope, matches, pending, review }
+  return { pool, scope, matches, pending, review, ingredients }
 }

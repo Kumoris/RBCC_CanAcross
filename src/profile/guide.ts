@@ -20,6 +20,10 @@ export function fromGuide(value: unknown): Profile | null {
   }
   return buildProfile(fallbackInfo, normalizeAnswers({
     ...s, avoid,
+    religionTaboos: strings(s.religionTaboos),
+    tasteIntensity: typeof s.tasteIntensity === 'string' ? s.tasteIntensity : '',
+    tasteFlavors: strings(s.tasteFlavors),
+    tasteSpiciness: typeof s.tasteSpiciness === 'string' ? s.tasteSpiciness : '',
     completed: Object.entries(s.done ?? {}).filter(([, v]) => v === 'answered').map(([k]) => k),
     allergy: Object.entries(s.allergy ?? {}).filter(([, status]) => status === 1).map(([name]) => name),
     allergyUncertain: s.allergyUncertain === true || Object.values(s.allergy ?? {}).includes(2),

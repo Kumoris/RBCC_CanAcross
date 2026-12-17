@@ -2,12 +2,32 @@ import type { Certification, Dish, Ingredient, Restaurant } from './types'
 
 export const normalizeKey = (s: string) => s.trim().toLowerCase().replace(/[\s-]+/g, '_')
 
-const cuisineNames: Record<string, string> = {
-  indian: '印度菜', malaysian: '马来西亚菜', cantonese: '粤菜', seafood: '海鲜',
-  vietnamese: '越南菜', american: '美国菜', british: '英国菜',
+const cuisineNames: Record<string, [string, string]> = {
+  indian: ['印度菜', 'Indian'],
+  indian_cuisine: ['印度菜', 'Indian'],
+  malaysian: ['马来西亚菜', 'Malaysian'],
+  cantonese: ['粤菜', 'Cantonese'],
+  cantonese_cuisine: ['粤菜', 'Cantonese'],
+  cantonese_dessert_tong_sui: ['广式糖水甜品', 'Cantonese Dessert'],
+  chaoshan_cuisine: ['潮汕菜', 'Chaoshan'],
+  sichuan_hunan_hotpot: ['川湘/火锅', 'Sichuan, Hunan & Hotpot'],
+  chinese_general: ['中餐/地方菜', 'Chinese'],
+  halal_mideast_northwest: ['清真/西北/中东', 'Halal & Middle Eastern'],
+  pure_vegetarian_venue: ['素食馆', 'Vegetarian'],
+  southeast_asian: ['东南亚菜', 'Southeast Asian'],
+  japanese_cuisine: ['日料', 'Japanese'],
+  korean_cuisine: ['韩餐', 'Korean'],
+  western_fast_food: ['西餐/快餐', 'Western & Fast Food'],
+  cafe_tea_beverage: ['咖啡/茶饮', 'Cafe & Tea'],
+  other_dining: ['其他特色餐饮', 'Other Dining'],
+  seafood: ['海鲜', 'Seafood'],
+  vietnamese: ['越南菜', 'Vietnamese'],
+  american: ['美国菜', 'American'],
+  british: ['英国菜', 'British'],
 }
 export function cuisineName(id: string, zh: boolean) {
-  return zh && Object.hasOwn(cuisineNames, id) ? cuisineNames[id] : id.charAt(0).toUpperCase() + id.slice(1).replaceAll('_', ' ')
+  if (Object.hasOwn(cuisineNames, id)) return cuisineNames[id][zh ? 0 : 1]
+  return id.charAt(0).toUpperCase() + id.slice(1).replaceAll('_', ' ')
 }
 
 export function normalizeRestaurant(row: Restaurant) {

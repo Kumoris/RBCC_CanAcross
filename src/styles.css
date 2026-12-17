@@ -1,10 +1,12 @@
 @import "tailwindcss";
+@source not "../merchant";
 
 @theme {
   --font-sans: "DM Sans Variable", sans-serif;
   --font-display: "Fraunces Variable", Georgia, serif;
   --color-line: #eadcc9;
   --color-leaf: #427a36;
+  --color-teal: #2c6e49;
   --color-tangerine: #f28c28;
   --color-cream: #fff9ef;
   --color-mango: #ffd166;
@@ -309,3 +311,495 @@ body:has(dialog[open]) { overflow: hidden; }
 @media (min-width: 640px) and (max-width: 740px), (min-width: 1024px) and (max-width: 1140px) {
   .card footer { padding-inline: 10px; font-size: 12px; gap: 5px; }
 }
+
+/* ---- Live Guangzhou Catalog: Location, Distance Filter, 3-Axis Taste, Dish/Venue Details ---- */
+.location-badge {
+  white-space: nowrap;
+  flex: none;
+  font-size: 11px;
+  font-weight: 700;
+  padding: 2px 7px;
+  border-radius: 999px;
+  background: #e5f4ed;
+  color: var(--color-teal);
+}
+.location-note {
+  font-size: 13px;
+  color: #55635c;
+  margin-bottom: 12px;
+  line-height: 1.5;
+}
+.location-quick-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 10px;
+}
+.location-quick-actions button.secondary {
+  background: #f5f7f5;
+  color: var(--color-ink);
+  border: 1px solid var(--color-line);
+}
+.location-status {
+  font-size: 13px;
+  color: var(--color-teal);
+  margin-bottom: 10px;
+}
+
+.distance-filter {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.distance-prefix {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 13px;
+  font-weight: 650;
+  color: #4f6058;
+  margin-right: 2px;
+}
+.distance-pill {
+  border-radius: 999px;
+  padding: 6px 12px;
+  font-size: 13px;
+  font-weight: 650;
+  background: white;
+  border: 1px solid #dce2dd;
+  color: #4c5d55;
+  cursor: pointer;
+}
+.search-page .distance-filter { margin-top: 12px; }
+@media (max-width: 480px) {
+  .distance-filter { gap: 4px; }
+  .distance-pill { padding-inline: 8px; font-size: 12px; }
+  .distance-prefix { font-size: 12px; }
+  .header-content:not(.compact) { grid-template-columns: 1fr 44px auto; }
+  .header-content .search { justify-content: center; }
+  .header-content .search span { position: absolute; width: 1px; height: 1px; clip-path: inset(50%); }
+}
+@media (max-width: 355px) {
+  .distance-prefix { display: none; }
+}
+.distance-pill:hover { border-color: var(--color-teal); color: var(--color-teal); }
+.distance-pill[aria-pressed=true] {
+  background: var(--color-teal);
+  border-color: var(--color-teal);
+  color: white;
+}
+
+.venues-control-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-top: 14px;
+}
+.region-toggle {
+  display: inline-flex;
+  padding: 3px;
+  border-radius: 999px;
+  background: #edf0eb;
+  border: 1px solid #dfe4de;
+  gap: 2px;
+}
+.region-toggle button {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 6px 12px;
+  border-radius: 999px;
+  font-size: 13px;
+  font-weight: 650;
+  color: #506058;
+  cursor: pointer;
+}
+.region-toggle button[aria-pressed=true] {
+  background: white;
+  color: var(--color-teal);
+  box-shadow: 0 1px 4px #153c3420;
+}
+
+.dish-card-clickable { cursor: pointer; text-align: left; }
+.dish-distance-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  flex: none;
+  padding: 3px 9px;
+  border-radius: 999px;
+  background: #e9f5ef;
+  color: #0e6251;
+  font-size: 12px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+.dish-tag.intensity-tag { background: #e7f3ee; color: #0e6251; }
+.dish-tag.spicy-tag { background: #ffece6; color: #a9321b; }
+.dish-tag.mild-tag { background: #f2f5f2; color: #53635b; }
+.dish-pending-hint {
+  display: flex;
+  align-items: flex-start;
+  gap: 6px;
+  margin-top: 9px;
+  padding: 7px 10px;
+  border-radius: 10px;
+  background: #fff4e4;
+  color: #89470f;
+  font-size: 12px;
+  line-height: 1.4;
+}
+.dish-pending-hint svg { flex: none; margin-top: 2px; }
+
+.venue-card-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 8px;
+}
+.venue-meta-rich { flex-wrap: wrap; gap: 5px; font-size: 13px; }
+.venue-rating { display: inline-flex; align-items: center; gap: 3px; color: #b96e08; font-weight: 700; }
+.venue-sample-dishes {
+  margin-top: 8px;
+  font-size: 12px;
+  color: #6a756f;
+  display: -webkit-box;
+  -webkit-line-clamp: 1;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+.card .badge.signage-l2 { background: #fff4e0f7; color: #8c4b0e; }
+.card .badge.authority { background: #e9f6eff7; color: #146350; }
+
+.load-more-wrap {
+  display: flex;
+  justify-content: center;
+  margin-top: 24px;
+}
+.load-more-btn {
+  padding: 11px 24px;
+  border-radius: 999px;
+  background: white;
+  border: 1.5px solid var(--color-teal);
+  color: var(--color-teal);
+  font-weight: 700;
+  font-size: 14px;
+  cursor: pointer;
+}
+.load-more-btn:hover:enabled { background: #e8f5ef; }
+.load-more-btn:disabled { opacity: .6; cursor: default; }
+
+/* Dish Detail Sheet & Venue Detail Enhancements */
+.sheet-photo-note {
+  position: absolute;
+  bottom: 10px;
+  left: 12px;
+  padding: 3px 9px;
+  border-radius: 999px;
+  background: #0c1f1ab8;
+  color: white;
+  font-size: 11px;
+  font-weight: 600;
+}
+.sheet-taste-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 10px;
+}
+.taste-pill {
+  padding: 4px 11px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 650;
+}
+.taste-pill em { font-style: normal; font-weight: 500; opacity: .85; }
+.taste-pill.intensity { background: #e5f4ed; color: #0d5e4d; }
+.taste-pill.flavor { background: #f6efe3; color: #67563f; }
+.taste-pill.spice.spicy { background: #ffece6; color: #a9321b; }
+.taste-pill.spice.not_spicy { background: #f1f5f2; color: #4c5d55; }
+.sheet-bridge-note {
+  display: flex;
+  align-items: flex-start;
+  gap: 7px;
+  margin-top: 10px;
+  padding: 9px 12px;
+  border-radius: 12px;
+  background: #fdf6ec;
+  color: #7c471b;
+  font-size: 13px;
+  line-height: 1.45;
+}
+.sheet-bridge-note svg { flex: none; margin-top: 2px; color: #c56124; }
+.sheet-tips {
+  margin-top: 14px;
+  padding: 12px 14px;
+  border-radius: 12px;
+  background: #fff7ea;
+  border: 1px solid #f2dbb5;
+}
+.sheet-tips h4 {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 13px;
+  font-weight: 700;
+  color: #8c4a0d;
+  margin-bottom: 6px;
+}
+.sheet-tips ul { list-style: disc; padding-left: 18px; font-size: 13px; color: #5b4328; line-height: 1.5; }
+.sheet-tips li + li { margin-top: 4px; }
+.sheet-loading { font-size: 14px; color: #5c6a63; padding: 12px 0; }
+.sheet-error { font-size: 13px; color: #b42318; background: #fef3f2; padding: 10px 12px; border-radius: 10px; margin: 10px 0; }
+
+.sheet-nearby-venues {
+  margin-top: 18px;
+  padding-top: 16px;
+  border-top: 1px solid var(--color-line);
+}
+.sheet-nearby-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 6px;
+  margin-bottom: 10px;
+}
+.sheet-nearby-header h3 {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 15px;
+  font-weight: 700;
+}
+.sheet-nearby-count { font-size: 12px; color: #5d6c65; }
+.sheet-venue-list { display: grid; gap: 8px; }
+.sheet-venue-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  width: 100%;
+  text-align: left;
+  padding: 11px 13px;
+  border-radius: 12px;
+  background: #f9faf8;
+  border: 1px solid #e4e8e3;
+  cursor: pointer;
+}
+.sheet-venue-row:hover { border-color: var(--color-teal); background: #f1f9f5; }
+.sheet-venue-main { display: grid; gap: 3px; min-width: 0; }
+.sheet-venue-main strong { font-size: 14px; color: var(--color-ink); overflow-wrap: anywhere; }
+.sheet-venue-sub {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px;
+  font-size: 12px;
+  color: #5b6861;
+}
+.sheet-venue-sub b { color: var(--color-teal); }
+
+.rd-meta-metrics { flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+.venue-metric-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 3px 10px;
+  border-radius: 999px;
+  background: #f3f5f3;
+  color: #36453e;
+  font-size: 13px;
+  font-weight: 700;
+}
+.venue-metric-pill.rating { background: #fff6e5; color: #a76007; }
+.venue-badges-row { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+.venue-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 650;
+}
+.venue-badge.l2 { background: #fff3de; color: #8c4a0d; }
+.venue-badge.authority { background: #e6f5ee; color: #12614f; }
+.venue-priors-list { display: grid; gap: 7px; margin-top: 8px; font-size: 13px; color: #5b4832; }
+.venue-priors-list li { display: flex; align-items: flex-start; gap: 6px; line-height: 1.45; }
+.venue-priors-list svg { flex: none; margin-top: 3px; color: #b55a12; }
+.rd-item-taste-inline { font-size: 12px; color: #556a60; font-weight: 600; }
+
+/* ---- Two-Level Religion Filter & Personal Taste Preferences Submenu ---- */
+.filter-panel.religion-panel {
+  width: min(560px, 92vw);
+  max-height: min(460px, 68dvh);
+  padding: 12px;
+}
+.religion-panel-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding-bottom: 8px;
+  border-bottom: 1px solid #ece9e1;
+  margin-bottom: 10px;
+}
+.religion-panel-hint {
+  font-size: 12px;
+  color: #5b6962;
+  padding: 2px 4px;
+}
+.religion-empty-l2 {
+  padding: 18px 12px;
+  border-radius: 10px;
+  background: #f9faf8;
+  color: #5d6a63;
+  font-size: 13px;
+  line-height: 1.55;
+}
+.religion-empty-l2 p + p { margin-top: 6px; font-size: 12px; color: #717e77; }
+.religion-two-level {
+  display: grid;
+  gap: 12px;
+}
+@media (min-width: 600px) {
+  .religion-two-level {
+    grid-template-columns: 185px minmax(0, 1fr);
+    align-items: start;
+  }
+}
+.religion-level1 {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+@media (min-width: 600px) {
+  .religion-level1 {
+    flex-direction: column;
+    flex-wrap: nowrap;
+    border-right: 1px solid #ece9e1;
+    padding-right: 10px;
+  }
+}
+.religion-l1-btn {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  padding: 8px 11px;
+  border-radius: 10px;
+  background: #f8f9f7;
+  border: 1px solid #e5e9e4;
+  color: var(--color-ink);
+  font-size: 13px;
+  font-weight: 600;
+  text-align: left;
+  cursor: pointer;
+}
+.religion-l1-btn:hover { border-color: var(--color-teal); }
+.religion-l1-btn[aria-selected=true] {
+  background: #e5f4ed;
+  border-color: var(--color-teal);
+  color: var(--color-teal);
+}
+.religion-l1-btn.has-active { font-weight: 700; }
+.religion-l1-count {
+  min-width: 18px;
+  height: 18px;
+  line-height: 18px;
+  text-align: center;
+  border-radius: 999px;
+  background: var(--color-teal);
+  color: white;
+  font-size: 11px;
+  font-weight: 750;
+}
+.religion-level2 { min-width: 0; }
+.religion-l2-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 0 4px 8px;
+  border-bottom: 1px solid #f0ede5;
+  margin-bottom: 6px;
+  font-size: 14px;
+}
+.religion-taboo-list { display: grid; gap: 6px; }
+.religion-taboo-item label {
+  align-items: flex-start;
+  padding: 7px 8px;
+  min-height: auto;
+}
+.religion-taboo-item input { margin-top: 3px; }
+.religion-taboo-copy { display: grid; gap: 2px; min-width: 0; }
+.religion-taboo-title { font-size: 13px; font-weight: 650; color: var(--color-ink); line-height: 1.35; }
+.religion-taboo-desc { font-size: 12px; font-weight: 450; color: #64716a; line-height: 1.35; }
+.religion-cert-notice {
+  display: flex;
+  align-items: flex-start;
+  gap: 6px;
+  margin: 2px 8px 4px 32px;
+  padding: 6px 9px;
+  border-radius: 8px;
+  background: #fff5e5;
+  border: 1px solid #f2d5a7;
+  color: #8c4a0d;
+  font-size: 11.5px;
+  line-height: 1.4;
+}
+.religion-cert-notice svg { flex: none; margin-top: 2px; }
+
+.filter-panel.taste-prefs-panel {
+  width: min(320px, 88vw);
+  padding: 12px;
+}
+.taste-group { margin: 0; padding: 0; border: 0; }
+.taste-group + .taste-group { margin-top: 12px; padding-top: 10px; border-top: 1px solid #efece4; }
+.taste-group legend {
+  font-size: 12px;
+  font-weight: 700;
+  color: #55645c;
+  padding: 0 2px 7px;
+}
+.taste-pill-grid {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 7px;
+}
+.taste-opt-pill {
+  padding: 6px 13px;
+  border-radius: 999px;
+  background: #f8f9f7;
+  border: 1px solid #dce2dd;
+  color: var(--color-ink);
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.taste-opt-pill:hover { border-color: var(--color-teal); color: var(--color-teal); }
+.taste-opt-pill[aria-pressed=true] {
+  background: var(--color-teal);
+  border-color: var(--color-teal);
+  color: white;
+}
+.allergen-grid { margin: 8px 0; }
+.onb-section { display: grid; gap: 14px; }
+.onb-subblock { display: grid; gap: 8px; }
+.onb-subblock h3 { font-size: 14px; font-weight: 700; color: var(--color-ink); }
+.onb-field { display: grid; gap: 6px; font-size: 13px; font-weight: 600; color: var(--color-ink); margin-top: 4px; }
+.onb-field input, .onb-field textarea {
+  width: 100%;
+  padding: 9px 12px;
+  border-radius: 10px;
+  border: 1px solid #d5ddd8;
+  background: white;
+  font-size: 14px;
+  font-weight: 450;
+}
+.onb-religion { max-height: 46dvh; overflow-y: auto; padding: 4px 0; }
+dialog.profile-modal.wide-modal { width: min(640px, 94vw); }

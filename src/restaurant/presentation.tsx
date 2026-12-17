@@ -16,18 +16,21 @@ export function restaurantName(r: Restaurant, zh: boolean) {
 }
 
 const districts = new Map([['Tianhe', '天河区'], ['Yuexiu', '越秀区'], ['Liwan', '荔湾区'], ['Haizhu', '海珠区']])
+export function districtName(r: Restaurant, zh: boolean) {
+  return zh && r.district ? districts.get(r.district) ?? r.district : r.district
+}
+
 export function venueMeta(r: Restaurant, zh: boolean) {
   const tags = r.cuisineTags?.map(id => cuisineName(id, zh)).join(zh ? '、' : ', ')
   const cuisine = zh ? tags || r.cuisine : r.cuisine || tags
-  const district = zh && r.district ? districts.get(r.district) ?? r.district : r.district
-  return [cuisine, district, r.priceLevel].filter(Boolean)
+  return [cuisine, districtName(r, zh), r.priceLevel].filter(Boolean)
 }
 
 export function Photo({ src, food = false }: { src?: string; food?: boolean }) {
   const [failed, setFailed] = useState<string>()
   const Icon = food ? Utensils : Store
   return src && failed !== src
-    ? <img src={src} alt="" onError={() => setFailed(src)} />
+    ? <img src={src} alt="" loading="lazy" referrerPolicy="no-referrer" onError={() => setFailed(src)} />
     : <span aria-hidden="true" className="rd-fallback"><Icon size={38} strokeWidth={1.4} /></span>
 }
 

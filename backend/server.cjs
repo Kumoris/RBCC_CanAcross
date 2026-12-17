@@ -3,6 +3,7 @@ const fs = require('node:fs/promises')
 const path = require('node:path')
 const { randomUUID } = require('node:crypto')
 const { parseProfile } = require('../src/profile/document.js')
+const { CatalogStore } = require('./catalogStore.cjs')
 
 const dataFile = path.join(__dirname, 'data', 'current-profile.json')
 
@@ -11,9 +12,38 @@ function respond(res, status, data) {
   res.end(JSON.stringify(data))
 }
 
-// One shared prototype slot. Serialize writes and publish only a complete document.
-function createProfileServer(file = dataFile) {
+async function readJsonBody(req, maxBytes = 512 * 1024) {
+  let length = 0
+  const parts = []
+  for await (const part of req) {
+    length += part.length
+    if (length > maxBytes) {
+      const err = new Error('Payload too large')
+      err.statusCode = 413
+      throw err
+    }
+    parts.push(part)
+  }
+  const text = Buffer.concat(parts).toString('utf8').trim()
+  if (!text) return {}
+  try {
+    return JSON.parse(text)
+  } catch {
+    const err = new Error('Invalid JSON body')
+    err.statusCode = 400
+    throw err
+  }
+}
+
+// One shared prototype slot + local Guangzhou real catalog & distance query engine.
+function createProfileServer(file = dataFile, catalogDir = process.env.CATALOG_DATA_DIR) {
   let pending = Promise.resolve()
+  const store = new CatalogStore(catalogDir)
+  // Pre-warm catalog in the background so first request is instant.
+  store.ensureLoaded().catch(err => {
+    console.error('[catalog] Failed to load Guangzhou catalog:', err.message)
+  })
+
   function commit(write) {
     const task = pending.then(write)
     pending = task.catch(() => {})
@@ -21,51 +51,101 @@ function createProfileServer(file = dataFile) {
   }
 
   return http.createServer(async (req, res) => {
-    if (req.url !== '/api/v1/profile') return respond(res, 404, { error: 'Not found' })
     if (req.headers['sec-fetch-site'] === 'cross-site') return respond(res, 403, { error: 'Cross-site request' })
+    const parsedUrl = new URL(req.url || '/', 'http://127.0.0.1')
+    const pathname = parsedUrl.pathname
+
     try {
-      if (req.method === 'GET') {
-        await pending
-        const data = await fs.readFile(file, 'utf8').catch(error => {
-          if (error.code === 'ENOENT') return null
-          throw error
-        })
-        return respond(res, 200, data === null ? null : parseProfile(JSON.parse(data)))
-      }
-      if (req.method === 'DELETE') {
-        await commit(() => fs.rm(file, { force: true }))
-        return respond(res, 200, null)
-      }
-      if (req.method !== 'PUT') return respond(res, 405, { error: 'Use GET, PUT or DELETE' })
-      if (req.headers['content-type']?.split(';')[0] !== 'application/json') {
-        return respond(res, 415, { error: 'Expected application/json' })
-      }
-      let length = 0
-      const parts = []
-      for await (const part of req) {
-        length += part.length
-        if (length > 256 * 1024) return respond(res, 413, { error: 'Profile too large' })
-        parts.push(part)
-      }
-      let profile
-      try {
-        profile = parseProfile(JSON.parse(Buffer.concat(parts).toString('utf8')))
-      } catch {
-        return respond(res, 400, { error: 'Invalid v2 profile' })
-      }
-      await commit(async () => {
-        await fs.mkdir(path.dirname(file), { recursive: true, mode: 0o700 })
-        const tmp = file + '.' + randomUUID() + '.tmp'
-        try {
-          await fs.writeFile(tmp, JSON.stringify(profile, null, 2) + '\n', { mode: 0o600 })
-          await fs.rename(tmp, file)
-        } finally {
-          await fs.rm(tmp, { force: true })
+      // ---- 1. Profile CRUD (/api/v1/profile) ----
+      if (pathname === '/api/v1/profile') {
+        if (req.method === 'GET') {
+          await pending
+          const data = await fs.readFile(file, 'utf8').catch(error => {
+            if (error.code === 'ENOENT') return null
+            throw error
+          })
+          return respond(res, 200, data === null ? null : parseProfile(JSON.parse(data)))
         }
-      })
-      respond(res, 200, profile)
-    } catch {
-      respond(res, 500, { error: 'Profile storage unavailable' })
+        if (req.method === 'DELETE') {
+          await commit(() => fs.rm(file, { force: true }))
+          return respond(res, 200, null)
+        }
+        if (req.method !== 'PUT') return respond(res, 405, { error: 'Use GET, PUT or DELETE' })
+        if (req.headers['content-type']?.split(';')[0] !== 'application/json') {
+          return respond(res, 415, { error: 'Expected application/json' })
+        }
+        let rawBody
+        try {
+          rawBody = await readJsonBody(req, 256 * 1024)
+        } catch (err) {
+          return respond(res, err.statusCode || 400, { error: err.message })
+        }
+        let profile
+        try {
+          profile = parseProfile(rawBody)
+        } catch {
+          return respond(res, 400, { error: 'Invalid v2 profile' })
+        }
+        await commit(async () => {
+          await fs.mkdir(path.dirname(file), { recursive: true, mode: 0o700 })
+          const tmp = file + '.' + randomUUID() + '.tmp'
+          try {
+            await fs.writeFile(tmp, JSON.stringify(profile, null, 2) + '\n', { mode: 0o600 })
+            await fs.rename(tmp, file)
+          } finally {
+            await fs.rm(tmp, { force: true })
+          }
+        })
+        return respond(res, 200, profile)
+      }
+
+      // ---- 2. Real Guangzhou Catalog & Distance Query API (/api/v1/catalog/*) ----
+      if (pathname === '/api/v1/catalog/meta' && req.method === 'GET') {
+        const meta = await store.ensureLoaded()
+        return respond(res, 200, meta)
+      }
+
+      if (pathname === '/api/v1/catalog/venues/query' && req.method === 'POST') {
+        const body = await readJsonBody(req)
+        const result = await store.queryVenues(body)
+        return respond(res, 200, result)
+      }
+
+      if (pathname.startsWith('/api/v1/catalog/venues/') && (req.method === 'GET' || req.method === 'POST')) {
+        const venueId = decodeURIComponent(pathname.slice('/api/v1/catalog/venues/'.length))
+        const body = req.method === 'POST'
+          ? await readJsonBody(req)
+          : { lat: parsedUrl.searchParams.get('lat'), lon: parsedUrl.searchParams.get('lon') }
+        const detail = await store.getVenueDetail(venueId, body)
+        if (!detail) return respond(res, 404, { error: 'Venue not found' })
+        return respond(res, 200, detail)
+      }
+
+      if (pathname === '/api/v1/catalog/dishes/query' && req.method === 'POST') {
+        const body = await readJsonBody(req)
+        const result = await store.queryDishes(body)
+        return respond(res, 200, result)
+      }
+
+      if (pathname.startsWith('/api/v1/catalog/dishes/') && (req.method === 'GET' || req.method === 'POST')) {
+        const dishId = decodeURIComponent(pathname.slice('/api/v1/catalog/dishes/'.length))
+        const body = req.method === 'POST'
+          ? await readJsonBody(req)
+          : {
+              lat: parsedUrl.searchParams.get('lat'),
+              lon: parsedUrl.searchParams.get('lon'),
+              radiusKm: parsedUrl.searchParams.get('radiusKm'),
+            }
+        const detail = await store.getDishDetail(dishId, body)
+        if (!detail) return respond(res, 404, { error: 'Dish not found' })
+        return respond(res, 200, detail)
+      }
+
+      return respond(res, 404, { error: 'Not found' })
+    } catch (err) {
+      if (err && err.statusCode) return respond(res, err.statusCode, { error: err.message })
+      console.error('[server] Error handling', pathname, err)
+      return respond(res, 500, { error: 'Server error' })
     }
   })
 }
@@ -74,6 +154,6 @@ module.exports = { createProfileServer }
 if (require.main === module) {
   const port = Number(process.env.PROFILE_PORT || 3010)
   createProfileServer().listen(port, '127.0.0.1', () => {
-    console.log('Demo profile API listening on http://127.0.0.1:' + port)
+    console.log('Beyond the Menu API listening on http://127.0.0.1:' + port)
   })
 }

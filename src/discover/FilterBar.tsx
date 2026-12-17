@@ -2,7 +2,7 @@ import { useEffect, useId, useRef, useState, type ReactNode } from 'react'
 import { ChevronDown, Heart, Shuffle, SlidersHorizontal, Sparkles, X } from 'lucide-react'
 import { Link } from 'react-router-dom'
 import type { Dish } from '../matching/types'
-import { dimensions, extraOptions, type Dimension, type Extra, type Filters, type Ordering } from './discoverFilters'
+import { dimensions, extraOptions, type Dimension, type FilterDimension, type Extra, type Filters, type Ordering } from './discoverFilters'
 import type { SavedNeed } from './sessionNeeds'
 
 type DropdownProps = {
@@ -12,7 +12,7 @@ type DropdownProps = {
   children: ReactNode
 }
 
-function Dropdown({ label, count, dietary, children }: DropdownProps) {
+export function Dropdown({ label, count, dietary, children }: DropdownProps) {
   const [open, setOpen] = useState(false)
   const id = useId()
   const container = useRef<HTMLDivElement>(null)
@@ -84,6 +84,31 @@ const translations: Record<string, string> = {
   Fried: '炸', Braised: '焖', 'No seafood': '不吃海鲜', 'No pork': '不吃猪肉及其衍生物', 'No beef': '不吃牛肉',
 }
 
+export function DishFilters({ zh, dishes, filters, onToggle, groups = dimensions, optionLabel }:
+  Pick<Props, 'zh' | 'dishes' | 'filters' | 'onToggle'> & {
+    groups?: readonly FilterDimension[]
+    optionLabel?: (id: string, zh: boolean) => string
+  }) {
+  const labelFor = (text: string) => zh ? translations[text] ?? text : text
+  return <>{groups.map(({ label, hint, options }) =>
+    <Dropdown key={label} label={labelFor(label)} count={filters[label].length}>
+      <p>{labelFor(hint)}</p>
+      {Object.entries(options).map(([option, matches]) => {
+        const checked = filters[label].includes(option)
+        const available = dishes.some(matches)
+        return (
+          <label key={option}>
+            <input type="checkbox" checked={checked} disabled={!checked && !available}
+              onChange={() => onToggle(label, option)} />
+            {optionLabel ? optionLabel(option, zh) : labelFor(option)}
+            {!available && <span className="ml-auto text-xs">{zh ? '暂无' : 'None listed'}</span>}
+          </label>
+        )
+      })}
+    </Dropdown>
+  )}</>
+}
+
 export default function DiscoverFilters({
   zh, needs, onToggleNeed, onRestore, coveredExtras, extra, onExtra, dishes, filters, mode, onMode, showOrder, canUseFamiliar,
   canShuffle, onShuffle, onToggle, onClear,
@@ -122,23 +147,7 @@ export default function DiscoverFilters({
               </label>)}
             </fieldset>
           </Dropdown>
-          {dimensions.map(({ label, hint, options }) =>
-            <Dropdown key={label} label={labelFor(label)} count={filters[label].length}>
-              <p>{labelFor(hint)}</p>
-              {Object.entries(options).map(([option, matches]) => {
-                const checked = filters[label].includes(option)
-                const available = dishes.some(matches)
-                return (
-                  <label key={option}>
-                    <input type="checkbox" checked={checked} disabled={!checked && !available}
-                      onChange={() => onToggle(label, option)} />
-                    {labelFor(option)}
-                    {!available && <span className="ml-auto text-xs">{zh ? '暂无' : 'None listed'}</span>}
-                  </label>
-                )
-              })}
-            </Dropdown>
-          )}
+          <DishFilters zh={zh} dishes={dishes} filters={filters} onToggle={onToggle} />
         </div>
         {showOrder && <div className="discover-order">
           <div role="group" aria-label={zh ? '推荐模式' : 'Recommendation mode'} className="discover-mode">

@@ -23,7 +23,7 @@
 }
 .filter-pill:hover, .filter-pill[aria-expanded=true] { border-color: var(--color-teal); }
 .filter-pill[data-active=true], .filter-chip { color: var(--color-teal); background: #e5f4ed; border: 1px solid #95baad; }
-.filter-pill[data-dietary=true] { color: white; background: var(--color-teal); border-color: var(--color-teal); }
+.filter-pill[data-dietary=true] { color: white; background: var(--color-leaf); border-color: var(--color-leaf); }
 .filter-pill[aria-expanded=true] .filter-chevron { transform: rotate(180deg); }
 .filter-count {
   min-width: 18px;
@@ -34,7 +34,7 @@
   color: white;
   background: var(--color-teal);
 }
-.filter-pill[data-dietary=true] .filter-count { background: #ffffff35; }
+.filter-pill[data-dietary=true] .filter-count { color: var(--color-leaf); background: white; }
 .filter-panel, .discover-mode [role=tooltip] {
   position: absolute;
   z-index: 2;

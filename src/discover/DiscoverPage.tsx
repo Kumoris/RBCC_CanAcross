@@ -1,9 +1,15 @@
-import { BadgeCheck, ChevronDown, CircleHelp, FileText, Info, ListChecks, MapPin, Sparkles, Store } from 'lucide-react'
+import { useState } from 'react'
+import { BadgeCheck, ChevronRight, CircleHelp, FileText, Info, ListChecks, MapPin, Sparkles, Store } from 'lucide-react'
 import { ResultList, type Review } from '../ResultList'
+import { previewDistanceMeters } from '../data/mock/discoverDistances'
 import { cuisineName } from '../matching/catalog'
-import type { Dish, MatchingResult } from '../matching/types'
+import type { Dish, DishResult, Ingredient, MatchingResult, Restaurant } from '../matching/types'
 import { dishKey, type DiscoverCandidate, type pendingDishes } from './adapter'
-import { dimensions, type Ordering } from './discoverFilters'
+import type { Extra, Ordering } from './discoverFilters'
+import type { TasteList } from '../restaurant/navigation'
+import { findRestaurant, reasonText } from '../restaurant/presentation'
+import { DishDetails } from './DishDetails'
+import { comparisonName, DishTitle, dishTags, familiarComparison, formatDistance, tagLabel } from './dishPresentation'
 import './discover-page.css'
 
 type DishPick = DiscoverCandidate | ReturnType<typeof pendingDishes>[number]
@@ -42,40 +48,16 @@ function IngredientBadge({ dish, zh }: { dish: Dish; zh: boolean }) {
   </span>
 }
 
-const tagLabels: Record<string, string> = {
-  Sweet: '甜味', Ginger: '姜', Garlic: '蒜', Chilli: '辣椒', Sesame: '芝麻', 'Soy sauce': '酱油',
-  Steamed: '蒸', 'Pan-fried': '煎', Fried: '炸', Braised: '焖', 'Stir-fried': '炒',
-}
-
-function dishTags(dish: Dish) {
-  const tags: string[] = []
-  for (const { label, options } of dimensions) {
-    if (label !== 'Flavour' && label !== 'Cooking Method') continue
-    const method = label === 'Cooking Method' && dish.cookingMethods?.[0]
-    const tag = method === 'stir_fry' ? 'Stir-fried' : method === 'steam' ? 'Steamed'
-      : Object.entries(options).find(([, matches]) => matches(dish))?.[0]
-    if (tag) tags.push(tag)
-  }
-  return tags
-}
-
-function formatDistance(meters?: number) {
-  if (meters == null || !Number.isFinite(meters) || meters < 0) return
-  return meters < 1000 ? Math.round(meters) + ' m' : (meters / 1000).toFixed(1) + ' km'
-}
-
-function DishCard({ item, zh, browse, familiar, distanceMeters }: {
-  item: DishPick; zh: boolean; browse: boolean; familiar: string[]; distanceMeters?: number
+export function DishCard({ item, zh, browse, familiar, distanceMeters, open }: {
+  item: DishPick | (DishResult & { restaurant: Restaurant }); zh: boolean; browse: boolean; familiar: string[]; distanceMeters?: number; open: () => void
 }) {
   const { dish, restaurant } = item
   const pending = item.status === 'NEEDS_CONFIRMATION'
-  const checks = 'pendingChecks' in item ? [...item.pendingChecks, ...item.matchedRules] : item.matchedRules
-  const comparison = !browse && !pending && dish.familiarComparisons?.find(c =>
-    familiar.some(f => c.text.toLowerCase().includes(f)))?.text
+  const warning = !browse && 'pendingChecks' in item && item.pendingChecks[0]
+  const comparison = !browse && !pending && familiarComparison(dish, familiar)
   const tags = dishTags(dish)
-  const place = formatDistance(distanceMeters) ?? restaurant.district
+  const place = [restaurant.district, formatDistance(distanceMeters)].filter(Boolean).join(' · ')
   const name = zh ? restaurant.nameZh : restaurant.nameEn
-  const showChecks = !browse && checks.length > 0
 
   return <article className="card dish-card" data-status={browse ? 'BROWSE' : item.status} data-venue={restaurant.id} data-dish={dish.id}>
     <div className="photo">
@@ -83,27 +65,23 @@ function DishCard({ item, zh, browse, familiar, distanceMeters }: {
       <IngredientBadge dish={dish} zh={zh} />
     </div>
     <div className="info">
-      <div className="dish-title">
-        <h2 lang="en">{dish.nameEn}</h2>
-        {dish.price && <span className="dish-price">{dish.price}</span>}
+      <DishTitle dish={dish} zh={zh} />
+      <div className="dish-attributes">
+        {tags.map(tag => <span className="dish-tag" key={tag}>{tagLabel(tag, zh)}</span>)}
+        <button className="dish-open" aria-haspopup="dialog" onClick={event => {
+          event.currentTarget.focus({ preventScroll: true })
+          open()
+        }}
+          aria-label={(zh ? '查看详情 · ' : 'View details · ') + (zh ? dish.nameZh : dish.nameEn)}>
+          {zh ? '查看详情' : 'View details'}<ChevronRight size={16} aria-hidden="true" />
+        </button>
       </div>
-      <p lang="zh-CN" className="translation">{dish.nameZh}</p>
-      {(tags.length > 0 || showChecks) && <div className="dish-attributes">
-        {tags.map(tag => <span className="dish-tag" key={tag}>{zh ? tagLabels[tag] ?? tag : tag}</span>)}
-        {showChecks && <details>
-          <summary>
-            {pending && <CircleHelp size={16} aria-hidden="true" />}
-            {pending ? zh ? checks[0].messageZh : checks[0].messageEn : zh ? '查看依据' : 'View checks'}
-            <ChevronDown size={15} aria-hidden="true" />
-          </summary>
-          <ul className="checks">
-            {checks.map((r, i) => <li key={i}>{zh ? r.messageZh : r.messageEn}</li>)}
-          </ul>
-        </details>}
-      </div>}
+      {warning && <p className="dish-warning">
+        <CircleHelp size={16} aria-hidden="true" />{reasonText(warning, zh)}
+      </p>}
       {comparison && <p className="comparison">
         <Sparkles size={15} aria-hidden="true" />
-        {zh ? '类似于' : 'Similar to '}{comparison.split(' — ')[0].replace(/^.*?\blike /i, '')}
+        {zh ? '类似于' : 'Similar to '}{comparisonName(comparison)}
       </p>}
     </div>
     <div className="dish-restaurant">
@@ -115,6 +93,10 @@ function DishCard({ item, zh, browse, familiar, distanceMeters }: {
 
 type Props = Review & {
   result: MatchingResult
+  userId: string
+  ingredients: ReadonlyMap<string, Ingredient>
+  extras: Extra[]
+  remember: (list: TasteList & { dishId: string }) => void
   mock: boolean
   zh: boolean
   mode: Ordering['mode']
@@ -124,7 +106,12 @@ type Props = Review & {
   pending: ReturnType<typeof pendingDishes>
 }
 
-export function DiscoverPage({ result, mock, zh, mode, dietaryApplied, cuisines, matches, pending, review, setReview }: Props) {
+export function DiscoverPage({ result, mock, zh, mode, dietaryApplied, cuisines, matches, pending, review, setReview,
+  userId, ingredients, extras, remember }: Props) {
+  const [selected, select] = useState<DishPick>()
+  const venue = selected && findRestaurant(result, selected.restaurantId)
+  const detail = venue?.dishes.find(row => row.dishId === selected?.dishId && row.status !== 'EXCLUDED')
+  const distance = (item: DishPick) => mock && item.dish.mock ? previewDistanceMeters[item.restaurantId] : undefined
   const browse = result.criteria.mode === 'browse'
   const familiar = mode === 'familiar' ? result.criteria.preferences.familiar
     .map(label => label.split(' · ').at(-1)!.trim().toLowerCase()).filter(Boolean) : []
@@ -133,8 +120,15 @@ export function DiscoverPage({ result, mock, zh, mode, dietaryApplied, cuisines,
     {zh ? '已应用你的饮食要求。请向餐厅工作人员确认配料。'
       : 'Your dietary needs are applied. Please confirm ingredients with restaurant staff.'}
   </span> : undefined
-  return <ResultList<DishPick> zh={zh} browse={browse} review={review} setReview={setReview}
-    mock={mock} filters={cuisines.map(id => cuisineName(id, zh))} notice={notice}
-    matches={matches} pending={pending} empty={zh ? '暂无符合筛选条件的菜品' : 'No dishes for these filters'}
-    render={item => <DishCard key={dishKey(item)} item={item} zh={zh} browse={browse} familiar={familiar} />} />
+  return <>
+    <ResultList<DishPick> zh={zh} browse={browse} review={review} setReview={setReview}
+      mock={mock} filters={cuisines.map(id => cuisineName(id, zh))} notice={notice}
+      matches={matches} pending={pending} empty={zh ? '暂无符合筛选条件的菜品' : 'No dishes for these filters'}
+      render={item => <DishCard key={dishKey(item)} item={item} zh={zh} browse={browse} familiar={familiar}
+        distanceMeters={distance(item)} open={() => select(item)} />} />
+    {selected && venue && detail && <DishDetails item={detail} restaurant={venue.restaurant}
+      distanceMeters={distance(selected)} zh={zh} criteria={result.criteria} ingredients={ingredients}
+      extras={extras} familiar={mode === 'familiar' ? familiar : undefined} close={() => select(undefined)}
+      userId={userId} cuisines={cuisines} review={review} remember={remember} />}
+  </>
 }
