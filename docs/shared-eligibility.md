@@ -1,6 +1,6 @@
 # 两页共用饮食核验 · 开发与交接记录
 
-2026-12-17 在 `matching` 的本地工作区验证。当前基于 `5833389`，使用虚构餐厅、菜单与画像。下列数据说明原型在这些样例中的行为。
+2026-12-17 在 `matching` 上整合 `main` 的 `62e256d`，保留内置问卷、设置回填、首页和探索广州的筛选及排列控件。已保存的饮食要求在探索广州只读，可前往 Settings 修改。以下验证使用虚构餐厅、菜单与画像。
 
 ## 数据流和职责
 
@@ -25,7 +25,7 @@
 | `lib/guide.discover(result, pending?)` | `discover/adapter.discoverInput(result, data)` 与 `pendingDishes(result)` | 应用页面只使用公共结论。保留旧 `discover(user: User)`、`users`、`dishes`、`restaurants` 供旧调用和推荐分支使用，避免同名双签名 |
 | `lib/matching.matchDish(dish, user, restaurant)` | 参数和返回类型不变 | 继续复用原有复合配料遍历。可以兼容推荐分支新增的 `MatchingUser` |
 | `matchRestaurants(..., { asOf })` | 额外可选 `order: 'catalog' \| 'counts'` | 独立调用保持原有菜单数量排序。共享页面请求目录顺序，再分别决定各自最终顺序 |
-| `applyScores(result, scores)` | `DiscoverPage` 的可选 `filter`、`rank` 及 `applyRanking(result, visible, ranking)` | 原函数继续可用。适配层过滤掉被临时筛掉的条目，拒绝过时响应和错误编号 |
+| `applyScores(result, scores)` | `Discover` 的可选 `filter`、`rank` 及 `applyRanking(result, visible, ranking)` | 原函数继续可用。适配层仅保留当前可见条目，拒绝过时响应和错误编号 |
 
 [推荐接入示例](recommendation-integration.md) 包含类型收窄方法、候选字段、分数和有序编号两种回传格式。正式数据替换见 [目录规范](restaurant-data-contract.md)。
 
@@ -36,22 +36,23 @@
 | `5833389` 开始时 | 10 个文件，131 项通过 | 通过 |
 | 途中初步拆页 | 132 项通过 | 通过 |
 | 本地共用核验 | 12 个文件，152 项通过 | 通过 |
+| 整合 `main` 后 | 14 个文件，176 项通过 | 通过 |
 
 运行 `npm test` 和 `npm run build`。重点用例在 [eligibility.test.tsx](../src/eligibility/eligibility.test.tsx) 和 [adapter.test.ts](../src/discover/adapter.test.ts)。前者监测公共入口和真实引擎，后者按复合编号核对状态和证据。单元测试还覆盖过期、未知和错店认证、整店素食与纯素、复合酱料、交叉接触、缺失食材、错误编号、重复记录、非有限分数、空候选和迟到响应。
 
 [浏览器脚本](../scripts/check-eligibility.mjs) 通过独立的 Vite 开发实例，在真实模块中分别统计两个入口的调用。脚本创建临时 `PROFILE_FILE` 和全新浏览器上下文，结束时清理本次临时画像。保留 React StrictMode。计数只在测试服务中启用。使用 Node.js 22.23.1、Playwright 1.62.1 和 Chrome 159.0.8154.59。项目的常规构建无需 Playwright。
 
-已有 Chrome 的 macOS 环境可以按以下命令复测。若已有可用的 Playwright，可直接运行最后一条并使用相应的 `NODE_PATH`。同源引导需要 README 中的队友单文件构建。
+已有 Chrome 的 macOS 环境可以按以下命令复测。若已有可用的 Playwright，可直接运行最后一条并使用相应的 `NODE_PATH`。问卷随仓库提供。
 
 ```sh
 tools_dir="$(mktemp -d)"
 npm install --prefix "$tools_dir" playwright@1.62.1
-NODE_PATH="$tools_dir/node_modules" CHROME_CHANNEL=chrome SCREENSHOT_DIR=preview.local/split node scripts/check-eligibility.mjs
+NODE_PATH="$tools_dir/node_modules" CHROME_CHANNEL=chrome SCREENSHOT_DIR=preview.local/merge node scripts/check-eligibility.mjs
 ```
 
 ### React StrictMode 下每个动作新增的调用
 
-下表按每次操作计数，两个入口都在同一调用链内。脚本共记录 30 组动作。刷新和每次直接访问会启动新文档。
+下表按每次操作计数，两个入口都在同一调用链内。脚本共记录 33 组动作。刷新和每次直接访问会启动新文档。
 
 | 浏览器实测操作 | checkEligibility | matchRestaurants |
 |---|---:|---:|
@@ -63,17 +64,21 @@ NODE_PATH="$tools_dir/node_modules" CHROME_CHANNEL=chrome SCREENSHOT_DIR=preview
 | 仅将口味改成清淡并返回，或用测试排序器重排子集 | 0 | 0 |
 | 分别切换至 Amir、Maya、Alex、Linh，再切回个人用户 | 每次 1 | 每次 1 |
 | 直达 Settings、搜索、独立饮食卡或打开新手引导 | 0 | 0 |
+| 初次完成问卷并打开首页 | 1 | 1 |
+| 在 Settings 回填、取消和保存问卷，或在 Discover 中筛选和换一换 | 0 | 0 |
 | 直达详情、未知门店或刷新详情 | 每次 1 | 每次 1 |
 | 由详情使用页面返回或浏览器后退 | 0 | 0 |
 
 ### 页面核对
 
 - 虚构用户选择马来西亚地区并要求清真认证，Palm & Spice 有 2 道符合。加花生过敏后只剩姜汁豆花。豉油鸡因花生油排除，双语沟通卡同步展示。Discover 保留姜汁豆花和 Saffron Leaf 两道印度菜，正式候选共 3 道。家乡味道筛选马来西亚菜不会影响这 3 道。
-- 本地浏览器试验中注入逆序函数，并故意回传已排除的豉油鸡。页面未放行，改单页筛选后未评分菜没有重新出现。该函数只用于测试。队友的真实筛选器另外在隔离目录验证。
+- 在页面实际筛选栏选择姜味后只剩 1 道，选择小吃后剩 2 道，换一换只改变顺序。测试另外注入逆序函数，并故意回传已排除的豉油鸡。页面未放行，改单页筛选后未评分菜没有重新出现。
 - 未填写、仅选口味、明确无限制和具体限制均按原语义显示。切换演示用户前后核对了个人画像文件。直达、刷新、缺菜单、整店冲突、未知编号均有相应提示。页面返回、浏览器后退和刷新后返回均恢复家乡味道、3 项临时菜系、待核实分组、焦点与滚动位置，位置偏差小于 2 像素。
 - 在 390 × 844、430 × 932、1440 × 900 三种视口分别查看中英文的两个列表和餐厅详情，另查看豉油鸡冲突与沟通卡。检查视口宽度及滚到底部后最后一张卡和详情操作区与底栏的位置。已测场景未见横向溢出、底栏遮挡或跨页样式干扰。截图和调用记录只留在忽略目录。
 
-## 合并预检
+## 历史记录 · 整合前的合并预检
+
+以下保留 `67aac2f` 时的冲突定位和临时试接过程。与 `main` 重叠的 8 个文件、18 处冲突已在 `matching` 处理，实际整合版本的验证结果见上表。
 
 ### 目标为 junyi/food_recommendation
 
@@ -125,9 +130,9 @@ NODE_PATH="$tools_dir/node_modules" CHROME_CHANNEL=chrome SCREENSHOT_DIR=preview
 
 两次 Chrome 试接都验证了姜味剩 1 道、小吃剩 2 道、蒸制为空、清除筛选、Surprise Me、Shuffle 和切回 Familiar Flavours。改变顺序不会增加候选。只读过敏项未被取消，个人文件和家乡味道的 1 道符合菜品保持不变。Familiar Flavours 验证的是恢复基础顺序。组合测试数量含两个临时接线用例，不能与本地 152 项相加。
 
-上述为局部组件联调。完整分支合并后的构建、主线新引导与饮食卡的组合流程、双方确认的最终交互、正式相似度模型和真实数据尚未验证。实际接入还需决定将“暂停已保存要求”显示为只读还是引导至 Settings，并将控件的可用选项限定为合格候选。
+以上为当时的局部组件联调。正式相似度模型和真实餐厅数据不在验证范围内。
 
-## 文件清单
+## 首次拆分的文件清单
 
 下表路径以仓库根目录为基准。临时验证材料、截图、构建输出和真实用户数据不在清单中。
 
@@ -149,4 +154,4 @@ NODE_PATH="$tools_dir/node_modules" CHROME_CHANNEL=chrome SCREENSHOT_DIR=preview
 
 ## 给推荐同学
 
-两页已经共用饮食核验了。你可以从 `src/discover/adapter.ts` 的 `discoverInput(result, data)` 拿合格菜品和口味偏好，继续用现有分类、口味、做法和 Shuffle。接到 `DiscoverPage` 的 `filter` 和 `rank`，按 `{ order: [{ restaurantId, dishId }] }` 回传顺序就行。旧筛选器的菜品类型需要按接入文档收窄一下。已保存的饮食限制统一在 Settings 改，临时筛选只缩小范围。
+现有分类、口味、做法和 Shuffle 已接入共用核验结果。要试新的排序方法，可以在 `Results` 里给 `Discover` 传入 `rank`，按 `{ order: [{ restaurantId, dishId }] }` 回传顺序。具体字段见[接入示例](recommendation-integration.md)。

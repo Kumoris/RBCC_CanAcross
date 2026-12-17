@@ -10,6 +10,7 @@ import { demoProfile } from '../profile/persona'
 import { findRestaurant } from '../restaurant/presentation'
 import { tasteOfHome } from '../taste-of-home/restaurantResults'
 import { dishKey, discoverInput, pendingDishes, savedNeeds, visibleInput, type DishKey } from './adapter'
+import { applyExtras, emptyFilters, filterDishes, orderDishes, shuffledOrder } from './discoverFilters'
 import { applyRanking, createRankingSession, type Ranking } from './ranking'
 
 const halal = '餐厅须有清真认证'
@@ -118,6 +119,30 @@ describe('Discover uses the same venue and recipe evidence', () => {
 })
 
 describe('Independent filters and guarded ranking', () => {
+  it('keeps the main branch category filter and Shuffle inside the verified candidate set', () => {
+    const result = check(peanut)
+    const { candidates } = discoverInput(result, data)
+    const snacks = filterDishes(candidates, { ...emptyFilters, Category: ['Snacks'] })
+    expect(ids(snacks)).toEqual(['douhua', 'saffron-sago'])
+    const order = shuffledOrder(candidates, 'surprise', snacks)
+    expect(ids(orderDishes(snacks, order))).toEqual(['saffron-sago', 'douhua'])
+    expect(ids(candidates)).toEqual(['douhua', 'saffron-greens', 'saffron-sago'])
+    expect(tasteOfHome(result, 'MY')[0].matchedDishIds).toEqual(['douhua'])
+  })
+
+  it('applies temporary exclusions to compound ingredients, traces and incomplete menus', () => {
+    const ingredients = new Map(data.ingredients.map(item => [item.id, item]))
+    const dish = { id: 'test', nameEn: 'Test', nameZh: '测试', restaurantId: 'fixture', ingredients: ['ginger'] }
+    const rows = [
+      { dish }, { dish: { ...dish, sauces: ['house_xo'] } }, { dish: { ...dish, mayContain: ['lard'] } },
+      { dish: { ...dish, ingredients: [{ ingredientId: 'beef' }] } },
+      { dish: { ...dish, ingredients: undefined } }, { dish: { ...dish, broth: ['unlisted'] } },
+    ]
+    expect(filterDishes(rows, { ...emptyFilters, Flavour: ['Ginger'] })).toHaveLength(4)
+    expect(applyExtras(rows, ['pork', 'seafood', 'beef'], ingredients)).toEqual([{ dish }])
+    expect(applyExtras(rows, [], ingredients)).toHaveLength(6)
+  })
+
   it('sorts only selected home venues and keeps unscored dishes in their Discover order', () => {
     const result = check(peanut)
     const input = discoverInput(result, data)

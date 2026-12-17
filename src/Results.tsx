@@ -2,7 +2,7 @@ import { useMemo, useState } from 'react'
 import { Compass, Heart } from 'lucide-react'
 import { CuisineFilter, type Filters } from './CuisineFilter'
 import { cuisineOptions } from './data/catalog'
-import { DiscoverPage } from './discover/DiscoverPage'
+import { Discover } from './discover/Discover'
 import { useEligibility } from './eligibility/EligibilityProvider'
 import type { Persona } from './profile/persona'
 import { useListReview, type TasteList } from './restaurant/navigation'
@@ -14,12 +14,13 @@ type Props = {
   zh: boolean
   tab: Tab
   setTab: (tab: Tab) => void
+  savedLabels?: string[]
   taste: Filters & { returnTo?: TasteList }
 }
 
 // This shell owns the tabs, never either page's candidate list. Keep the
 // Discover selection across tab switches, scoped to this user's home visit.
-export function Results({ user, zh, tab, setTab, taste }: Props) {
+export function Results({ user, zh, tab, setTab, taste, savedLabels = [] }: Props) {
   const { result, data, dataVersion } = useEligibility()
   const [local, setLocal] = useState<string[]>([])
   const restore = user.id === taste.returnTo?.userId && taste.returnTo.cuisines.join() === taste.cuisines.join()
@@ -44,9 +45,8 @@ export function Results({ user, zh, tab, setTab, taste }: Props) {
           }} />
         : <CuisineFilter page="discover" zh={zh} options={cuisineIds} cuisines={local} setCuisines={setLocal} />}
     </div>
-    {home
-      ? <TasteOfHomePage user={user} result={result} zh={zh} mock={data.restaurants.some(r => r.mock)}
-          cuisines={taste.cuisines} review={review} setReview={setReview} />
-      : <DiscoverPage key={local.join()} result={result} data={data} zh={zh} cuisines={local} />}
+    <Discover active={!home} result={result} data={data} zh={zh} cuisines={local} savedLabels={savedLabels} />
+    {home && <TasteOfHomePage user={user} result={result} zh={zh} mock={data.restaurants.some(r => r.mock)}
+      cuisines={taste.cuisines} review={review} setReview={setReview} />}
   </div>
 }

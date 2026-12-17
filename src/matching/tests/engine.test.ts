@@ -159,6 +159,7 @@ describe('Aggregation and handoff', () => {
     const r = run(profile({ avoid: [halal], allergy: ['花生'] }))
     expect(tasteOfHome(r, '').flatMap(x => x.matchedDishIds).sort()).toEqual(['douhua', 'saffron-greens', 'saffron-sago'])
     expect(tasteOfHome(r, 'MY').map(x => x.restaurantId)).toEqual(['palm'])
+    expect(r.matchedRestaurants.flatMap(x => x.matchedDishIds)).not.toContain('chicken')
     expect(row(r, 'palm').excludedDishIds).toContain('chicken')
     expect(tasteOfHome(r, '', true).length).toBeGreaterThan(0)
     expect(tasteOfHome(r, '', true).every(x => x.status === 'NEEDS_CONFIRMATION')).toBe(true)
@@ -169,6 +170,7 @@ describe('Aggregation and handoff', () => {
       expect(r.matchedRestaurants).toHaveLength(0)
       expect(recommendationInput(r).candidates).toHaveLength(0)
       expect(tasteOfHome(r, '', true).flatMap(v => v.pendingDishIds)).toHaveLength(dishes.length)
+      expect(r.pendingRestaurants.flatMap(x => x.dishes)).toHaveLength(dishes.length)
     }
   })
   it('deduplicates identical input rows and surfaces conflicting identifiers', () => {

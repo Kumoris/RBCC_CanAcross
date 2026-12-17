@@ -1,3 +1,6 @@
+import { Onboarding } from './onboarding/Onboarding'
+import { fromGuide, toGuide } from './profile/guide'
+import './welcome.css'
 import { MY, GB, VN, US } from 'country-flag-icons/react/3x2'
 import { StrictMode, useEffect, useMemo, useState } from 'react'
 import { createRoot } from 'react-dom/client'
@@ -14,6 +17,7 @@ import './styles.css'
 import { SettingsPage, UserPicker } from './profile/Settings'
 import { useProfile } from './profile/useProfile'
 import { effectiveProfile, myPersona, type Persona } from './profile/persona'
+import { dietaryLabels } from './profile/options'
 import { DietaryCardPage } from './dietary-card/DietaryCardPage'
 import { buildProfile } from './profile/document.js'
 import { RestaurantPage } from './taste-of-home/RestaurantPage'
@@ -53,17 +57,19 @@ function Greeting({ user, zh }: { user: Persona; zh: boolean }) {
     user.templates.includes('halal') ? MoonStar :
     user.allergens.length ? NutOff : user.likes?.length ? Waves : Leaf
   return (
-    <section className="greeting flex flex-col items-start justify-center">
-      <p className="location flex items-center gap-1.5"><MapPin size={16} strokeWidth={2.5} /> {zh ? '中国广州' : 'Guangzhou, China'}</p>
-      <h1 className="relative"><span>{user.id === 'mine' && ['My profile','我的画像'].includes(user.name)
-        ? zh ? '你好！' : 'Hello!' : zh ? '你好，' + user.name + '！' : 'Hello, ' + user.name + '!'}</span>
-        <svg aria-hidden="true" viewBox="0 0 36 36" className="rays" fill="none" stroke="#ee783f" strokeWidth="4" strokeLinecap="round">
-          <path d="m5 15 4-11m5 17 13-12m-8 21 12-2"/>
-        </svg>
-      </h1>
+    <section className="tea-welcome" aria-labelledby="welcome-title">
+      <div className="tea-photo">
+        <img className="tea-scene" src="/images/morning-dim-sum.jpg" alt="Shrimp dumplings and siu mai in bamboo steamers" />
+        <img className="tea-seal" src="/canacross.svg" alt="" />
+      </div>
+      <div className="tea-copy">
+      <h1 id="welcome-title">CanAcross</h1>
+      <p className="tea-intro">{zh ? '发现符合你口味和饮食要求的广州菜。' : 'Find Guangzhou dishes that fit your tastes and dietary needs.'}</p>
+      <p className="tea-location"><MapPin size={16} aria-hidden="true" /> {zh ? '中国广州' : 'Guangzhou, China'}</p>
       <div className="profile flex items-center">
-        <span>{Flag && <Flag className="flag" aria-hidden="true" />}<span>{user.country}</span></span>
-        <span><ProfileIcon size={16} /><span>{user.profile}</span></span>
+        <span>{Flag && <Flag className="flag" aria-hidden="true" />}{user.country}</span>
+        <span><ProfileIcon size={16} />{user.profile}</span>
+      </div>
       </div>
     </section>
   )
@@ -82,6 +88,7 @@ function App() {
   const state = useProfile()
   const navigate = useNavigate()
   const fromCard = useLocation().state?.fromDietaryCard === true
+  const [editing, setEditing] = useState(false)
   const visit = useRestaurantVisit()
   const { userId, change, onCard, clearTaste } = visit
   // Let a first-time visitor open a shared restaurant URL in browse mode.
@@ -103,16 +110,27 @@ function App() {
   }
   useEffect(() => { document.documentElement.lang = zh ? 'zh-CN' : 'en' }, [zh])
   if (state.sync === 'loading') return <div className="loading-profile"><img src="/bowl.svg" alt="Beyond the Menu" /></div>
-  if (state.showGuide && !direct && !onCard && !fromCard) return <iframe className="guide-frame" title="Create your plate" src="/canacross.html" />
+
+  const firstVisit = state.showGuide && !direct && !onCard && !fromCard
   return (
     <>
       <Header {...picker} />
+      {(editing || firstVisit) && <Onboarding initial={toGuide(state.profile).settings}
+        onCancel={editing ? () => setEditing(false) : undefined}
+        onComplete={settings => {
+          const imported = fromGuide({ version: 1, initialized: true, settings })
+          if (!imported) return false
+          state.save(buildProfile(state.profile.basicInfo, imported.answers))
+          setEditing(false)
+          return true
+        }} />}
       <main className="wrap">
         <EligibilityProvider userId={user.id} profile={profile}>
-          <Routes>
+          {!firstVisit && <Routes>
             <Route path="/" element={<>
               <Greeting user={user} zh={zh} />
-              <Results key={user.id} user={user} zh={zh} tab={tab} setTab={setTab} taste={visit.taste} />
+              <Results key={user.id} user={user} zh={zh} tab={tab} setTab={setTab} taste={visit.taste}
+                savedLabels={dietaryLabels(profile.answers, zh)} />
             </>} />
             <Route path="/dietary-card" element={<DietaryCardPage profile={profile} userId={user.id} zh={zh} />} />
             <Route path="/restaurants/:restaurantId" element={<RestaurantPage profile={profile} zh={zh}
@@ -124,10 +142,10 @@ function App() {
               {visit.fromDetails && <button className="restaurant-return" onClick={visit.backToRestaurant}>
                 <ArrowLeft size={17} />{zh ? '返回餐厅' : 'Back to restaurant'}
               </button>}
-              <SettingsPage key={userId} {...picker} state={state} setDemoLanguage={setDemoLanguage} fromCard={fromCard} />
+              <SettingsPage editGuide={() => setEditing(true)} key={userId} {...picker} state={state} setDemoLanguage={setDemoLanguage} fromCard={fromCard} />
             </>} />
             <Route path="/search" element={<Placeholder title="Search" />} />
-          </Routes>
+          </Routes>}
         </EligibilityProvider>
       </main>
       <nav aria-label="Main" className="fixed inset-x-0 bottom-0 flex justify-center bg-white border-t border-line">

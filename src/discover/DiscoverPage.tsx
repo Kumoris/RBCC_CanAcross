@@ -1,12 +1,9 @@
-import { useState } from 'react'
-import { ResultList } from '../ResultList'
+import { ResultList, type Review } from '../ResultList'
 import { BadgeCheck, ChevronDown, CircleCheck, CircleHelp, FileText, Sparkles, Store, Utensils } from 'lucide-react'
 import confidenceLabels from '../data/confidence.json'
 import { cuisineName } from '../matching/catalog'
-import type { Catalog, MatchingResult } from '../matching/types'
-import { dishKey, type DiscoverCandidate, type DiscoverFilter, type pendingDishes } from './adapter'
-import type { Ranker } from './ranking'
-import { useDiscover } from './useDiscover'
+import type { MatchingResult } from '../matching/types'
+import { dishKey, type DiscoverCandidate, type pendingDishes } from './adapter'
 import './discover-page.css'
 
 type DishPick = DiscoverCandidate | ReturnType<typeof pendingDishes>[number]
@@ -48,22 +45,20 @@ function DishCard({ item, zh, browse, familiar }: {
   </article>
 }
 
-type Props = {
+type Props = Review & {
   result: MatchingResult
-  data: Catalog
+  mock: boolean
   zh: boolean
   cuisines: string[]
-  filter?: DiscoverFilter
-  rank?: Ranker
+  matches: DiscoverCandidate[]
+  pending: ReturnType<typeof pendingDishes>
 }
 
-export function DiscoverPage({ result, data, zh, cuisines, filter, rank }: Props) {
-  const { matches, pending } = useDiscover(result, data, cuisines, { filter, rank })
-  const [review, setReview] = useState(false)
+export function DiscoverPage({ result, mock, zh, cuisines, matches, pending, review, setReview }: Props) {
   const browse = result.criteria.mode === 'browse'
   const familiar = result.criteria.preferences.familiar.map(label => label.split(' · ').at(-1)!.toLowerCase())
   return <ResultList<DishPick> zh={zh} browse={browse} review={review} setReview={setReview}
-    mock={data.restaurants.some(r => r.mock)} filters={cuisines.map(id => cuisineName(id, zh))}
+    mock={mock} filters={cuisines.map(id => cuisineName(id, zh))}
     matches={matches} pending={pending} empty={zh ? '暂无符合筛选条件的菜品' : 'No dishes for these filters'}
     render={item => <DishCard key={dishKey(item)} item={item} zh={zh} browse={browse} familiar={familiar} />} />
 }

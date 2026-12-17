@@ -21,7 +21,7 @@ const spy = {
   transform(code, id) {
     // Only the explicit ranking case below supplies this test double.
     if (id.endsWith('/src/Results.tsx')) {
-      return code.replace('<DiscoverPage ', '<DiscoverPage rank={window.fixtureRank} ')
+      return code.replace('<Discover ', '<Discover rank={window.fixtureRank} ')
     }
     const name = id.endsWith('/src/matching/matchingEngine.ts') ? 'matchRestaurants'
       : id.endsWith('/src/eligibility/check.ts') ? 'checkEligibility' : null
@@ -79,6 +79,8 @@ try {
     })
     await wait()
     assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), name)
+    assert(await find('.tea-copy .profile > span').evaluateAll(tags => tags.every(tag =>
+      tag.scrollWidth <= tag.clientWidth + 1 && tag.scrollHeight <= tag.clientHeight + 1)), name + ' profile labels')
     if (shots) await page.screenshot({ path: join(shots, name + '.png') })
   }
   const cuisine = async (...names) => {
@@ -176,6 +178,41 @@ try {
     assert.deepEqual(profile().crossCulturalRecommendation.flavors, ['清淡'])
     await click('nav a[href="/"]')
     await until('.discover-page article')
+  })
+  await measure('Discover controls keep saved requirements and shuffle only eligible dishes', 0, async () => {
+    const before = await list()
+    assert.deepEqual(before.map(row => row[1]), ['douhua', 'saffron-greens', 'saffron-sago'])
+    await btn(/^To confirm/)
+    assert.equal(await find('.discover-order').count(), 0)
+    assert((await list()).every(row => row[2] === 'NEEDS_CONFIRMATION'))
+    await btn(/^Matches/)
+    assert.deepEqual(await list(), before)
+    await btn(/My Dietary Needs/)
+    assert(await page.getByRole('checkbox', { name: /Peanuts/ }).isDisabled())
+    assert(await page.getByRole('checkbox', { name: /Halal-certified/ }).isChecked())
+    await snap('saved-needs-en', false)
+    await page.getByRole('checkbox', { name: 'No pork or pork derivatives' }).check()
+    await page.keyboard.press('Escape')
+    await btn('Flavour')
+    await page.getByRole('checkbox', { name: 'Ginger' }).check()
+    await page.keyboard.press('Escape')
+    assert.deepEqual((await list()).map(row => row[1]), ['douhua'])
+    await btn('Taste of Home')
+    assert.equal((await list()).length, 1)
+    await btn('Discover Guangzhou')
+    assert.deepEqual((await list()).map(row => row[1]), ['douhua'])
+    await btn('Clear filters')
+    await btn('Category')
+    await page.getByRole('checkbox', { name: 'Snacks' }).check()
+    await page.keyboard.press('Escape')
+    assert.deepEqual((await list()).map(row => row[1]), ['douhua', 'saffron-sago'])
+    await btn('Surprise Me')
+    assert.deepEqual((await list()).map(row => row[1]), ['saffron-sago', 'douhua'])
+    await btn('Shuffle')
+    assert.deepEqual((await list()).map(row => row[1]), ['douhua', 'saffron-sago'])
+    await btn('Familiar Flavours')
+    await btn('Clear filters')
+    assert.deepEqual(await list(), before)
   })
   await measure('Injected ranking, filtered subset and return', 0, async () => {
     const before = await list()
@@ -307,9 +344,36 @@ try {
   // Drop only this run's temporary fixture and isolate guide storage.
   rmSync(file)
   await page.evaluate(() => localStorage.clear())
-  if (await page.evaluate(() => fetch('/canacross.html').then(r => r.text()).then(s => !s.includes('/src/main.tsx')))) {
-    await measure('Onboarding', 0, () => go('', 'iframe.guide-frame'))
-  }
+  await measure('Onboarding', 0, () => go('', 'dialog.user-onboarding[open]'))
+  await snap('onboarding-en')
+  await measure('Complete native questionnaire', 1, async () => {
+    await click('[data-section="allergy"]')
+    await click('[data-allergy="花生"]')
+    await click('[data-next]')
+    await click('[data-next]')
+    await until('.discover-page article')
+    assert.equal(await find('[data-dish=chicken]').count(), 0)
+  })
+  await measure('Refill, cancel and save the questionnaire from Settings', 0, async () => {
+    await click('nav a[href="/settings"]')
+    await until('.sync:has-text("Saved")')
+    const saved = profile()
+    assert.deepEqual(saved.answers.allergy, ['花生'])
+    await btn('Edit dining questionnaire')
+    await click('[data-section="allergy"]')
+    assert.equal(await find('[data-allergy="花生"]').getAttribute('aria-pressed'), 'true')
+    await click('[data-allergy="花生"]')
+    await page.keyboard.press('Escape')
+    assert.deepEqual(profile(), saved)
+    await btn('Edit dining questionnaire')
+    await click('[data-section="taste"]')
+    await click('[data-value="尝鲜"]')
+    await click('[data-next]')
+    await click('[data-next]')
+    await until('.sync:has-text("Saved")')
+    assert.deepEqual(profile().answers.allergy, ['花生'])
+    assert.equal(profile().crossCulturalRecommendation.explore, true)
+  })
   assert.deepEqual(errors, [])
   if (shots) writeFileSync(join(shots, 'calls.json'), JSON.stringify(log, null, 2))
   console.log('PASS', browser.version(), '3 viewport sizes × 2 languages')

@@ -1,12 +1,12 @@
 # Discover Guangzhou 推荐接入
 
-[DiscoverPage](../src/discover/DiscoverPage.tsx) 已能独立展示合格菜品和待核实菜品。接入点在 [Results](../src/Results.tsx) 渲染它的位置。由 Discover 自己保存分类、口味、做法和排列状态，传入可选的 `filter` 和 `rank`。不传时沿用配料来源、广州经典菜和原有同序处理方式。家乡味道的地区、临时菜系和排序均不参与。
+[Results](../src/Results.tsx) 挂载 [Discover](../src/discover/Discover.tsx)，后者保存分类、口味、做法、临时忌口和排列状态。[DiscoverPage](../src/discover/DiscoverPage.tsx) 分开展示合格菜品和待核实菜品。家乡味道的地区、临时菜系和排序均不参与。
 
 ## 一次请求经过哪些步骤
 
 1. 首页和餐厅详情通过 `useEligibility()` 读取同一份 `result` 与原始 `data`。页面无须再次调用 `matchRestaurants`。
 2. [discoverInput(result, data)](../src/discover/adapter.ts) 调用 [recommendationInput](../src/matching/recommendation.ts)。仅保留整店和菜品均为 `MATCHED` 的记录。按 `JSON.stringify([restaurantId, dishId])` 从同一版目录补齐餐厅名、菜系、菜名和配料。错店或缺失关联的记录跳过。
-3. [useDiscover](../src/discover/useDiscover.ts) 先通过 `visibleInput` 应用当前页菜系，再把候选副本交给 `filter`，只接受返回编号与当前列表的交集。`pendingDishes` 独立读取待核实证据。浏览或没有合格菜时不调用排序器。
+3. [useDiscover](../src/discover/useDiscover.ts) 通过 `visibleInput` 应用当前页菜系和可选的 `filter`，只保留返回编号与原列表的交集。`pendingDishes` 独立读取待核实证据。两组分别经过 `filterDishes` 与 `applyExtras`。临时忌口只能缩小范围，已保存要求通过 Settings 修改。浏览或没有合格菜时不调用排序器。
 4. [ranking.ts](../src/discover/ranking.ts) 支持同步和异步。排序器只收到可见集合的副本和口味偏好。用户、数据、日期、偏好、筛选或排序请求变化后旧响应失效。回传的编号必须同时在本次可见集合和当前核验结果中。失败时保留本次合格可见集合的基础顺序。
 5. `applyScores` 会附加未评分的合格菜品。页面再检查可见范围，缺少评分或位置的可见菜品保持原有相对顺序。跨店、未知、重复编号和非有限分数不能增加候选。空集合不补齐。
 
@@ -24,22 +24,11 @@
 
 内部展示的命中证据可能反映饮食需求，用户自填的熟悉食物也可能包含私人文字。原型只在本地处理。不要发送完整画像、证据或日志到外部服务。
 
-## 如何接现有筛选与排列
+## 筛选与排列
 
-以下是从 `src/` 调用的 TypeScript 示例。`filterDishes`、`orderDishes`、`filters` 和 `ordering` 由推荐模块提供。在 React 中让回调随各自的状态更新，可用 `useCallback` 稳定引用。
+[当前实现](../src/discover/discoverFilters.ts) 已接入分类、口味、做法、熟悉口味和随机排列。熟悉口味沿用配料来源和广州经典菜的基础顺序。未保存口味或熟悉菜品、或主动选择尝鲜时，默认在本次合格池上运行 `shuffledOrder`。当前导入器要求菜品 ID 唯一，未来如允许跨店复用 ID，位置表也要使用复合编号。
 
-```ts
-import type { DiscoverFilter } from './discover/adapter'
-import type { Ranker } from './discover/ranking'
-
-const filter: DiscoverFilter = rows => filterDishes(rows, filters)
-const rank: Ranker = ({ candidates }) => ({
-  order: orderDishes(candidates, ordering).map(({ restaurantId, dishId }) =>
-    ({ restaurantId, dishId })),
-})
-```
-
-把这两个函数传给 `<DiscoverPage … filter={filter} rank={rank} />` 即可。`orderDishes` 可以继续使用位置表。`shuffledOrder` 只能在本次合格池上运行。当前导入器要求菜品 ID 唯一，未来如允许跨店复用 ID，位置表也要使用复合编号。无需为了接入改写推荐权重。
+需要增加筛选或接入新的排序器时，在 `Results` 中向 `<Discover … filter={filter} rank={rank} />` 传入对应函数即可。传入 `rank` 后优先采用其返回顺序，仍允许用户主动换一换。
 
 若算法提供分数，可把原来的 `DishScore[]` 包一层。
 
@@ -52,25 +41,6 @@ const rank: Ranker = ({ candidates }) => ({
 ```json
 { "order": [{ "restaurantId": "saffron", "dishId": "saffron-greens" }] }
 ```
-
-## 推荐分支 9000f89 的最小改动
-
-交付前核对到 `main` 已更新为 `62e256d`。该版本把 `src/DiscoverFilters.tsx` 迁到 `src/discover/FilterBar.tsx`，把 `src/lib/discoverFilters.ts` 迁到 `src/discover/discoverFilters.ts`。若从新主线集成，沿用迁移后的组件和 `MatchingUser`。在 `src/discover/Discover.tsx` 把旧 `discover({ ...user, ...needs })` 全库查询替换为共用候选，保留原筛选状态和排列函数。下列类型调整同样适用，导入路径按所在目录调整。无需同时维护两份筛选器。
-
-旧 `DishPick = ReturnType<typeof discover>[number]` 要求完整的旧展示字段，并且没有顶层复合编号。直接传入新候选会触发 `TS2345` 和 `TS2339`。仅需将筛选器依赖限定在实际读取的字段，保留传入记录的具体类型。以下签名在隔离副本中通过了旧测试和新候选接线测试。函数体保持原样。
-
-```ts
-import type { DiscoverCandidate } from '../discover/adapter'
-type Dish = Pick<DiscoverCandidate['dish'], 'id' | 'nameEn' | 'familiarComparisons' | 'ingredients'>
-type DishPick = { dish: Dish }
-declare function filterDishes<T extends DishPick>(eligible: T[], filters: Filters): T[]
-declare function orderDishes<T extends DishPick>(filtered: T[], ordering: Ordering): T[]
-```
-
-- `DiscoverFilters`、`dimensions`、`toggleFilter`、`defaultMode`、`shuffledOrder` 及已有文案和排序策略可保留。选项可用性应从本次候选计算。原组件里的 `dishes.some(matches)` 使用旧全库，可能显示空选项。
-- `savedNeeds(result, templates)` 提供与 `profileNeeds` 所需字段兼容的只读显示数据，并补充认证、整店类型和厨房要求。只传已知的演示模板。个人用户的要求来自有效画像。`requireHalalMeat` 仅兼容旧显示字段，界面需明确当前硬性条件是门店认证，不能将其解释为只查肉类。
-- 推荐同学需把“暂停已保存要求”改成只读说明或 Settings 入口。临时增加限制只能对候选求子集。原来的 `discover(user)`、`profileNeeds(user)` 与 `matchDish` 可以服务旧版测试，不能通过它们重新查全库或恢复被挡住的菜品。
-- 当前工作区没有引入队友的筛选组件和完整推荐功能。组合验证范围见 [共享核验记录](shared-eligibility.md)。
 
 ## 原始引擎 JSON 示例
 

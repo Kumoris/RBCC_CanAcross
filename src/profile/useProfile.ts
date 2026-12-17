@@ -2,7 +2,6 @@ import { useEffect, useRef, useState } from 'react'
 import { parseProfile } from './document.js'
 import { blank, fromGuide, guideKey, toGuide, type Profile } from './guide'
 
-declare const __HAS_GUIDE__: boolean
 const key = 'rbcc.current-profile.v2'
 const api = '/api/v1/profile'
 type Sync = 'loading' | 'saving' | 'saved' | 'offline' | 'memory'
@@ -42,7 +41,7 @@ export function useProfile() {
 
   function present(data: Profile | null) {
     setProfile(data ?? blank())
-    setShowGuide(!data && __HAS_GUIDE__)
+    setShowGuide(!data)
   }
 
   function save(data: Profile | null) {
@@ -77,7 +76,7 @@ export function useProfile() {
       try { if (snapshot?.profile) local = parseProfile(snapshot.profile) }
       catch { /* A corrupted cache is not a request to delete server data. */ }
       const guide = fromGuide(read(guideKey))
-      if (!local && guide) {
+      if (!snapshot && guide) {
         if (active) save(guide)
         return
       }
@@ -102,17 +101,6 @@ export function useProfile() {
     void Promise.resolve().then(() => { if (active) void restore() })
     return () => { active = false }
   }, [])
-
-  useEffect(() => {
-    if (!showGuide) return
-    function onStorage(event: StorageEvent) {
-      if (event.key !== guideKey) return
-      const result = fromGuide(read(guideKey))
-      if (result) save(result)
-    }
-    window.addEventListener('storage', onStorage)
-    return () => window.removeEventListener('storage', onStorage)
-  }, [showGuide])
 
   function retry() {
     if (pending.current !== undefined) save(pending.current)

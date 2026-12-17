@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { discover, users } from './guide'
+import { discover } from '../discover/guide'
+import { users } from './guide'
 import { mockCatalog } from '../data/mock'
 import { demoProfile } from '../profile/persona'
 import { checkEligibility } from '../eligibility/check'
@@ -92,6 +93,7 @@ describe('home recommendations', () => {
     expect(items.map(item => item.dish.id).sort()).toEqual(
       dishes.filter(d => d.ingredients.length && match(d, user).status === 'no_conflict_found').map(d => d.id).sort()
     )
+    expect(items.every(item => match(item.dish, user).status === 'no_conflict_found')).toBe(true)
     const order = items.map(item => (item.confidence ? sourceRank[item.confidence] : 3) * 2 + Number(!item.dish.isGuangzhouClassic))
     expect(order).toEqual([...order].sort())
   })
