@@ -1,3 +1,4 @@
+import { LandingEntry } from './landing/LandingEntry'
 import { fromGuide, toGuide } from './profile/guide'
 import './welcome.css'
 import { MY, GB, VN, US } from 'country-flag-icons/react/3x2'
@@ -192,5 +193,5 @@ function App() {
 }
 
 createRoot(document.getElementById('root')!).render(
-  <StrictMode><BrowserRouter><LocationProvider><App /></LocationProvider></BrowserRouter></StrictMode>
+  <StrictMode><BrowserRouter><LandingEntry><LocationProvider><App /></LocationProvider></LandingEntry></BrowserRouter></StrictMode>
 )
