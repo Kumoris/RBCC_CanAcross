@@ -16,11 +16,14 @@ export function restaurantName(r: Restaurant, zh: boolean) {
 }
 
 const districts = new Map([['Tianhe', '天河区'], ['Yuexiu', '越秀区'], ['Liwan', '荔湾区'], ['Haizhu', '海珠区']])
+export function districtName(r: Restaurant, zh: boolean) {
+  return zh && r.district ? districts.get(r.district) ?? r.district : r.district
+}
+
 export function venueMeta(r: Restaurant, zh: boolean) {
   const tags = r.cuisineTags?.map(id => cuisineName(id, zh)).join(zh ? '、' : ', ')
   const cuisine = zh ? tags || r.cuisine : r.cuisine || tags
-  const district = zh && r.district ? districts.get(r.district) ?? r.district : r.district
-  return [cuisine, district, r.priceLevel].filter(Boolean)
+  return [cuisine, districtName(r, zh), r.priceLevel].filter(Boolean)
 }
 
 export function Photo({ src, food = false }: { src?: string; food?: boolean }) {

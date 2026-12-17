@@ -98,7 +98,7 @@ function App() {
     if (state.showGuide && !direct) clearTaste()
   }, [state.showGuide, state.sync, direct, clearTaste])
   const [demoLanguage, setDemoLanguage] = useState<boolean>()
-  const [tab, setTab] = useState<Tab>(visit.onDetail || visit.tasteHome || visit.fromDetails ? 'home' : 'discover')
+  const [tab, setTab] = useState<Tab>((visit.onDetail && !visit.fromDiscover) || visit.tasteHome || visit.fromDetails ? 'home' : 'discover')
   const mine = useMemo(() => myPersona(state.profile), [state.profile])
   const user = users.find(u => u.id === userId) ?? mine
   const zh = user === mine && !state.showGuide ? mine.language === 'zh-CN' : demoLanguage ?? mine.language === 'zh-CN'
@@ -129,7 +129,7 @@ function App() {
           {!firstVisit && <Routes>
             <Route path="/" element={<>
               <Greeting user={user} zh={zh} />
-              <Results key={user.id} user={user} zh={zh} tab={tab} setTab={setTab} taste={visit.taste} />
+              <Results key={user.id} user={user} zh={zh} tab={tab} setTab={setTab} taste={visit.taste} discover={visit.discover} />
             </>} />
             <Route path="/dietary-card" element={<DietaryCardPage profile={profile} userId={user.id} zh={zh} />} />
             <Route path="/restaurants/:restaurantId" element={<RestaurantPage profile={profile} zh={zh}

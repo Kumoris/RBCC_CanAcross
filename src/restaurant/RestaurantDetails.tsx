@@ -1,5 +1,5 @@
 import { useEffect, useRef } from 'react'
-import { Link, useParams } from 'react-router-dom'
+import { Link, useLocation, useParams } from 'react-router-dom'
 import { ArrowLeft, ChevronRight, CircleHelp, Clock, Info, Languages, MapPin, Phone, ShieldCheck, ShieldX, Store } from 'lucide-react'
 import type { MatchingResult, RestaurantResult } from '../matching'
 import { communicationData, type CommunicationSlot } from './communication'
@@ -53,7 +53,9 @@ export function RestaurantDetails({ result, userId, day, zh, back, switchLanguag
   }, [title])
   useEffect(() => { heading.current?.focus({ preventScroll: true }) }, [restaurantId])
 
-  const backText = zh ? '返回家乡味道' : 'Back to Taste of Home'
+  const backText = useLocation().state?.fromDiscover
+    ? zh ? '返回探索广州' : 'Back to Discover Guangzhou'
+    : zh ? '返回家乡味道' : 'Back to Taste of Home'
   const language = <button className="rd-language" onClick={switchLanguage}
     aria-label={zh ? 'Switch to English' : '切换到中文'}><Languages size={18} />{zh ? 'EN' : '中文'}</button>
   if (!r || !venue) return <section className="rd-missing">
