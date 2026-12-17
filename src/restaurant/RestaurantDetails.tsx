@@ -53,7 +53,8 @@ export function RestaurantDetails({ result, userId, day, zh, back, switchLanguag
   }, [title])
   useEffect(() => { heading.current?.focus({ preventScroll: true }) }, [restaurantId])
 
-  const backText = useLocation().state?.fromDiscover
+  const { state } = useLocation()
+  const backText = state?.fromSearch ? zh ? '返回搜索' : 'Back to search' : state?.fromDiscover
     ? zh ? '返回探索广州' : 'Back to Discover Guangzhou'
     : zh ? '返回家乡味道' : 'Back to Taste of Home'
   const language = <button className="rd-language" onClick={switchLanguage}

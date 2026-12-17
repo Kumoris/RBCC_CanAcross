@@ -3,7 +3,7 @@ import { BadgeCheck, ChevronRight, CircleHelp, FileText, Info, ListChecks, MapPi
 import { ResultList, type Review } from '../ResultList'
 import { previewDistanceMeters } from '../data/mock/discoverDistances'
 import { cuisineName } from '../matching/catalog'
-import type { Dish, Ingredient, MatchingResult } from '../matching/types'
+import type { Dish, DishResult, Ingredient, MatchingResult, Restaurant } from '../matching/types'
 import { dishKey, type DiscoverCandidate, type pendingDishes } from './adapter'
 import type { Extra, Ordering } from './discoverFilters'
 import type { TasteList } from '../restaurant/navigation'
@@ -48,8 +48,8 @@ function IngredientBadge({ dish, zh }: { dish: Dish; zh: boolean }) {
   </span>
 }
 
-function DishCard({ item, zh, browse, familiar, distanceMeters, open }: {
-  item: DishPick; zh: boolean; browse: boolean; familiar: string[]; distanceMeters?: number; open: () => void
+export function DishCard({ item, zh, browse, familiar, distanceMeters, open }: {
+  item: DishPick | (DishResult & { restaurant: Restaurant }); zh: boolean; browse: boolean; familiar: string[]; distanceMeters?: number; open: () => void
 }) {
   const { dish, restaurant } = item
   const pending = item.status === 'NEEDS_CONFIRMATION'

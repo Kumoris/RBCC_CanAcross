@@ -2,7 +2,7 @@ import { Onboarding } from './onboarding/Onboarding'
 import { fromGuide, toGuide } from './profile/guide'
 import './welcome.css'
 import { MY, GB, VN, US } from 'country-flag-icons/react/3x2'
-import { StrictMode, useEffect, useMemo, useState } from 'react'
+import { StrictMode, useEffect, useMemo, useRef, useState } from 'react'
 import { createRoot } from 'react-dom/client'
 import { BrowserRouter, Link, NavLink, Route, Routes, useLocation, useNavigate } from 'react-router-dom'
 import {
@@ -21,14 +21,16 @@ import { DietaryCardPage } from './dietary-card/DietaryCardPage'
 import { buildProfile } from './profile/document.js'
 import { RestaurantPage } from './taste-of-home/RestaurantPage'
 import { useRestaurantVisit } from './restaurant/navigation'
+import { searchProfile } from './search/searchIntent'
+import { SearchPage, searchPlaceholder, type SearchVisit } from './search/SearchPage'
 import { LocationButton } from './LocationButton'
 
 const flags: Record<string, typeof MY> = { MY, GB, VN, US }
 
-function Header(props: Parameters<typeof UserPicker>[0]) {
+function Header({ startSearch, ...props }: Parameters<typeof UserPicker>[0] & { startSearch: () => void }) {
   const { user, zh } = props
   const { pathname } = useLocation()
-  const compact = pathname === '/settings' || pathname === '/dietary-card' || pathname.startsWith('/restaurants/')
+  const compact = pathname === '/search' || pathname === '/settings' || pathname === '/dietary-card' || pathname.startsWith('/restaurants/')
   return (
     <header className="bg-white border-b border-line">
       <div className={'wrap header-content' + (compact ? ' compact' : '')}>
@@ -36,8 +38,8 @@ function Header(props: Parameters<typeof UserPicker>[0]) {
           <img src="/canacross-map.svg" alt="" />
           CanAcross
         </Link>
-        {!compact && <Link className="search flex items-center gap-3" to="/search">
-          <Search size={20} /> <span>{zh ? '搜索餐厅或菜品' : 'Search restaurants or dishes'}</span>
+        {!compact && <Link className="search flex items-center gap-3" to="/search" state={{ fromHome: true }} onClick={startSearch}>
+          <Search size={20} /> <span>{searchPlaceholder(zh)}</span>
         </Link>}
         <label className="persona relative flex items-center justify-self-end">
           <img alt="" className="rounded-full" src={user.avatar} />
@@ -75,21 +77,14 @@ function Greeting({ user, zh }: { user: Persona; zh: boolean }) {
   )
 }
 
-function Placeholder({ title }: { title: string }) {
-  return (
-    <section className="placeholder">
-      <h1>{title} — coming soon</h1>
-      <Link to="/" className="mt-6 inline-flex gap-2 items-center"><ArrowLeft size={18} /> Back home</Link>
-    </section>
-  )
-}
-
 function App() {
   const state = useProfile()
   const navigate = useNavigate()
-  const fromCard = useLocation().state?.fromDietaryCard === true
+  const { state: origin } = useLocation()
+  const fromCard = origin?.fromDietaryCard === true
   const [editing, setEditing] = useState(false)
   const visit = useRestaurantVisit()
+  const search = useRef<SearchVisit | null>(null)
   const { userId, change, onCard, clearTaste } = visit
   // Let a first-time visitor open a shared restaurant URL in browse mode.
   const [direct, setDirect] = useState(visit.onDetail || visit.fromDetails || visit.tasteHome)
@@ -98,7 +93,7 @@ function App() {
     if (state.showGuide && !direct) clearTaste()
   }, [state.showGuide, state.sync, direct, clearTaste])
   const [demoLanguage, setDemoLanguage] = useState<boolean>()
-  const [tab, setTab] = useState<Tab>((visit.onDetail && !visit.fromDiscover) || visit.tasteHome || visit.fromDetails ? 'home' : 'discover')
+  const [tab, setTab] = useState<Tab>((visit.onDetail && !visit.fromDiscover && !visit.fromSearch) || visit.tasteHome || visit.fromDetails ? 'home' : 'discover')
   const mine = useMemo(() => myPersona(state.profile), [state.profile])
   const user = users.find(u => u.id === userId) ?? mine
   const zh = user === mine && !state.showGuide ? mine.language === 'zh-CN' : demoLanguage ?? mine.language === 'zh-CN'
@@ -111,10 +106,15 @@ function App() {
   useEffect(() => { document.documentElement.lang = zh ? 'zh-CN' : 'en' }, [zh])
   if (state.sync === 'loading') return <div className="loading-profile"><img src="/bowl.svg" alt="Beyond the Menu" /></div>
 
+  // Keep additional checks on the restaurant opened from this exact search.
+  // Only the history key travels with the link. Dietary data stays in memory.
+  const source = search.current
+  const activeProfile = visit.fromSearch && source?.key === origin?.searchKey && source?.userId === user.id
+    ? searchProfile(profile, source.filters.interpreted) : profile
   const firstVisit = state.showGuide && !direct && !onCard && !fromCard
   return (
     <>
-      <Header {...picker} />
+      <Header {...picker} startSearch={visit.startSearch} />
       {(editing || firstVisit) && <Onboarding initial={toGuide(state.profile).settings}
         onCancel={editing ? () => setEditing(false) : undefined}
         onComplete={settings => {
@@ -125,7 +125,7 @@ function App() {
           return true
         }} />}
       <main className="wrap">
-        <EligibilityProvider userId={user.id} profile={profile}>
+        <EligibilityProvider userId={user.id} profile={activeProfile}>
           {!firstVisit && <Routes>
             <Route path="/" element={<>
               <Greeting user={user} zh={zh} />
@@ -143,7 +143,7 @@ function App() {
               </button>}
               <SettingsPage editGuide={() => setEditing(true)} key={userId} {...picker} state={state} setDemoLanguage={setDemoLanguage} fromCard={fromCard} />
             </>} />
-            <Route path="/search" element={<Placeholder title="Search" />} />
+            <Route path="/search" element={<SearchPage key={userId} userId={userId} zh={zh} visit={search} />} />
           </Routes>}
         </EligibilityProvider>
       </main>

@@ -54,19 +54,24 @@ export const Discover = memo(function Discover({ active, userId, visit, zh, cuis
   const preferences = useMemo(() => ({
     likes: pool.preferences.flavors, familiarDishIds: pool.preferences.familiar, exploreNewFood: pool.preferences.explore,
   }), [pool])
-  const initial = useMemo<Ordering>(() => defaultMode(preferences) === 'familiar' || !pool.candidates.length || rank
-    ? { mode: 'familiar' } : shuffledOrder(pool.candidates, 'surprise'), [preferences, pool, rank])
   const [choice, setChoice] = useState<{ source: MatchingResult; order: Ordering } | undefined>(
     restore && { source: savedResult, order: restore.order })
+  const ordering = useMemo<Ordering>(() => {
+    if (choice?.source === savedResult) return choice.order
+    return defaultMode(preferences) === 'familiar' || !pool.candidates.length || rank
+      ? { mode: 'familiar' } : shuffledOrder(pool.candidates, 'surprise')
+  }, [choice, savedResult, preferences, pool, rank])
+  const reviewing = reviewFor === cuisines && pending.length > 0
+  useLayoutEffect(() => {
+    if (visit) visit.controls.current = { cuisines, review: reviewing, filters, extras, paused, order: ordering }
+  }, [visit, cuisines, reviewing, filters, extras, paused, ordering])
   if (!active) return null
-  const ordering = choice?.source === savedResult ? choice.order : initial
   const visible = orderDishes(matches, ordering)
   const choose = (order: Ordering) => setChoice({ source: savedResult, order })
   const shuffle = (mode: Ordering['mode']) => {
     if (visible.length > 1) choose(shuffledOrder(pool.candidates, mode, visible))
   }
   const browse = result.criteria.mode === 'browse'
-  const reviewing = reviewFor === cuisines && pending.length > 0
   const options = browse || reviewing ? review : scope.candidates
   const covered = new Set([...result.criteria.excludedIngredients, ...result.criteria.excludedIngredientGroups, ...result.criteria.allergens])
   return <>

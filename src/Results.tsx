@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react'
+import { useLayoutEffect, useMemo, useState, type RefObject } from 'react'
 import { Compass, Heart } from 'lucide-react'
 import { CuisineFilter, type Filters } from './CuisineFilter'
 import { cuisineOptions } from './data/catalog'
@@ -14,7 +14,7 @@ type Props = {
   zh: boolean
   tab: Tab
   setTab: (tab: Tab) => void
-  taste: Filters & { returnTo?: TasteList }
+  taste: Filters & { returnTo?: TasteList; tasteReview?: RefObject<boolean> }
   discover?: DiscoverVisit
 }
 
@@ -26,6 +26,9 @@ export function Results({ user, zh, tab, setTab, taste, discover }: Props) {
   const restore = user.id === taste.returnTo?.userId && taste.returnTo.cuisines.join() === taste.cuisines.join()
     ? taste.returnTo : undefined
   const [review, setReview] = useListReview(restore)
+  useLayoutEffect(() => {
+    if (taste.tasteReview) taste.tasteReview.current = review
+  }, [taste.tasteReview, review])
   const home = tab === 'home'
   const cuisineIds = useMemo(() => cuisineOptions(data), [data, dataVersion])
   return <div className={home ? 'home-feed taste-of-home' : 'home-feed discover-page'}>
