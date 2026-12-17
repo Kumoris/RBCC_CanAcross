@@ -1,0 +1,60 @@
+{
+  "schemaVersion": "2.0.0",
+  "updatedAt": "2026-12-17T00:00:00.000Z",
+  "basicInfo": {
+    "name": "Amir",
+    "country": "MY",
+    "avatar": "/images/amir.webp",
+    "language": "en"
+  },
+  "restaurantMatching": {
+    "certifications": [
+      "餐厅须有清真认证"
+    ],
+    "restrictions": [
+      "餐厅须有清真认证",
+      "不吃猪肉",
+      "不含酒精或料酒"
+    ],
+    "porkDetails": [
+      "全部猪来源成分"
+    ],
+    "seaDetails": [],
+    "allergens": [],
+    "allergensUnknown": false,
+    "vegetarian": "",
+    "vegAvoid": [],
+    "vegExtra": [],
+    "customRestrictions": []
+  },
+  "crossCulturalRecommendation": {
+    "modes": [],
+    "familiar": [],
+    "flavors": [],
+    "explore": false
+  },
+  "answers": {
+    "completed": [
+      "diet"
+    ],
+    "avoid": [
+      "餐厅须有清真认证",
+      "不吃猪肉",
+      "不含酒精或料酒"
+    ],
+    "porkDetails": [
+      "全部猪来源成分"
+    ],
+    "seaDetails": [],
+    "other": "",
+    "allergy": [],
+    "allergyUncertain": false,
+    "veg": "",
+    "vegAvoid": [],
+    "vegExtra": [],
+    "taste": [],
+    "familiar": [],
+    "customFamiliar": "",
+    "flavor": []
+  }
+}

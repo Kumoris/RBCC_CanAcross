@@ -1,0 +1,73 @@
+import { countries } from 'country-flag-icons'
+import { standardAllergens, type Answers } from './guide'
+
+// Keys are the values returned by CanAcross. Labels never affect matching.
+export const options = {
+  avoid: {
+    '餐厅须有清真认证': 'Halal-certified', '餐厅须有犹太洁食认证': 'Kosher-certified',
+    '不吃猪肉': 'No pork', '不吃牛肉': 'No beef', '不吃海鲜或部分水产': 'Avoid some or all seafood',
+    '不含酒精或料酒': 'No alcohol or cooking wine', '肉类与乳制品分开': 'Keep meat and dairy separate',
+    '吃素': 'Vegetarian', '不吃畜肉和禽肉': 'No meat or poultry', '不吃蛋': 'No eggs',
+    '不吃葱蒜等五辛': 'No alliums', '不吃根茎类蔬菜': 'No root vegetables',
+  },
+  porkDetails: {
+    '猪油': 'Lard', '猪骨汤': 'Pork bone broth', '猪源明胶': 'Pork gelatin',
+    '全部猪来源成分': 'All pork derivatives', '只避开猪肉本身': 'Pork meat only', '范围不确定，需再确认': 'Not sure which derivatives',
+  },
+  seaDetails: {
+    '鱼类': 'Fish', '虾蟹等甲壳类': 'Crustaceans', '贝类及鱿鱼等软体动物': 'Molluscs',
+    '鱼露、蚝油、虾酱等调料': 'Seafood sauces', '所有水产及其制品': 'All seafood products',
+  },
+  allergy: Object.fromEntries(standardAllergens.map((name, i) => [name, [
+    'Peanuts', 'Tree nuts', 'Milk', 'Eggs', 'Fish', 'Crustaceans', 'Molluscs', 'Soy', 'Wheat / gluten', 'Sesame',
+  ][i]])),
+  veg: {
+    '非素食': 'Not vegetarian', '纯素': 'Vegan', '蛋奶素': 'Lacto-ovo vegetarian',
+    '蛋素': 'Ovo vegetarian', '奶素': 'Lacto vegetarian', '自定义': 'Custom diet',
+  },
+  vegAvoid: {
+    '畜肉与禽肉': 'Meat & poultry', '鱼类': 'Fish', '虾蟹、贝类等': 'Shellfish', '鸡蛋': 'Eggs',
+    '奶制品': 'Dairy', '蜂蜜': 'Honey', '动物油脂': 'Animal fats', '肉汤': 'Meat stock', '鱼露、蚝油等': 'Seafood sauces',
+  },
+  vegExtra: {
+    '必须是全素食餐厅': 'Vegetarian-only venue', '必须是纯素餐厅': 'Vegan-only venue', '避开葱蒜等五辛': 'Avoid alliums',
+  },
+  taste: { '熟悉的菜': 'Familiar dishes', '直接选口感/味道': 'Flavours & textures', '尝鲜': 'Try new things' },
+  familiar: {
+    '越南卷粉 · Bánh cuốn': 'Bánh cuốn', '日式煎饺 · Gyoza': 'Gyoza',
+    '印度咖喱角 · Samosa': 'Samosa', '意式馄饨 · Ravioli': 'Ravioli',
+  },
+  flavor: {
+    '清淡': 'Mild', '鲜香': 'Savoury', '微甜': 'Slightly sweet', '酸爽': 'Tangy', '香辣': 'Spicy', '不辣': 'Not spicy',
+    '软滑': 'Silky', '弹牙': 'Chewy', '酥脆': 'Crispy', '爽脆': 'Crunchy',
+  },
+}
+const dictionary: Record<string, string> = Object.assign(Object.create(null), ...Object.values(options))
+export const label = (value: string, zh: boolean): string => zh ? value : dictionary[value] ?? value
+export const countryList = countries.filter(code => /^[A-Z]{2}$/.test(code))
+const english = new Intl.DisplayNames('en', { type: 'region' })
+const chinese = new Intl.DisplayNames('zh-CN', { type: 'region' })
+export function countryName(code: string, zh: boolean) {
+  return code ? (zh ? chinese : english).of(code) ?? code : zh ? '未设置国家或地区' : 'Country not set'
+}
+
+export function summaries(a: Answers, zh: boolean) {
+  const format = (items: string[]) => items.filter(Boolean).map(v => label(v, zh))
+  return {
+    diet: [...format([...a.avoid, ...a.porkDetails, ...a.seaDetails]), a.other].filter(Boolean),
+    allergy: [...format(a.allergy), a.allergyUncertain ? zh ? '还不确定' : 'Not sure yet' : ''].filter(Boolean),
+    veg: format([a.veg, ...a.vegAvoid, ...a.vegExtra]),
+    taste: [...format([...a.familiar, ...a.flavor]), a.customFamiliar, ...format(a.taste)].filter(Boolean),
+  }
+}
+
+export function profileTags(a: Answers, zh: boolean) {
+  const s = summaries(a, zh)
+  const allergies = a.allergy.map(item => zh ? item + '过敏' : 'Allergy · ' + label(item, false))
+  if (a.allergyUncertain) allergies.push(zh ? '过敏原待确认' : 'Allergens uncertain')
+  const diet = a.veg === '非素食' ? [] : s.veg
+  const taste = [...a.flavor, ...a.familiar, ...(a.taste.includes('尝鲜') ? ['尝鲜'] : [])].map(item => label(item, zh))
+  if (a.customFamiliar) taste.push(a.customFamiliar)
+  const primary = [s.diet[0], allergies[0], diet[0], taste[0]]
+  return [...new Set([...primary, ...allergies, ...taste, ...diet, ...s.diet].filter(Boolean))]
+}
