@@ -13,6 +13,8 @@ import confidenceLabels from './data/confidence.json'
 import '@fontsource-variable/dm-sans'
 import '@fontsource-variable/fraunces'
 import './styles.css'
+import './welcome.css'
+import { LocationButton } from './LocationButton'
 
 type Persona = typeof users[number]
 type DishPick = ReturnType<typeof discover>[number]
@@ -26,11 +28,11 @@ function Header({ user, personal, changeUser, edit }: { user: Persona; personal:
     <header className="bg-white border-b border-line">
       <div className="wrap header-content">
         <Link to="/" className="brand flex items-center gap-2">
-          <img src="/bowl.svg" alt="" />
-          Beyond the Menu
+          <img src="/canacross-map.svg" alt="" />
+          CanAcross
         </Link>
         <Link className="search flex items-center gap-3" to="/search">
-          <Search size={20} /> Search restaurants or dishes
+          <Search size={20} /><span>Search restaurants or dishes</span>
         </Link>
         <label className="persona relative flex items-center justify-self-end">
           <img alt="" className="rounded-full" src={user.avatar} />
@@ -53,16 +55,19 @@ function Greeting({ user }: { user: Persona }) {
   const ProfileIcon = user.templates.includes('halal') ? MoonStar :
     user.allergens.length ? NutOff : user.likes?.length ? Waves : Leaf
   return (
-    <section className="greeting flex flex-col items-start justify-center">
-      <p className="location flex items-center gap-1.5"><MapPin size={16} strokeWidth={2.5} /> Guangzhou, China</p>
-      <h1 className="relative">Hello, {user.name}!
-        <svg aria-hidden="true" viewBox="0 0 36 36" className="rays" fill="none" stroke="#ee783f" strokeWidth="4" strokeLinecap="round">
-          <path d="m5 15 4-11m5 17 13-12m-8 21 12-2"/>
-        </svg>
-      </h1>
+    <section className="tea-welcome" aria-labelledby="welcome-title">
+      <div className="tea-photo">
+        <img className="tea-restaurant" src="/images/canton-tower-dining.jpg" alt="Canton Tower seen from a restaurant dining room" />
+        <img className="tea-scene" src="/images/morning-dim-sum.jpg" alt="Shrimp dumplings and siu mai in bamboo steamers" />
+      </div>
+      <div className="tea-copy">
+      <h1 id="welcome-title">CanAcross</h1>
+      <p className="tea-intro">Find Guangzhou dishes that fit your tastes and dietary needs.</p>
+      <LocationButton />
       <div className="profile flex items-center">
         <span>{Flag && <Flag className="flag" aria-hidden="true" />}{user.country}</span>
         <span><ProfileIcon size={16} />{user.profile}</span>
+      </div>
       </div>
     </section>
   )

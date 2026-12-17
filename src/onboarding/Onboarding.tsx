@@ -6,7 +6,7 @@ import './modal.css'
 type Persona = typeof users[number]
 export const defaultUser: Persona = {
   id: 'user', name: 'User', country: 'Unknown', homeCountry: 'Unknown',
-  profile: 'Personal preferences', avatar: '/bowl.svg', language: 'en',
+  profile: 'Personal preferences', avatar: '/images/user.svg', language: 'en',
   templates: [], allergens: [], customExclusions: [], likes: [],
 }
 

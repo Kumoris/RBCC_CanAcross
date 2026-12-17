@@ -1,0 +1,74 @@
+:root {
+  --welcome-type: "Trebuchet MS", "Avenir Next", Arial, sans-serif;
+  --welcome-glow: color-mix(in srgb, var(--color-mango) 48%, var(--color-cream));
+}
+
+.tea-welcome {
+  --card-inset: clamp(8px, 2vw, 28px);
+  margin-inline: var(--card-inset);
+  display: grid;
+  grid-template-columns: minmax(0, 56fr) minmax(0, 44fr);
+  border-radius: 22px;
+  overflow: visible;
+  margin-top: clamp(58px, 12vw, 146px);
+  background: linear-gradient(110deg, var(--color-mango) 35%, var(--welcome-glow) 50%, var(--color-cream) 84%);
+  color: var(--color-ink);
+}
+.tea-photo {
+  position: relative;
+  min-width: 0;
+  min-height: clamp(200px, 23vw, 280px);
+  overflow: clip;
+  border-radius: inherit;
+  border-top-right-radius: 0;
+  border-bottom-right-radius: 0;
+  mask-image: linear-gradient(to right, #000 74%, rgb(0 0 0 / .94) 80%, rgb(0 0 0 / .5) 90%, transparent);
+}
+.tea-photo img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.tea-restaurant { object-position: 73% 55%; }
+.tea-scene {
+  object-position: 46% 48%;
+  mask-image: linear-gradient(to bottom right, #000 44%, rgb(0 0 0 / .9) 47%, rgb(0 0 0 / .1) 53%, transparent 56%);
+}
+.tea-copy {
+  min-width: 0;
+  container-type: inline-size;
+  align-self: start;
+  padding: 0 24px 24px 8px;
+}
+.tea-copy h1 {
+  font: 800 clamp(28px, 21cqi, 112px)/1 var(--welcome-type);
+  color: var(--color-orange-ink);
+  margin-top: -.46em;
+  min-width: 0;
+  overflow-wrap: break-word;
+  text-wrap: balance;
+}
+.tea-intro { margin: 8px 0 16px; max-width: 44ch; font-size: 14px; line-height: 1.45; }
+.tea-location { display: flex; align-items: center; gap: 4px; margin-bottom: 8px; font-size: 14px; }
+.tea-location svg { flex: none; color: var(--color-tomato); }
+.tea-location { max-width: 100%; min-height: 36px; padding: 4px 8px; border: 1px solid var(--color-line); border-radius: 10px; background: var(--color-cream); text-align: left; overflow-wrap: anywhere; user-select: none; }
+.location-editor { margin: auto; width: min(360px, 92%); padding: 24px; border-radius: 18px; }
+.location-editor form, .location-editor label { display: grid; gap: 10px; }
+.location-editor input, .location-editor button { padding: 9px 12px; border: 1px solid var(--color-line); border-radius: 8px; }
+.location-editor button { display: inline-flex; align-items: center; justify-content: center; gap: 8px; }
+.location-editor [role=status]:empty { display: none; }
+.location-actions { display: flex; justify-content: flex-end; gap: 8px; }
+.location-actions [type=submit] { background: var(--color-tangerine); }
+.location-editor :disabled { opacity: .55; }
+.tea-copy .profile { flex-wrap: wrap; }
+
+@media (max-width: 600px) {
+  .tea-welcome { grid-template-columns: minmax(0, 52fr) minmax(0, 48fr); border-radius: 16px; }
+  .tea-photo { min-height: 0; }
+  .tea-copy { padding: 0 8px 16px 4px; }
+  .tea-intro { font-size: 14px; margin: 8px 0 12px; }
+  .tea-location { font-size: 12px; }
+  .tea-copy .profile > span { height: auto; min-height: 24px; }
+}
