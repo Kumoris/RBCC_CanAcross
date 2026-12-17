@@ -9,7 +9,7 @@ function isDay(value?: string): value is string {
 
 // The caller supplies the inspection day. Reading the clock inside this
 // function would make the same input non-reproducible.
-function applies(cert: Certification, id: string, asOf?: string) {
+export function certificationApplies(cert: Certification, id: string, asOf?: string) {
   if (cert.restaurantId !== undefined && cert.restaurantId !== id) return false
   const { validFrom, validUntil } = cert
   if (validFrom === undefined && validUntil === undefined) return true
@@ -35,7 +35,7 @@ export function checkVenue(venue: ReturnType<typeof normalizeRestaurant>, c: Mat
 
   for (const id of c.requiredCertifications) {
     const cert = venue.certifications[id]
-    const state = applies(cert, venue.id, asOf) ? cert.status : 'unknown'
+    const state = certificationApplies(cert, venue.id, asOf) ? cert.status : 'unknown'
     const cn = id === 'halal' ? '清真' : '犹太洁食'
     const en = id === 'halal' ? 'halal' : 'kosher'
     const rule = id.toUpperCase() + '_CERTIFICATION'

@@ -19,6 +19,8 @@
 | `cuisineTags` | `string[]` | 填写完整菜系列表，如 `["indian", "cantonese"]`。空格和连字符会转成下划线，英文转为小写。用户指定多个菜系时，命中其一即可 |
 | `cuisineCountries` | `string[]` | 用两位地区码，如 `["IN"]`。供主动浏览家乡风味使用，不代替菜系标签 |
 | `cuisine`、`district`、`address`、`priceLevel`、`image` | 各为 `string` | 菜系显示名、行政区、门店地址、价格档位、图片路径。价格可沿用 ¥、¥¥、¥¥¥ |
+| `addressVerified` | `boolean` | 仅在核对过本分店的完整中文 `address` 后填 `true`。详情页只对地址已核实、地址非空的真实门店提供复制和[高德地图搜索](https://lbs.amap.com/api/uri-api/guide/search/search?type=spa)。链接只带地址、城市和地图显示参数，不含用户画像或定位信息 |
+| `openingHours`、`phone` | 各为 `string` | 营业时间和本分店联系电话。保留原始时段、区号和分机信息，缺失则不显示 |
 | `venueDietType` | `regular`、`vegetarian`、`vegan`、`unknown` | 普通店、整店素食、整店纯素、未知。普通餐厅单独出售素菜仍填 `regular` |
 | `evidence` | `string` | 可追溯的门店依据，如已脱敏调研记录编号及核实日期 |
 | `certifications` | 对象，键为 `halal`、`kosher` | 分别提供各认证记录。无猪肉或素食菜单不能单独证明认证 |
@@ -42,6 +44,7 @@
 | `crossContact` | 交叉接触对象 | 分别核实备餐环境、器具、油锅 |
 | `cookingMethods` | `string[]` | 例如 `["steam"]`。可供排序模块读取，不能由做法推定用油或共用器具情况 |
 | `image`、`isGuangzhouClassic` | `string`、`boolean` | 图片路径、是否广州经典菜 |
+| `price` | `string` | 可选的菜品标价，带币种和适用单位，如 `¥38/份`，不从门店价格档位估算 |
 | `familiarComparisons` | `{ country: string, text: string }[]` | 可选的熟悉菜品介绍，供展示或排序使用 |
 
 `IngredientRef` 可以直接写食材编号，也可以写成 `{"ingredientId":"peanut_oil","source":"merchant_confirmed"}`。对象中必填 `ingredientId`，可选字符串 `reason` 和 `source`。来源允许 `merchant_confirmed`（商家确认）、`brand_disclosed`（品牌披露）、`ai_inferred`（旧数据中的推测）。未证实的推测不能当作已核实的配方。

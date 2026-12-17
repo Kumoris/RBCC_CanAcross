@@ -26,7 +26,9 @@ The JSON API and integration examples are documented in the [backend guide](back
 
 ## Data and matching
 
-Both home tabs read one deterministic result from [the matching engine](src/matching/index.ts). Use **Cuisines** for a temporary multi-select filter. Reset it with **All cuisines**. Switching personas or refreshing also clears this filter. Home region narrows **Taste of Home** only. Open **To confirm** to review incomplete evidence, or expand a card to see the reasons. Skipping dietary setup enables ordinary browsing.
+Both home tabs read one deterministic result from [the matching engine](src/matching/index.ts). Use **Cuisines** for a temporary multi-select filter. Reset it with **All cuisines**. Switching personas or refreshing the home page clears this filter. Home region narrows **Taste of Home** only. Open **To confirm** to review incomplete evidence. Skipping dietary setup enables ordinary browsing.
+
+In **Taste of Home**, open a restaurant to see its checks and menu. Select a dish for the recorded ingredients and reasons. Both back buttons return to the previous filters and scroll position. A shared path such as [Palm & Spice](http://localhost:5173/restaurants/palm) uses the visitor's own profile. Excluded dishes stay hidden until explicitly selected. Mock venues never offer directions.
 
 The [demo catalog](src/data/mock/index.ts) combines the original fixtures and additional fictional examples. Certifications, kitchen practices, recipes, and photos are illustrative. Do not use these records to make real dietary decisions. To import a real catalog, replace the data source in `src/lib/guide.ts` as a whole and keep the mock fixtures for tests.
 

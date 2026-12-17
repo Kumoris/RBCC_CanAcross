@@ -1,11 +1,13 @@
-import { useRef, useState } from 'react'
+import { useRef } from 'react'
 import { Link } from 'react-router-dom'
-import { BadgeCheck, ChevronDown, CircleCheck, CircleHelp, FileText, MapPin, Settings, SlidersHorizontal,
+import { BadgeCheck, ChevronDown, ChevronRight, CircleCheck, CircleHelp, FileText, MapPin, Settings, SlidersHorizontal,
   Sparkles, Store, Utensils, X } from 'lucide-react'
 import { catalog, discover, tasteOfHome } from './lib/guide'
 import { cuisineName, normalizeKey } from './matching/catalog'
 import type { Decision, MatchingResult, RestaurantResult } from './matching'
 import type { Persona } from './profile/persona'
+import { useListReview, useOpenRestaurant, type TasteList } from './restaurant/navigation'
+import { Photo, restaurantName, venueMeta } from './restaurant/presentation'
 import confidenceLabels from './data/confidence.json'
 
 const cuisineIds = [...new Set(catalog.restaurants.flatMap(r => r.cuisineTags ?? []).map(normalizeKey).filter(Boolean))].sort()
@@ -83,46 +85,46 @@ function DishCard({ item, zh, browse }: Presentation & { item: ReturnType<typeof
   </article>
 }
 
-function RestaurantCard({ item, zh, browse }: Presentation & { item: RestaurantResult }) {
-  const { restaurant: r, pendingChecks, matchedDishCount: count } = item
+function RestaurantCard({ item, zh, browse, userId, cuisines }: Presentation & {
+  item: RestaurantResult; userId: string; cuisines: string[]
+}) {
+  const { restaurant: r, matchedDishCount: count } = item
   const pending = !browse && item.status === 'NEEDS_CONFIRMATION'
-  const menu = item.dishes.filter(d => d.status !== 'EXCLUDED')
-  const label = browse ? zh ? '查看菜单' : 'View menu' : pending ? zh ? pendingChecks[0].messageZh : pendingChecks[0].messageEn
+  const link = useOpenRestaurant(r.id, userId, cuisines, pending)
+  const meta = venueMeta(r, zh)
+  const label = browse ? zh ? '查看餐厅' : 'View restaurant' : pending ? zh ? '部分信息需要核实' : 'Confirmation needed'
     : zh ? count + ' 道菜符合条件' : count + (count === 1 ? ' matching dish' : ' matching dishes')
   const certs = item.matchedRules.filter(rule => rule.ruleType === 'certification')
     .map(rule => rule.ruleId === 'HALAL_CERTIFICATION' ? zh ? '清真' : 'Halal' : zh ? '犹太洁食' : 'Kosher')
-  return <article className="card restaurant" data-status={browse ? 'BROWSE' : item.status} data-venue={r.id}>
+  return <a {...link} className="card restaurant" data-status={browse ? 'BROWSE' : item.status} data-venue={r.id}>
     <div className="photo">
-      {r.image && <img src={r.image} alt="" loading="lazy" />}
+      <Photo src={r.image} />
       {!!certs.length && <span className="badge"><BadgeCheck size={16} />{certs.join(' · ')}</span>}
     </div>
     <div className="info">
-      <h2>{zh ? r.nameZh : r.nameEn}</h2>
-      <p className="translation">{zh ? r.nameEn : r.nameZh}</p>
-      <p className="meta"><MapPin size={16} />{[r.district, r.cuisine, r.priceLevel].filter(Boolean).join(' · ')}</p>
+      <h2>{restaurantName(r, zh)} {r.mock && <span className="demo">Mock</span>}</h2>
+      <p className="translation">{restaurantName(r, !zh)}</p>
+      {!!meta.length && <p className="meta">{r.district && <MapPin size={16} />}{meta.join(' · ')}</p>}
     </div>
-    <details>
-      <summary>{pending ? <CircleHelp size={17} /> : <Utensils size={17} />}
-        {menu.length ? label : zh ? '暂无菜单资料' : 'Menu unavailable'}<ChevronDown size={16} /></summary>
-      <Reasons item={item} zh={zh} browse={browse} />
-      <ul className="check-menu">
-        {menu.map(d => <li key={d.dishId}>{zh ? d.dish.nameZh : d.dish.nameEn}
-          {!browse && d.status === 'NEEDS_CONFIRMATION' && <span>{zh ? '待核实' : 'Check needed'}</span>}
-        </li>)}
-      </ul>
-    </details>
-  </article>
+    <footer>{pending ? <CircleHelp size={17} /> : <Utensils size={17} />}
+      {item.dishes.length ? label : zh ? '暂无菜单资料' : 'Menu unavailable'}<ChevronRight size={17} />
+    </footer>
+  </a>
 }
 
-type ResultProps = { result: MatchingResult; home: boolean; user: Persona; zh: boolean }
-export function Results({ result, home, user, zh }: ResultProps) {
-  const [review, setReview] = useState(false)
+type ResultProps = { result: MatchingResult; home: boolean; user: Persona; zh: boolean; returnTo?: TasteList }
+export function Results({ result, home, user, zh, returnTo }: ResultProps) {
+  const restore = home && user.id === returnTo?.userId &&
+    returnTo.cuisines.join() === result.criteria.requiredCuisines.join() ? returnTo : undefined
+  const [review, setReview] = useListReview(restore)
   const t = (en: string, cn: string) => zh ? cn : en
   const browse = result.criteria.mode === 'browse'
   const dishes = (pending: boolean) => discover(result, pending)
-  const places = (pending: boolean) => tasteOfHome(result, user.homeCountry, pending)
+  const places = (pending: boolean) => browse
+    ? [...tasteOfHome(result, user.homeCountry), ...tasteOfHome(result, user.homeCountry, true)]
+    : tasteOfHome(result, user.homeCountry, pending)
   const lists = (pending: boolean) => home
-    ? places(pending).map(item => <RestaurantCard key={item.restaurantId} {...{ item, zh, browse }} />)
+    ? places(pending).map(item => <RestaurantCard key={item.restaurantId} {...{ item, zh, browse }} userId={user.id} cuisines={result.criteria.requiredCuisines} />)
     : dishes(pending).map(item => <DishCard key={item.dishId} {...{ item, zh, browse }} />)
   const normal = lists(browse)
   const pending = browse ? [] : lists(true)

@@ -42,6 +42,9 @@ export type Restaurant = Named & {
   cuisine?: string
   district?: string
   address?: string
+  addressVerified?: boolean
+  openingHours?: string
+  phone?: string
   priceLevel?: string
   image?: string
   halalCertified?: boolean
@@ -57,6 +60,7 @@ export type Ingredient = Named & { tags: string[]; components?: string[]; aliase
 export type IngredientRef = string | { ingredientId: string; source?: Source; reason?: string }
 export type Dish = Named & {
   restaurantId: string
+  price?: string
   image?: string
   ingredients?: IngredientRef[]
   compoundIngredients?: IngredientRef[]
