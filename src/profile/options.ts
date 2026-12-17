@@ -53,11 +53,17 @@ export function countryName(code: string, zh: boolean) {
 
 export function summaries(a: Answers, zh: boolean) {
   const format = (items: string[]) => items.filter(Boolean).map(v => label(v, zh))
+  // Show a questionnaire mode only if there are no concrete selections for it.
+  const modes = a.taste.filter(mode => {
+    if (mode === '直接选口感/味道') return !a.flavor.length
+    if (mode === '熟悉的菜') return !a.familiar.length && !a.customFamiliar
+    return true
+  })
   return {
     diet: [...format([...a.avoid, ...a.porkDetails, ...a.seaDetails]), a.other].filter(Boolean),
     allergy: [...format(a.allergy), a.allergyUncertain ? zh ? '还不确定' : 'Not sure yet' : ''].filter(Boolean),
     veg: format([a.veg, ...a.vegAvoid, ...a.vegExtra]),
-    taste: [...format([...a.familiar, ...a.flavor]), a.customFamiliar, ...format(a.taste)].filter(Boolean),
+    taste: [...format([...a.familiar, ...a.flavor]), a.customFamiliar, ...format(modes)].filter(Boolean),
   }
 }
 
@@ -67,13 +73,24 @@ export function dietaryLabels(a: Answers, zh: boolean) {
     ...s.allergy.map(item => zh ? '过敏原 · ' + item : 'Allergy · ' + item)])]
 }
 
-export function profileTags(a: Answers, zh: boolean) {
+export function preferenceTags(a: Answers, zh: boolean) {
   const s = summaries(a, zh)
   const allergies = a.allergy.map(item => zh ? item + '过敏' : 'Allergy · ' + label(item, false))
   if (a.allergyUncertain) allergies.push(zh ? '过敏原待确认' : 'Allergens uncertain')
-  const diet = a.veg === '非素食' ? [] : s.veg
+  const veg = a.veg === '非素食' ? [] : s.veg
   const taste = [...a.flavor, ...a.familiar, ...(a.taste.includes('尝鲜') ? ['尝鲜'] : [])].map(item => label(item, zh))
   if (a.customFamiliar) taste.push(a.customFamiliar)
-  const primary = [s.diet[0], allergies[0], diet[0], taste[0]]
-  return [...new Set([...primary, ...allergies, ...taste, ...diet, ...s.diet].filter(Boolean))]
+
+  // Keep the source category even when labels overlap across different answers.
+  const group = (kind: keyof typeof s, items: string[]) => [...new Set(items)].map(text => ({ kind, text }))
+  const dietTags = group('diet', s.diet)
+  const allergyTags = group('allergy', allergies)
+  const vegTags = group('veg', veg)
+  const tasteTags = group('taste', taste)
+  const primary = [dietTags[0], allergyTags[0], vegTags[0], tasteTags[0]].filter(Boolean)
+  return [...primary, ...allergyTags.slice(1), ...tasteTags.slice(1), ...vegTags.slice(1), ...dietTags.slice(1)]
+}
+
+export function profileTags(a: Answers, zh: boolean) {
+  return [...new Set(preferenceTags(a, zh).map(tag => tag.text))]
 }
