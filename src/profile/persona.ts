@@ -5,6 +5,10 @@ import type { Profile } from './guide'
 
 export type Persona = User & { country: string; profile: string; avatar: string; familiar?: string[] }
 
+export function effectiveProfile(user: Persona, personal: Profile): Profile {
+  return user.id === 'mine' ? personal : demoProfile(user)
+}
+
 // A display identity only. Personal matching always uses the full v2 document.
 export function myPersona(profile: Profile): Persona {
   const { basicInfo: info, answers } = profile

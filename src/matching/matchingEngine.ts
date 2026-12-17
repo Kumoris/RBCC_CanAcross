@@ -7,8 +7,12 @@ import type {
   Dish, DishResult, Ingredient, MatchingProfile, MatchingResult, MatchStatus, Restaurant, RestaurantResult,
 } from './types'
 
+export function byMenuCounts(a: RestaurantResult, b: RestaurantResult) {
+  return b.matchedDishCount - a.matchedDishCount || a.pendingDishCount - b.pendingDishCount
+}
+
 export function matchRestaurants(profile: MatchingProfile, restaurants: readonly Restaurant[], dishes: readonly Dish[],
-  ingredients: readonly Ingredient[], options: { asOf?: string } = {}): MatchingResult {
+  ingredients: readonly Ingredient[], options: { asOf?: string; order?: 'counts' | 'catalog' } = {}): MatchingResult {
   const catalog = indexCatalog(restaurants, dishes, ingredients)
   const criteria = normalizeProfile(profile, ingredients)
   const groups: Record<MatchStatus, RestaurantResult[]> = { MATCHED: [], NEEDS_CONFIRMATION: [], EXCLUDED: [] }
@@ -58,7 +62,8 @@ export function matchRestaurants(profile: MatchingProfile, restaurants: readonly
     })
   }
   const { MATCHED: matchedRestaurants, NEEDS_CONFIRMATION: pendingRestaurants, EXCLUDED: excludedRestaurants } = groups
-  matchedRestaurants.sort((a, b) => b.matchedDishCount - a.matchedDishCount || a.pendingDishCount - b.pendingDishCount)
+  // Preserve the standalone API's default order. The shared UI requests raw groups.
+  if (options.order !== 'catalog') matchedRestaurants.sort(byMenuCounts)
   return {
     criteria, matchedRestaurants, pendingRestaurants, excludedRestaurants,
     summary: {

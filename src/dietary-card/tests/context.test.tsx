@@ -1,9 +1,8 @@
 import { renderToStaticMarkup } from 'react-dom/server'
 import { describe, expect, it } from 'vitest'
-import { recommendationsFor } from '../../lib/guide'
+import { checkEligibility } from '../../eligibility/check'
 import { buildProfile, fallbackInfo, normalizeAnswers } from '../../profile/document.js'
 import type { Answers } from '../../profile/guide'
-import { myPersona } from '../../profile/persona'
 import { communicationData } from '../../restaurant/communication'
 import { findRestaurant } from '../../restaurant/presentation'
 import { CardContent } from '../CardContent'
@@ -11,7 +10,7 @@ import { cardText, generateDietaryCard } from '../generateDietaryCard'
 
 function example(input: Partial<Answers>, id: string, dishId?: string) {
   const profile = buildProfile({ ...fallbackInfo, name: 'Private user', country: 'GB' }, normalizeAnswers(input))
-  const result = recommendationsFor(myPersona(profile), profile, { asOf: '2026-12-17' })
+  const result = checkEligibility(profile, { asOf: '2026-12-17' })
   const venue = findRestaurant(result, id)!
   const item = dishId ? venue.dishes.find(d => d.dishId === dishId) : undefined
   if (dishId) expect(item).toBeDefined()

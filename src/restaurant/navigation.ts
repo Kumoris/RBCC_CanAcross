@@ -1,4 +1,4 @@
-import { useLayoutEffect, useState, type MouseEvent } from 'react'
+import { useCallback, useLayoutEffect, useState, type MouseEvent } from 'react'
 import { useLocation, useMatch, useNavigate } from 'react-router-dom'
 
 // A history entry can remember its list, but never the user's dietary data.
@@ -22,8 +22,12 @@ export function useRestaurantVisit() {
   const activeUser = location.state?.tasteUser ?? entry?.userId ?? 'mine'
   const [userId, setUser] = useState<string>(activeUser)
   const [cuisines, setCuisines] = useState<string[]>(location.state?.tasteUser ? [] : entry?.cuisines ?? [])
-  function change(id: string) {
+  const clearTaste = useCallback(() => {
+    remember(undefined)
     setCuisines([])
+  }, [])
+  function change(id: string) {
+    clearTaste()
     setUser(id)
   }
 
@@ -35,8 +39,8 @@ export function useRestaurantVisit() {
   }, [detail, onCard, userId, activeUser, location, navigate])
 
   useLayoutEffect(() => {
-    if (detail) remember(entry)
-  }, [detail, entry])
+    if (detail && !location.state?.tasteUser) remember(entry)
+  }, [detail, entry, location.state?.tasteUser])
   // Opening and dismissing a communication card keeps the same restaurant.
   useLayoutEffect(() => {
     if (detail) window.scrollTo(0, 0)
@@ -49,8 +53,8 @@ export function useRestaurantVisit() {
 
   return {
     onDetail: !!detail, onCard, back, backToRestaurant: () => navigate(-1),
-    userId, change, cuisines, setCuisines,
-    returnTo: location.key === list?.key ? list : undefined,
+    userId, change, clearTaste,
+    taste: { cuisines, setCuisines, returnTo: location.key === list?.key ? list : undefined },
     fromDetails: location.state?.fromRestaurant === true,
     tasteHome: location.state?.tasteHome === true,
   }

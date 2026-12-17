@@ -1,7 +1,9 @@
 import { describe, expect, it } from 'vitest'
-import { discover, recommendationsFor, tasteOfHome, users } from './guide'
+import { discover, users } from './guide'
 import { mockCatalog } from '../data/mock'
-import { blank } from '../profile/guide'
+import { demoProfile } from '../profile/persona'
+import { checkEligibility } from '../eligibility/check'
+import { tasteOfHome } from '../taste-of-home/restaurantResults'
 import dishData from '../data/dishes.json'
 import restaurants from '../data/restaurants.json'
 import { matchDish, sourceRank, type DietTemplateId, type Dish, type User } from './matching'
@@ -52,7 +54,7 @@ describe('ingredient matching', () => {
     expect(match(braised, linh)).toEqual({
       status: 'no_conflict_found', confidence: 'merchant_confirmed', reasons: [],
     })
-    expect(discover(recommendationsFor(linh, blank(), { data: mockCatalog }))[0].comparison).toContain('bánh cuốn')
+    expect(discover(linh)[0].comparison).toContain('bánh cuốn')
   })
 
   it('requires certification for chicken but excludes seafood from the meat rule', () => {
@@ -85,23 +87,24 @@ describe('ingredient matching', () => {
 
 describe('home recommendations', () => {
   it.each(users)('shows only eligible dishes for $name in confidence and classic order', user => {
-    // The original test compared to a dish-only rule. The visible list must now
-    // also respect venue rules, menu evidence and cross-contact checks.
-    const result = recommendationsFor(user, blank(), { data: mockCatalog })
-    const items = discover(result)
+    const items = discover(user)
     expect(items.length).toBeGreaterThan(0)
     expect(items.map(item => item.dish.id).sort()).toEqual(
-      result.matchedRestaurants.flatMap(place => place.matchedDishIds).sort()
+      dishes.filter(d => d.ingredients.length && match(d, user).status === 'no_conflict_found').map(d => d.id).sort()
     )
     const order = items.map(item => (item.confidence ? sourceRank[item.confidence] : 3) * 2 + Number(!item.dish.isGuangzhouClassic))
     expect(order).toEqual([...order].sort())
   })
 
-  it('changes both lists for all four personas, removing non-certified venues for Amir', () => {
-    const snapshots = users.map(u => recommendationsFor(u, blank(), { data: mockCatalog }))
-    expect(new Set(snapshots.map(s => discover(s).map(i => i.dish.id).join()))).toHaveLength(4)
+  it('keeps independent single-dish results for all four personas', () => {
+    expect(new Set(users.map(u => discover(u).map(i => i.dish.id).join()))).toHaveLength(4)
+    expect(discover(alex).map(i => i.dish.id)).not.toContain('chicken')
+  })
+
+  it('narrows home results by country, removing non-certified venues for Amir', () => {
+    const snapshots = users.map(u => checkEligibility(demoProfile(u), { data: mockCatalog }))
     const homes = snapshots.map((s, i) => tasteOfHome(s, users[i].homeCountry).map(i => i.restaurantId))
     expect(homes).toEqual([['palm'], ['willow'], ['lotus', 'lantern'], ['diner']])
-    expect(tasteOfHome(recommendationsFor(linh, blank(), { data: mockCatalog }), 'FR')).toEqual([])
+    expect(tasteOfHome(checkEligibility(demoProfile(linh), { data: mockCatalog }), 'FR')).toEqual([])
   })
 })

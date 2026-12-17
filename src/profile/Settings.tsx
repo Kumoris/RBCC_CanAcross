@@ -4,13 +4,13 @@ import { ArrowLeftRight, Check, ChevronDown, ChevronRight, CircleCheck, CloudOff
   NutOff, Pencil, RotateCcw, ShieldCheck, Utensils } from 'lucide-react'
 import flag from 'country-flag-icons/unicode'
 import { users } from '../lib/guide'
+import type { Persona } from './persona'
 import { buildProfile, sections } from './document.js'
 import { Editor, titles, type Panel } from './Editor'
 import { profileTags, summaries } from './options'
 import type { useProfile } from './useProfile'
 import './settings.css'
 
-type Persona = typeof users[number]
 type SwitchProps = { user: Persona; mine: Persona; change: (id: string) => void; zh: boolean }
 
 export function UserPicker({ user, mine, change, zh }: SwitchProps) {

@@ -62,8 +62,15 @@ export const sourceRank: Record<Source, number> = {
 
 const byId = new Map<string, Ingredient>(ingredients.map(item => [item.id, item]))
 
-// Preserve the original per-dish API for existing consumers. Both entry points
-// traverse the same compound ingredients and mayContain paths.
+// Map the shared ingredient traversal to the legacy single-dish evidence.
+// Unknown ingredients and cycles need confirmation, including in blends.
+function* dishIngredients(dish: Dish) {
+  for (const { item, possible, id, issue, ref } of ingredientPaths(dish, byId)) {
+    const source: Source | 'may_contain' = possible ? 'may_contain' : ref.source ?? 'ai_inferred'
+    yield { item, id, issue, source }
+  }
+}
+
 export function matchDish(dish: Dish, user: User, restaurant: Restaurant): MatchResult {
   const forbidden = new Set([
     ...user.templates.flatMap(id => templates[id]),
@@ -74,14 +81,13 @@ export function matchDish(dish: Dish, user: User, restaurant: Restaurant): Match
   const reasons: MatchResult['reasons'] = []
   let confidence: Source = dish.ingredients.length ? 'merchant_confirmed' : 'ai_inferred'
 
-  for (const { item, possible, id, issue, ref } of ingredientPaths(dish, byId)) {
-    const source = possible ? 'may_contain' : ref.source ?? 'ai_inferred'
+  for (const { item, id, issue, source } of dishIngredients(dish)) {
     if (source !== 'may_contain' && sourceRank[source] > sourceRank[confidence]) confidence = source
     if (!item) {
       reasons.push({ ingredientId: id, tag: 'unknown', source: 'may_contain', rule: `Check ingredient ${id} (${issue})` })
       continue
     }
-    const prefix = possible ? 'May contain' : 'Contains'
+    const prefix = source === 'may_contain' ? 'May contain' : 'Contains'
     const { nameEn, tags } = item
     for (const tag of tags) {
       if (!forbidden.has(tag)) continue

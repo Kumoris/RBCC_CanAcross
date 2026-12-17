@@ -30,15 +30,19 @@ Open [Dietary Card](http://localhost:5173/dietary-card) to show the active profi
 
 ## Data and matching
 
-Both home tabs read one deterministic result from [the matching engine](src/matching/index.ts). Use **Cuisines** for a temporary multi-select filter. Reset it with **All cuisines**. Switching personas or refreshing the home page clears this filter. Home region narrows **Taste of Home** only. Open **To confirm** to review incomplete evidence. Skipping dietary setup enables ordinary browsing.
+Both tabs and the restaurant route share one [eligibility session](src/eligibility/EligibilityProvider.tsx). The [matching engine](src/matching/index.ts) checks saved requirements against the catalog for the current date in Guangzhou. Open **To confirm** to review incomplete evidence. Skipping dietary setup or selecting only tastes enables ordinary browsing.
+
+- **Taste of Home** applies home region and its own **Cuisines** selection, then sorts restaurants by menu counts. Multiple cuisines match any selected tag. Switching personas clears the temporary filters.
+- **Discover Guangzhou** starts with eligible dishes from all regions. It has a separate cuisine filter. [DiscoverPage](src/discover/DiscoverPage.tsx) accepts an optional filter and ranker. Returned scores or ordered restaurant/dish pairs are checked against the current visible set. Without a ranker the page keeps its existing source and classic-dish order.
 
 In **Taste of Home**, open a restaurant to see its checks and menu. Select a dish for the recorded ingredients and reasons. Both back buttons return to the previous filters and scroll position. A shared path such as [Palm & Spice](http://localhost:5173/restaurants/palm) uses the visitor's own profile. Excluded dishes stay hidden until explicitly selected. Mock venues never offer directions.
 
-The [demo catalog](src/data/mock/index.ts) combines the original fixtures and additional fictional examples. Certifications, kitchen practices, recipes, and photos are illustrative. Do not use these records to make real dietary decisions. To import a real catalog, replace the data source in `src/lib/guide.ts` as a whole and keep the mock fixtures for tests.
+The [demo catalog](src/data/mock/index.ts) combines the original fixtures and additional fictional examples. Certifications, kitchen practices, recipes, and photos are illustrative. Do not use these records to make real dietary decisions. To import a real catalog, replace the data source in [src/data/catalog.ts](src/data/catalog.ts) as a whole and keep the mock fixtures for tests.
 
 - [Matching rules and M2 demo](docs/matching-engine.md)
 - [Restaurant data contract](docs/restaurant-data-contract.md)
 - [Recommendation integration and JSON examples](docs/recommendation-integration.md)
-- [Test report](docs/matching-test-report.md)
+- [Shared eligibility checks, browser replay and merge preflight](docs/shared-eligibility.md)
+- [Original engine test report](docs/matching-test-report.md)
 
 Generated images and the prompts used for them are documented in [IMAGE-PROMPTS.md](IMAGE-PROMPTS.md).
