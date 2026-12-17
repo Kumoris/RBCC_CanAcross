@@ -1,5 +1,6 @@
 import { MY, GB, VN, US } from 'country-flag-icons/react/3x2'
-import { StrictMode, useRef, useState } from 'react'
+import { StrictMode, useCallback, useRef, useState } from 'react'
+import { defaultUser, Onboarding, savedUser } from './onboarding/Onboarding'
 import { createRoot } from 'react-dom/client'
 import { BrowserRouter, Link, NavLink, Route, Routes } from 'react-router-dom'
 import {
@@ -19,7 +20,8 @@ type RestaurantPick = ReturnType<typeof tasteOfHome>[number]
 type Tab = 'discover' | 'home'
 const flags: Record<string, typeof MY> = { MY, GB, VN, US }
 
-function Header({ user, changeUser }: { user: Persona; changeUser: (user: Persona) => void }) {
+function Header({ user, personal, changeUser, edit }: { user: Persona; personal: Persona; changeUser: (user: Persona) => void; edit: () => void }) {
+  const choices = [...users, personal]
   return (
     <header className="bg-white border-b border-line">
       <div className="wrap header-content">
@@ -36,8 +38,9 @@ function Header({ user, changeUser }: { user: Persona; changeUser: (user: Person
           <span className="demo">Demo</span>
           <ChevronDown size={16} strokeWidth={2.3} />
           <select className="absolute inset-0 w-full cursor-pointer opacity-0" aria-label="Demo persona"
-            value={user.id} onChange={e => changeUser(users.find(u => u.id === e.target.value)!)}>
-            {users.map(u => <option key={u.id} value={u.id}>{u.name} · {u.profile}</option>)}
+            value={user.id} onChange={e => e.target.value === 'edit-user' ? edit() : changeUser(choices.find(u => u.id === e.target.value)!)}>
+            {choices.map(u => <option key={u.id} value={u.id}>{u.name} · {u.profile}</option>)}
+            {user.id === personal.id && <option value="edit-user">Edit my preferences</option>}
           </select>
         </label>
       </div>
@@ -150,11 +153,20 @@ function Placeholder({ title }: { title: string }) {
 }
 
 function App() {
-  const [user, setUser] = useState(users[0])
+  const [initialUser] = useState(savedUser)
+  const [personal, setPersonal] = useState(initialUser ?? defaultUser)
+  const [user, setUser] = useState(personal)
+  const [showSettings, setShowSettings] = useState(!initialUser)
+  const complete = useCallback((updated: Persona) => {
+    setPersonal(updated)
+    setUser(updated)
+    setShowSettings(false)
+  }, [])
   const [tab, setTab] = useState<Tab>('discover')
   return (
     <>
-      <Header user={user} changeUser={setUser} />
+      <Header user={user} personal={personal} changeUser={setUser} edit={() => setShowSettings(true)} />
+      {showSettings && <Onboarding onComplete={complete} />}
       <main className="wrap">
         <Routes>
           <Route path="/" element={<Home user={user} tab={tab} setTab={setTab} />} />
