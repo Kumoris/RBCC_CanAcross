@@ -1,11 +1,11 @@
 import { useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { ArrowLeftRight, ArrowRight, ArrowUpRight, Check, ChevronDown, CircleCheck, CloudOff, Globe2, IdCard,
-  Languages, Leaf, LoaderCircle, NutOff, Pencil, Plus, RotateCcw, ShieldCheck, Utensils } from 'lucide-react'
+  Landmark, Languages, Leaf, LoaderCircle, NutOff, Pencil, Plus, RotateCcw, Sparkles } from 'lucide-react'
 import { users } from '../lib/guide'
 import { demoProfile, type Persona } from './persona'
-import { buildProfile, sections } from './document.js'
-import { Editor, titles, type Panel } from './Editor'
+import { buildProfile } from './document.js'
+import { Editor, titles, type Panel, type Section } from './Editor'
 import { countryName, preferenceTags, summaries } from './options'
 import type { useProfile } from './useProfile'
 import './settings.css'
@@ -20,7 +20,8 @@ export function UserPicker({ user, mine, change, zh }: SwitchProps) {
   </select>
 }
 
-const icons = { diet: ShieldCheck, allergy: NutOff, veg: Leaf, taste: Utensils }
+const displaySections: readonly Section[] = ['diet', 'veg', 'allergy', 'taste']
+const icons = { diet: Landmark, veg: Leaf, allergy: NutOff, taste: Sparkles }
 const tagLimit = 4
 const tagLengthLimit = 40
 
@@ -105,7 +106,7 @@ export function SettingsPage({ editGuide, state, setDemoLanguage, fromCard, ...p
           </button>}
         </div>
         <div className="preference-grid">
-          {sections.map(key => {
+          {displaySections.map(key => {
             const Icon = icons[key]
             const detail = summary[key].join(zh ? '、' : ', ')
             return <button type="button" key={key} className="preference-card" disabled={!mine} onClick={() => open(key)}>

@@ -167,7 +167,9 @@ img[src="/bowl.svg"].profile-avatar,.avatar-options img[src="/bowl.svg"] { paddi
 }
 .pick-list button:hover { border-color:#8bafa4; }
 .pick-list button[aria-pressed=true] { background:#e4f4eb; border-color:#438670; color:#075948; }
-.profile-check input { accent-color:var(--color-teal); width:18px; height:18px; }
+.profile-modal .religion-taboo-item label { display:flex; align-items:center; gap:8px; min-height:44px; cursor:pointer; }
+.profile-modal .religion-taboo-item input { margin:0; flex:none; }
+.profile-check input,.profile-modal .religion-taboo-item input { accent-color:var(--color-teal); width:18px; height:18px; }
 
 @media(max-width:1023px) {
   .settings-view { max-width:760px; }

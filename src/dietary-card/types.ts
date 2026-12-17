@@ -1,4 +1,4 @@
-export type Category = 'opening' | 'allergies' | 'restrictions' | 'vegetarian' | 'questions' | 'context' | 'conflicts' | 'closing'
+export type Category = 'opening' | 'allergies' | 'religion' | 'restrictions' | 'vegetarian' | 'questions' | 'context' | 'conflicts' | 'closing'
 export type Pair = { textZh: string; textEn: string }
 export type CardLine = Pair & {
   id: string

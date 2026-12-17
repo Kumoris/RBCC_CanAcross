@@ -30,7 +30,7 @@ export function Photo({ src, food = false }: { src?: string; food?: boolean }) {
   const [failed, setFailed] = useState<string>()
   const Icon = food ? Utensils : Store
   return src && failed !== src
-    ? <img src={src} alt="" onError={() => setFailed(src)} />
+    ? <img src={src} alt="" loading="lazy" referrerPolicy="no-referrer" onError={() => setFailed(src)} />
     : <span aria-hidden="true" className="rd-fallback"><Icon size={38} strokeWidth={1.4} /></span>
 }
 

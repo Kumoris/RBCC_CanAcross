@@ -10,6 +10,8 @@ export const questions: Record<string, Pair> = {
   VEGETARIAN_VENUE: pair('请问贵店是否只提供素食？', 'Is this a vegetarian-only restaurant?'),
   VEGAN_VENUE: pair('请问贵店是否只提供纯素食物？', 'Is this a vegan-only restaurant?'),
   MEAT_DAIRY_SEPARATION: pair('请问肉类与乳制品是否分开储存和处理？', 'Are meat and dairy products stored and handled separately?'),
+  PORK_FREE_KITCHEN: pair('请问贵店后厨是否做到无猪肉、不与猪肉共锅或共用炸油？', 'Does the kitchen keep woks, fryers, and utensils completely separate from pork?'),
+  NO_RITUAL_SLAUGHTER_MEAT: pair('请问肉类是否为非清真/非洁食仪式屠宰的常规肉源？', 'Is the meat from standard (non-halal / non-kosher ritual slaughter) sources?'),
 }
 
 export const diets = new Map<string, Pair>([

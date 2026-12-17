@@ -1,5 +1,29 @@
 import { countries } from 'country-flag-icons'
+import religionFiltersRaw from '../data/religionFilters.json'
 import { standardAllergens, type Answers } from './guide'
+
+const religionTabooLabels = new Map<string, { zh: string; en: string }>()
+for (const rel of religionFiltersRaw.religions) {
+  for (const tb of rel.taboos) {
+    religionTabooLabels.set(tb.id, { zh: tb.nameZh, en: tb.nameEn })
+  }
+}
+
+const intensityLabels: Record<string, [string, string]> = {
+  light: ['清淡', 'Light'],
+  balanced: ['适中', 'Balanced'],
+  bold: ['浓重', 'Bold'],
+}
+const flavorPrefLabels: Record<string, [string, string]> = {
+  umami: ['鲜香', 'Umami'],
+  savory: ['咸香', 'Savory'],
+  tangy: ['酸爽', 'Tangy'],
+  sweet: ['偏甜', 'Sweet'],
+}
+const spicinessLabels: Record<string, [string, string]> = {
+  not_spicy: ['不辣', 'Not Spicy'],
+  spicy: ['有辣', 'Spicy'],
+}
 
 // Keys are the values returned by CanAcross. Labels never affect matching.
 export const options = {
@@ -38,7 +62,7 @@ export const options = {
     '印度咖喱角 · Samosa': 'Samosa', '意式馄饨 · Ravioli': 'Ravioli',
   },
   flavor: {
-    '清淡': 'Mild', '鲜香': 'Savoury', '微甜': 'Slightly sweet', '酸爽': 'Tangy', '香辣': 'Spicy', '不辣': 'Not spicy',
+    '清淡': 'Mild', '鲜香': 'Savoury', '微甜': 'Slightly sweet', '酸爽': 'Tangy', '香辣': 'Spicy', '不辣': 'Not Spicy',
     '软滑': 'Silky', '弹牙': 'Chewy', '酥脆': 'Crispy', '爽脆': 'Crunchy',
   },
 }
@@ -53,17 +77,26 @@ export function countryName(code: string, zh: boolean) {
 
 export function summaries(a: Answers, zh: boolean) {
   const format = (items: string[]) => items.filter(Boolean).map(v => label(v, zh))
+  const relLabels = (a.religionTaboos ?? []).map(id => {
+    const item = religionTabooLabels.get(id)
+    return item ? (zh ? item.zh : item.en) : id
+  })
+  const v2Taste = [
+    a.tasteIntensity && intensityLabels[a.tasteIntensity]?.[zh ? 0 : 1],
+    ...(a.tasteFlavors ?? []).map(id => flavorPrefLabels[id]?.[zh ? 0 : 1]),
+    a.tasteSpiciness && spicinessLabels[a.tasteSpiciness]?.[zh ? 0 : 1],
+  ].filter(Boolean) as string[]
   // Show a questionnaire mode only if there are no concrete selections for it.
   const modes = a.taste.filter(mode => {
-    if (mode === '直接选口感/味道') return !a.flavor.length
+    if (mode === '直接选口感/味道') return !a.flavor.length && !v2Taste.length
     if (mode === '熟悉的菜') return !a.familiar.length && !a.customFamiliar
     return true
   })
   return {
-    diet: [...format([...a.avoid, ...a.porkDetails, ...a.seaDetails]), a.other].filter(Boolean),
+    diet: [...relLabels, ...format([...a.avoid, ...a.porkDetails, ...a.seaDetails]), a.other].filter(Boolean),
     allergy: [...format(a.allergy), a.allergyUncertain ? zh ? '还不确定' : 'Not sure yet' : ''].filter(Boolean),
     veg: format([a.veg, ...a.vegAvoid, ...a.vegExtra]),
-    taste: [...format([...a.familiar, ...a.flavor]), a.customFamiliar, ...format(modes)].filter(Boolean),
+    taste: [...new Set([...v2Taste, ...format([...a.familiar, ...a.flavor]), a.customFamiliar, ...format(modes)].filter(Boolean))],
   }
 }
 
@@ -78,16 +111,13 @@ export function preferenceTags(a: Answers, zh: boolean) {
   const allergies = a.allergy.map(item => zh ? item + '过敏' : 'Allergy · ' + label(item, false))
   if (a.allergyUncertain) allergies.push(zh ? '过敏原待确认' : 'Allergens uncertain')
   const veg = a.veg === '非素食' ? [] : s.veg
-  const taste = [...a.flavor, ...a.familiar, ...(a.taste.includes('尝鲜') ? ['尝鲜'] : [])].map(item => label(item, zh))
-  if (a.customFamiliar) taste.push(a.customFamiliar)
-
   // Keep the source category even when labels overlap across different answers.
   const group = (kind: keyof typeof s, items: string[]) => [...new Set(items)].map(text => ({ kind, text }))
   const dietTags = group('diet', s.diet)
   const allergyTags = group('allergy', allergies)
   const vegTags = group('veg', veg)
-  const tasteTags = group('taste', taste)
-  const primary = [dietTags[0], allergyTags[0], vegTags[0], tasteTags[0]].filter(Boolean)
+  const tasteTags = group('taste', s.taste)
+  const primary = [dietTags[0], vegTags[0], allergyTags[0], tasteTags[0]].filter(Boolean)
   return [...primary, ...allergyTags.slice(1), ...tasteTags.slice(1), ...vegTags.slice(1), ...dietTags.slice(1)]
 }
 
