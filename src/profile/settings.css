@@ -10,11 +10,6 @@
 .greeting .profile span span { overflow:hidden; text-overflow:ellipsis; }
 .profile > span { max-width:48%; white-space:nowrap; overflow:hidden; }
 .profile > span svg { flex-shrink:0; }
-.taste-status { margin:14px 0 0; font-size:14px; }
-.taste-status a,.taste-status p { display:flex; align-items:center; gap:7px; }
-.taste-status a { color:var(--color-teal); font-weight:700; }
-.taste-status p { color:#87441a; margin-top:6px; }
-
 .settings-view { max-width:900px; margin:0 auto; color:var(--color-ink); }
 .settings-title,.identity-info,.setting-row,.reset-row,.edit-top,.edit-actions,.profile-edit,.profile-tags,
 .profile-tags button,.sync,.current-choice,.avatar-options,.pick-list,.pick-list button,.profile-check {

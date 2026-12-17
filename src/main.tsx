@@ -1,25 +1,21 @@
 import { MY, GB, VN, US } from 'country-flag-icons/react/3x2'
-import { StrictMode, useEffect, useRef, useState } from 'react'
+import { StrictMode, useEffect, useState } from 'react'
 import { createRoot } from 'react-dom/client'
 import { BrowserRouter, Link, NavLink, Route, Routes, useLocation } from 'react-router-dom'
 import {
-  ArrowLeft, BadgeCheck, ChevronDown, CircleCheck, Compass, FileText, Heart,
-  House, Leaf, MapPin, MoonStar, NutOff, Search, Settings, SlidersHorizontal,
-  Sparkles, Store, Utensils, Waves, X,
+  ArrowLeft, ChevronDown, Compass, Heart, House, Leaf, MapPin, MoonStar, NutOff, Search, Settings, Utensils, Waves,
 } from 'lucide-react'
-import { discover, tasteOfHome, users } from './lib/guide'
-import confidenceLabels from './data/confidence.json'
+import { recommendationsFor, users } from './lib/guide'
+import { CuisineFilter, Results, type Filters } from './Results'
 import '@fontsource-variable/dm-sans'
 import '@fontsource-variable/fraunces'
 import './styles.css'
 import { SettingsPage, UserPicker } from './profile/Settings'
 import { useProfile } from './profile/useProfile'
-import { myPersona, profilePlaces } from './profile/persona'
+import { myPersona } from './profile/persona'
 import type { Profile } from './profile/guide'
 
 type Persona = typeof users[number]
-type DishPick = ReturnType<typeof discover>[number]
-type RestaurantPick = ReturnType<typeof tasteOfHome>[number]
 type Tab = 'discover' | 'home'
 const flags: Record<string, typeof MY> = { MY, GB, VN, US }
 
@@ -70,50 +66,11 @@ function Greeting({ user, zh }: { user: Persona; zh: boolean }) {
   )
 }
 
-function DishCard({ item }: { item: DishPick }) {
-  const { dish, restaurant, confidence, comparison } = item
-  const Icon = { merchant_confirmed: BadgeCheck, brand_disclosed: FileText, ai_inferred: Sparkles }[confidence]
-  return (
-    <article className="card">
-      <div className="photo">
-        <img src={dish.image} alt="" loading="lazy" />
-        <span className={`badge ${confidence}`}><Icon size={16} />{confidenceLabels[confidence]}</span>
-      </div>
-      <div className="info">
-        <h2>{dish.nameEn}</h2>
-        <p lang="zh">{dish.nameZh}</p>
-        <p className="meta"><Store size={16} />{restaurant.nameEn}</p>
-        {comparison && <p className="comparison"><Sparkles size={15} />{comparison}</p>}
-      </div>
-      <footer><CircleCheck size={16} /><span><strong>No conflicts found</strong> · Please confirm with staff</span></footer>
-    </article>
-  )
-}
-
-function RestaurantCard({ item: { restaurant, count }, pending, zh }: { item: RestaurantPick; pending: boolean; zh: boolean }) {
-  return (
-    <Link to={`/restaurants/${restaurant.id}`} className="card restaurant">
-      <div className="photo">
-        <img src={restaurant.image} alt="" />
-        {restaurant.halalCertified && <span className="badge"><MoonStar size={16} />{zh ? '清真认证' : 'Halal-certified'}</span>}
-      </div>
-      <div className="info">
-        <h2>{restaurant.nameEn}</h2>
-        <p lang="zh">{restaurant.nameZh}</p>
-        <p className="meta"><MapPin size={16} />{restaurant.district} · {restaurant.cuisine} · {restaurant.priceLevel}</p>
-      </div>
-      <footer><Utensils size={16} />{zh ? count + (pending ? ' 道候选菜 · 待核实' : ' 道菜未发现冲突') :
-        count + (count === 1 ? ' dish' : ' dishes') + (pending ? ' · Check with staff' : ' with no conflicts found')}</footer>
-    </Link>
-  )
-}
-
-function Home({ user, profile, zh, tab, setTab }: { user: Persona; profile: Profile; zh: boolean; tab: Tab; setTab: (next: Tab) => void }) {
-  const sheet = useRef<HTMLDialogElement>(null)
-  const recommendations = discover(user)
-  const mine = user.id === 'mine'
-  const { places, missingVenue, pending } = mine ? profilePlaces(user, profile, recommendations) :
-    { places: tasteOfHome(user, recommendations), missingVenue: false, pending: false }
+function Home({ user, profile, zh, tab, setTab, ...filters }: Filters & {
+  user: Persona; profile: Profile; zh: boolean; tab: Tab; setTab: (next: Tab) => void
+}) {
+  const day = new Intl.DateTimeFormat('sv-SE', { timeZone: 'Asia/Shanghai' }).format(new Date())
+  const result = recommendationsFor(user, profile, { cuisines: filters.cuisines, asOf: day })
   return (
     <>
       <Greeting user={user} zh={zh} />
@@ -126,31 +83,10 @@ function Home({ user, profile, zh, tab, setTab }: { user: Persona; profile: Prof
             <Heart /> {zh ? '家乡味道' : 'Taste of Home'}
           </button>
         </div>
-        <button className="filters ml-auto" aria-label="Filters" onClick={() => sheet.current?.showModal()}>
-          <SlidersHorizontal size={17} /><span className="hidden sm:inline">{zh ? '筛选' : 'Filters'}</span>
-        </button>
+        <CuisineFilter zh={zh} {...filters} />
       </div>
-      {tab === 'home' && mine && <div className="taste-status">
-        <Link to="/settings"><Settings size={16} />{user.homeCountry ? user.country : zh ? '选择国家或地区 · 当前显示全部菜系' : 'All cuisines · Set home country'}</Link>
-        {missingVenue ? <p>{zh ? '暂时没有可核实整店要求的餐厅。以下仅供询问。' :
-          'No verified venues for your requirements. These places still need confirmation.'}</p>
-        : pending && <p>{zh ? '请向商家核实配料、额外要求和交叉接触情况。' :
-          'Confirm ingredients, special requests and cross-contact with staff.'}</p>}
-      </div>}
-      <div className="cards grid sm:grid-cols-2 lg:grid-cols-3" aria-live="polite">
-        {tab === 'discover' ? recommendations.map(item => <DishCard item={item} key={item.dish.id} />)
-          : places.map(item => <RestaurantCard item={item} pending={pending || missingVenue} zh={zh} key={item.restaurant.id} />)}
-        {tab === 'home' && !places.length && <p>{zh ? '当前条件下暂无候选餐厅。' : 'No restaurants match your current settings.'}</p>}
-      </div>
-      <dialog ref={sheet} aria-labelledby="filter-heading" onClick={event => {
-        if (event.target === sheet.current) sheet.current.close()
-      }}>
-        <div className="relative p-12 text-center">
-          <button className="absolute right-3 top-3 p-2" onClick={() => sheet.current?.close()} aria-label="Close filters"><X /></button>
-          <SlidersHorizontal className="mx-auto mb-4" />
-          <h2 id="filter-heading">{zh ? '筛选即将上线' : 'Filters coming soon'}</h2>
-        </div>
-      </dialog>
+      <Results key={JSON.stringify([tab, user.id, filters.cuisines])}
+        result={result} user={user} home={tab === 'home'} zh={zh} />
     </>
   )
 }
@@ -166,7 +102,13 @@ function Placeholder({ title }: { title: string }) {
 
 function App() {
   const state = useProfile()
-  const [userId, change] = useState('mine')
+  const [userId, setUser] = useState('mine')
+  const [cuisines, setCuisines] = useState<string[]>([])
+  function change(id: string) {
+    setCuisines([])
+    setUser(id)
+  }
+  useEffect(() => { if (state.showGuide) setCuisines([]) }, [state.showGuide])
   const [demoLanguage, setDemoLanguage] = useState<boolean>()
   const [tab, setTab] = useState<Tab>('discover')
   const mine = myPersona(state.profile)
@@ -181,10 +123,9 @@ function App() {
       <Header {...picker} />
       <main className="wrap">
         <Routes>
-          <Route path="/" element={<Home user={user} profile={state.profile} zh={zh} tab={tab} setTab={setTab} />} />
+          <Route path="/" element={<Home user={user} profile={state.profile} zh={zh} tab={tab} setTab={setTab} cuisines={cuisines} setCuisines={setCuisines} />} />
           <Route path="/settings" element={<SettingsPage key={userId} {...picker} state={state} setDemoLanguage={setDemoLanguage} />} />
           <Route path="/search" element={<Placeholder title="Search" />} />
-          <Route path="/restaurants/:id" element={<Placeholder title="Restaurant details" />} />
         </Routes>
       </main>
       <nav aria-label="Main" className="fixed inset-x-0 bottom-0 flex justify-center bg-white border-t border-line">

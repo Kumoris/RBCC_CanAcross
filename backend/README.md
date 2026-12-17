@@ -26,7 +26,7 @@ The Node service stores one shared demo document in `backend/data/current-profil
 
 Read the two derived objects for matching and ranking. To update a preference, change `answers` in the full document and PUT it. The server re-derives the matching and recommendation objects and drops inactive detail fields. Only the final dietary requirements are shared. The adapter omits the guide's faith, other faith, location search and search query fields. Use synthetic text even in free-form answers.
 
-The guide uses Chinese values even when Settings is displayed in English. Empty values indicate missing selections. A known allergy and uncertainty can both be present. The catalog cannot establish safety, kitchen practices, kosher certification or vegetarian-only venue status.
+The guide uses Chinese values even when Settings is displayed in English. Empty values indicate missing selections. A known allergy and uncertainty can both be present. The [matching engine](../docs/matching-engine.md) checks mock venue and kitchen evidence after loading the document. Temporary cuisine filters belong to the matching call and are omitted from saved v2 profiles.
 
 ## Example
 

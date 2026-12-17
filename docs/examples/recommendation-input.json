@@ -1,0 +1,75 @@
+{
+  "preferences": {
+    "modes": [
+      "熟悉的菜",
+      "直接选口感/味道",
+      "尝鲜"
+    ],
+    "familiar": [
+      "印度咖喱角 · Samosa"
+    ],
+    "flavors": [
+      "清淡",
+      "酥脆"
+    ],
+    "explore": true
+  },
+  "candidates": [
+    {
+      "restaurantId": "saffron",
+      "dishId": "saffron-greens",
+      "status": "MATCHED",
+      "matchedRules": [
+        {
+          "evidenceSource": "[Mock] SF-K",
+          "ruleId": "KOSHER_CERTIFICATION",
+          "ruleType": "certification",
+          "status": "MATCHED",
+          "messageZh": "该门店的犹太洁食认证已核实。",
+          "messageEn": "This branch has verified kosher certification."
+        },
+        {
+          "evidenceSource": "[Mock] Saffron kitchen checklist",
+          "ruleId": "VEGETARIAN_VENUE",
+          "ruleType": "venue",
+          "status": "MATCHED",
+          "messageZh": "该店符合整店素食要求。",
+          "messageEn": "This venue meets your vegetarian-only requirement."
+        },
+        {
+          "evidenceSource": "[Mock] Saffron kitchen checklist",
+          "ruleId": "INDIAN_CUISINE",
+          "ruleType": "cuisine",
+          "status": "MATCHED",
+          "messageZh": "该店提供印度菜。",
+          "messageEn": "Offers a selected cuisine (Indian)."
+        },
+        {
+          "evidenceSource": "[Mock] SF recipe 1",
+          "ruleId": "INGREDIENTS_CHECKED",
+          "ruleType": "ingredient",
+          "status": "MATCHED",
+          "messageZh": "已核对配料和可能含有项，未发现与所选限制冲突的成分。",
+          "messageEn": "No conflicts found in the listed or possible ingredients."
+        },
+        {
+          "evidenceSource": "[Mock] Saffron kitchen checklist",
+          "ruleId": "CROSS_CONTACT",
+          "ruleType": "cross_contact",
+          "status": "MATCHED",
+          "messageZh": "已按现有记录核对油锅、器具和备餐区。",
+          "messageEn": "Checked records for the fryer, utensils and preparation area."
+        }
+      ],
+      "dish": {
+        "nameZh": "孜然香菇小白菜",
+        "nameEn": "Cumin Greens",
+        "image": "/images/bok-choy.webp",
+        "mock": true,
+        "cookingMethods": [
+          "stir_fry"
+        ]
+      }
+    }
+  ]
+}

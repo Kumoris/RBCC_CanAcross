@@ -1,8 +1,9 @@
+import { mockCatalog } from '../data/mock'
 import { describe, expect, it } from 'vitest'
-import { discover, users } from '../lib/guide'
+import { recommendationsFor, tasteOfHome, users } from '../lib/guide'
 import { buildProfile, parseProfile } from './document.js'
 import { blank, fromGuide, toGuide } from './guide'
-import { myPersona, profilePlaces } from './persona'
+import { myPersona } from './persona'
 
 describe('My profile', () => {
   it('imports the completed guide without identity and keeps choices omitted by its recommendation payload', () => {
@@ -35,13 +36,13 @@ describe('My profile', () => {
     expect(() => parseProfile({ ...saved, answers: {} })).toThrow()
   })
 
-  it('recounts Taste of Home without changing the demo personas', () => {
+  it('30 recounts Taste of Home without changing the demo personas', () => {
     const p = blank()
     const original = JSON.stringify(users)
     function counts(allergy: string[]) {
       const doc = buildProfile({ ...p.basicInfo, country: 'MY' }, { ...p.answers, avoid: ['餐厅须有清真认证'], allergy })
       const person = myPersona(doc)
-      return profilePlaces(person, doc, discover(person)).places.map(item => item.count)
+      return tasteOfHome(recommendationsFor(person, doc, { data: mockCatalog }), person.homeCountry).map(item => item.matchedDishCount)
     }
     expect(counts([])).toEqual([2])
     expect(counts(['花生'])).toEqual([1])

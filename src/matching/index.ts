@@ -1,0 +1,7 @@
+export type * from './types'
+export { matchRestaurants } from './matchingEngine'
+export { normalizeProfile } from './normalizeProfile'
+export { normalizeRestaurant, indexCatalog } from './catalog'
+export { matchRestaurant } from './venueRules'
+export { matchDish } from './dishMatcher'
+export { recommendationInput, applyScores, type Candidate, type DishScore, type RecommendationInput } from './recommendation'
