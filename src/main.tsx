@@ -8,6 +8,8 @@ import {
   Sparkles, Store, Utensils, Waves, X,
 } from 'lucide-react'
 import { discover, tasteOfHome, users } from './lib/guide'
+import DiscoverFilters from './DiscoverFilters'
+import { defaultMode, emptyFilters, filterDishes, orderDishes, surpriseOrder, toggleFilter, type Ordering } from './lib/discoverFilters'
 import confidenceLabels from './data/confidence.json'
 import '@fontsource-variable/dm-sans'
 import '@fontsource-variable/fraunces'
@@ -106,6 +108,12 @@ function Home({ user, tab, setTab }: { user: Persona; tab: Tab; setTab: (next: T
   const sheet = useRef<HTMLDialogElement>(null)
   const recommendations = discover(user)
   const places = tasteOfHome(user, recommendations)
+  const [filters, setFilters] = useState(emptyFilters)
+  const [ordering, setOrdering] = useState<Ordering>(() =>
+    defaultMode(user) === 'familiar' ? { mode: 'familiar' } : surpriseOrder(recommendations)
+  )
+  const visible = orderDishes(filterDishes(recommendations, filters), ordering)
+  const clearFilters = () => setFilters(emptyFilters)
   return (
     <>
       <Greeting user={user} />
@@ -118,13 +126,22 @@ function Home({ user, tab, setTab }: { user: Persona; tab: Tab; setTab: (next: T
             <Heart /> Taste of Home
           </button>
         </div>
-        <button className="filters ml-auto" aria-label="Filters" onClick={() => sheet.current?.showModal()}>
+        {tab === 'home' && <button className="filters ml-auto" aria-label="Filters" onClick={() => sheet.current?.showModal()}>
           <SlidersHorizontal size={17} /><span className="hidden sm:inline">Filters</span>
-        </button>
+        </button>}
       </div>
+      {tab === 'discover' && <DiscoverFilters user={user} filters={filters} mode={ordering.mode}
+        onMode={mode => setOrdering(mode === 'familiar' ? { mode } : surpriseOrder(recommendations))}
+        onToggle={(label, option) => setFilters(current => toggleFilter(current, label, option))}
+        onClear={clearFilters} />}
       <div className="cards grid sm:grid-cols-2 lg:grid-cols-3" aria-live="polite">
-        {tab === 'discover' ? recommendations.map(item => <DishCard item={item} key={item.dish.id} />)
+        {tab === 'discover' ? visible.map(item => <DishCard item={item} key={item.dish.id} />)
           : places.map(item => <RestaurantCard item={item} key={item.restaurant.id} />)}
+        {tab === 'discover' && !visible.length && <div className="discover-empty col-span-full text-center">
+          <h2>No dishes match your current filters.</h2>
+          <p>Try removing some optional filters. Your dietary needs will stay applied.</p>
+          <button className="clear-filters" onClick={clearFilters}>Clear filters</button>
+        </div>}
         {tab === 'home' && !places.length && <p>We don't have restaurants from your home country yet.</p>}
       </div>
       <dialog ref={sheet} aria-labelledby="filter-heading" onClick={event => {
@@ -157,7 +174,7 @@ function App() {
       <Header user={user} changeUser={setUser} />
       <main className="wrap">
         <Routes>
-          <Route path="/" element={<Home user={user} tab={tab} setTab={setTab} />} />
+          <Route path="/" element={<Home key={user.id} user={user} tab={tab} setTab={setTab} />} />
           <Route path="/settings" element={<Placeholder title="Settings" />} />
           <Route path="/search" element={<Placeholder title="Search" />} />
           <Route path="/restaurants/:id" element={<Placeholder title="Restaurant details" />} />
