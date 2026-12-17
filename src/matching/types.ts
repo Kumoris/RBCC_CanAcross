@@ -59,6 +59,8 @@ export type Restaurant = Named & {
 export type Ingredient = Named & { tags: string[]; components?: string[]; aliases?: string[] }
 export type IngredientRef = string | { ingredientId: string; source?: Source; reason?: string }
 export type Dish = Named & {
+  descriptionEn?: string
+  descriptionZh?: string
   restaurantId: string
   price?: number | string // RMB amount or an existing ¥-prefixed menu price
   servingUnit?: string

@@ -1,6 +1,7 @@
-import { memo, useMemo, useState } from 'react'
+import { memo, useLayoutEffect, useMemo, useState } from 'react'
 import { checkEligibility } from '../eligibility/check'
 import type { Catalog, MatchingProfile, MatchingResult } from '../matching/types'
+import type { DiscoverVisit } from '../restaurant/navigation'
 import type { DiscoverFilter } from './adapter'
 import type { Ranker } from './ranking'
 import { DiscoverPage } from './DiscoverPage'
@@ -15,6 +16,8 @@ import './discover.css'
 
 type Props = {
   active: boolean
+  userId: string
+  visit?: DiscoverVisit
   zh: boolean
   cuisines: string[]
   profile: MatchingProfile
@@ -27,17 +30,25 @@ type Props = {
 
 // The tab owns its session controls. Only approved rows can enter Shuffle,
 // even when the other tab shows just one cuisine or a single home region.
-export const Discover = memo(function Discover({ active, zh, cuisines, profile, day, result: savedResult, data, filter, rank }: Props) {
-  const [filters, setFilters] = useState(emptyFilters)
-  const [extras, setExtras] = useState<Extra[]>([])
-  const [paused, setPaused] = useState<string[]>([])
-  const [reviewFor, setReviewFor] = useState<string[]>()
+export const Discover = memo(function Discover({ active, userId, visit, zh, cuisines, profile, day, result: savedResult, data, filter, rank }: Props) {
+  const [restore] = useState(visit?.restore)
+  const [filters, setFilters] = useState(restore?.filters ?? emptyFilters)
+  const [extras, setExtras] = useState<Extra[]>(restore?.extras ?? [])
+  const [paused, setPaused] = useState<string[]>(restore?.paused ?? [])
+  const [reviewFor, setReviewFor] = useState<string[] | undefined>(restore?.review ? cuisines : undefined)
+  useLayoutEffect(() => {
+    if (!restore) return
+    const target = Array.from(document.querySelectorAll<HTMLElement>('.dish-card'))
+      .find(card => card.dataset.dish === restore.dishId && card.dataset.venue === restore.restaurantId)
+    target?.querySelector('button')?.focus({ preventScroll: true })
+    window.scrollTo(0, restore.scroll)
+  }, [restore])
   const { needs, effective } = useMemo(() => sessionNeeds(profile, paused, zh), [profile, paused, zh])
   // A paused requirement needs a fresh decision against the full menu. Never
   // mutate the shared result or add excluded dishes directly to the feed.
   const result = useMemo(() => effective === profile ? savedResult
     : checkEligibility(effective, { data, asOf: day }), [effective, profile, savedResult, data, day])
-  const { pool, scope, matches, pending, review } = useDiscover(result, data, cuisines, {
+  const { pool, scope, matches, pending, review, ingredients } = useDiscover(result, data, cuisines, {
     filters, extras, filter, rank: active ? rank : undefined,
   })
   const preferences = useMemo(() => ({
@@ -45,7 +56,8 @@ export const Discover = memo(function Discover({ active, zh, cuisines, profile, 
   }), [pool])
   const initial = useMemo<Ordering>(() => defaultMode(preferences) === 'familiar' || !pool.candidates.length || rank
     ? { mode: 'familiar' } : shuffledOrder(pool.candidates, 'surprise'), [preferences, pool, rank])
-  const [choice, setChoice] = useState<{ source: MatchingResult; order: Ordering }>()
+  const [choice, setChoice] = useState<{ source: MatchingResult; order: Ordering } | undefined>(
+    restore && { source: savedResult, order: restore.order })
   if (!active) return null
   const ordering = choice?.source === savedResult ? choice.order : initial
   const visible = orderDishes(matches, ordering)
@@ -70,6 +82,8 @@ export const Discover = memo(function Discover({ active, zh, cuisines, profile, 
       onToggle={(label, option) => setFilters(current => toggleFilter(current, label, option))}
       onClear={() => setFilters(emptyFilters)} />
     <DiscoverPage review={reviewing} setReview={next => setReviewFor(next ? cuisines : undefined)}
+      userId={userId} ingredients={ingredients} extras={extras}
+      remember={list => visit?.remember({ ...list, filters, extras, paused, order: ordering })}
       mode={ordering.mode} dietaryApplied={!paused.length && (result.criteria.mode === 'restricted' || extras.length > 0)}
       result={result} mock={data.restaurants.some(r => r.mock)}
       cuisines={cuisines} matches={visible} pending={pending} zh={zh} />

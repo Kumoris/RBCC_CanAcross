@@ -1,6 +1,7 @@
 .discover-page .dish-notice { color: #52635c; }
 .dish-notice svg { display: inline; margin: 0 5px 2px 0; color: var(--color-teal); }
 .discover-page .dish-card {
+  position: relative;
   align-self: stretch;
   background: #fffefa;
   border-color: #e8e4dc;
@@ -56,7 +57,7 @@
 }
 .dish-card .comparison { margin-top: 10px; font-size: 14px; font-weight: 550; color: #a34b18; }
 .dish-card .comparison svg { color: #c56124; }
-.dish-restaurant, .dish-location, .dish-card summary {
+.dish-restaurant, .dish-location, .dish-open {
   display: flex;
   align-items: center;
   gap: 6px;
@@ -70,27 +71,28 @@
   font-weight: 550;
 }
 .dish-location { margin-left: auto; flex: none; font-size: 13px; gap: 4px; }
-.dish-restaurant svg, .dish-card summary svg { flex: none; }
-.dish-card details { margin-left: auto; }
-.dish-card summary {
-  list-style: none;
+.dish-restaurant svg, .dish-open svg { flex: none; }
+.dish-open {
+  margin-left: auto;
   color: var(--color-teal);
   font-size: 13px;
-  font-weight: 600;
-  cursor: pointer;
+  font-weight: 650;
   min-height: 28px;
   gap: 4px;
 }
-.dish-card summary::-webkit-details-marker { display: none; }
-.dish-card details[open], .dish-card[data-status=NEEDS_CONFIRMATION] details { width: 100%; }
-.dish-card details[open] summary svg:last-child { transform: rotate(180deg); }
-.dish-card[data-status=NEEDS_CONFIRMATION] summary {
+.dish-open::after { content: ''; position: absolute; inset: 0; }
+.dish-card:has(.dish-open:focus-visible) { outline: 3px solid var(--color-tangerine); outline-offset: 2px; }
+.dish-open:focus-visible { outline: none; }
+.dish-warning {
+  display: flex;
+  align-items: center;
   padding: 8px 10px;
   gap: 6px;
+  margin-top: 6px;
   border-radius: 10px;
   background: #fff4e4;
   color: #89470f;
+  font-size: 13px;
+  font-weight: 600;
 }
-.dish-card[data-status=NEEDS_CONFIRMATION] summary svg:last-child { margin-left: auto; }
-.dish-card .checks { font-size: 14px; color: #495e53; list-style: disc; padding: 8px 0 0 18px; }
-.dish-card .checks li + li { margin-top: 6px; }
+.dish-warning svg { flex: none; }

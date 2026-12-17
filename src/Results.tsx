@@ -5,7 +5,7 @@ import { cuisineOptions } from './data/catalog'
 import { Discover } from './discover/Discover'
 import { useEligibility } from './eligibility/EligibilityProvider'
 import type { Persona } from './profile/persona'
-import { useListReview, type TasteList } from './restaurant/navigation'
+import { useListReview, type DiscoverVisit, type TasteList } from './restaurant/navigation'
 import { TasteOfHomePage } from './taste-of-home/TasteOfHomePage'
 
 export type Tab = 'discover' | 'home'
@@ -15,13 +15,14 @@ type Props = {
   tab: Tab
   setTab: (tab: Tab) => void
   taste: Filters & { returnTo?: TasteList }
+  discover?: DiscoverVisit
 }
 
 // This shell owns the tabs, never either page's candidate list. Keep the
 // Discover selection across tab switches, scoped to this user's home visit.
-export function Results({ user, zh, tab, setTab, taste }: Props) {
+export function Results({ user, zh, tab, setTab, taste, discover }: Props) {
   const { result, profile, day, data, dataVersion } = useEligibility()
-  const [local, setLocal] = useState<string[]>([])
+  const [local, setLocal] = useState<string[]>(discover?.restore?.cuisines ?? [])
   const restore = user.id === taste.returnTo?.userId && taste.returnTo.cuisines.join() === taste.cuisines.join()
     ? taste.returnTo : undefined
   const [review, setReview] = useListReview(restore)
@@ -44,7 +45,8 @@ export function Results({ user, zh, tab, setTab, taste }: Props) {
           }} />
         : <CuisineFilter page="discover" zh={zh} options={cuisineIds} cuisines={local} setCuisines={setLocal} />}
     </div>
-    <Discover active={!home} result={result} data={data} zh={zh} cuisines={local} profile={profile} day={day} />
+    <Discover active={!home} result={result} data={data} zh={zh} cuisines={local} profile={profile} day={day}
+      userId={user.id} visit={discover} />
     {home && <TasteOfHomePage user={user} result={result} zh={zh} mock={data.restaurants.some(r => r.mock)}
       cuisines={taste.cuisines} review={review} setReview={setReview} />}
   </div>
