@@ -29,5 +29,6 @@ export function useEligibility() {
     }
   }, [day])
   if (!session) throw new Error('Missing eligibility provider')
-  return { result: session.select({ ...session, asOf: day }), data: session.data, dataVersion: session.dataVersion, day }
+  return { result: session.select({ ...session, asOf: day }), profile: session.profile,
+    data: session.data, dataVersion: session.dataVersion, day }
 }

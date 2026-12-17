@@ -48,9 +48,7 @@ export type DiscoverInput = {
   candidates: DiscoverCandidate[]
 }
 
-// Only for the saved-needs display next to the teammate's profileNeeds().
-// Changes to saved needs belong in Settings. Session controls can narrow
-// these candidates but cannot turn a paused check into a new candidate.
+// Snapshot of the requirements used for this particular eligibility check.
 export function savedNeeds(result: MatchingResult, templates: User['templates'] = []) {
   const c = result.criteria
   return {

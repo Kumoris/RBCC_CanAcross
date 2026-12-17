@@ -14,14 +14,13 @@ type Props = {
   zh: boolean
   tab: Tab
   setTab: (tab: Tab) => void
-  savedLabels?: string[]
   taste: Filters & { returnTo?: TasteList }
 }
 
 // This shell owns the tabs, never either page's candidate list. Keep the
 // Discover selection across tab switches, scoped to this user's home visit.
-export function Results({ user, zh, tab, setTab, taste, savedLabels = [] }: Props) {
-  const { result, data, dataVersion } = useEligibility()
+export function Results({ user, zh, tab, setTab, taste }: Props) {
+  const { result, profile, day, data, dataVersion } = useEligibility()
   const [local, setLocal] = useState<string[]>([])
   const restore = user.id === taste.returnTo?.userId && taste.returnTo.cuisines.join() === taste.cuisines.join()
     ? taste.returnTo : undefined
@@ -45,7 +44,7 @@ export function Results({ user, zh, tab, setTab, taste, savedLabels = [] }: Prop
           }} />
         : <CuisineFilter page="discover" zh={zh} options={cuisineIds} cuisines={local} setCuisines={setLocal} />}
     </div>
-    <Discover active={!home} result={result} data={data} zh={zh} cuisines={local} savedLabels={savedLabels} />
+    <Discover active={!home} result={result} data={data} zh={zh} cuisines={local} profile={profile} day={day} />
     {home && <TasteOfHomePage user={user} result={result} zh={zh} mock={data.restaurants.some(r => r.mock)}
       cuisines={taste.cuisines} review={review} setReview={setReview} />}
   </div>

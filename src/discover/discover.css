@@ -60,6 +60,7 @@
 .filter-panel legend { font-weight: 700; }
 .filter-panel fieldset + fieldset { margin-top: 6px; }
 .filter-panel label {
+  overflow-wrap: anywhere;
   display: flex;
   align-items: center;
   gap: 10px;
@@ -74,6 +75,7 @@
 .filter-panel label:has(:enabled):is(:hover, :focus-within, :has(:checked)) { background: #f2f9f5; }
 .filter-panel label:has(:disabled) { color: #66736c; }
 .dietary-notice {
+  overflow-wrap: anywhere;
   display: flex;
   flex-wrap: wrap;
   align-items: center;
