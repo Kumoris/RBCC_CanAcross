@@ -3,7 +3,7 @@ import { mockCatalog } from '../../data/mock'
 import { buildProfile, fallbackInfo, normalizeAnswers } from '../../profile/document.js'
 import { blank, type Answers } from '../../profile/guide'
 import { myPersona } from '../../profile/persona'
-import { discover, recommendationsFor, tasteOfHome, users } from '../../lib/guide'
+import { recommendationsFor, tasteOfHome, users } from '../../lib/guide'
 import {
   applyScores, matchRestaurant, matchRestaurants, normalizeProfile, normalizeRestaurant, recommendationInput,
   type MatchingProfile, type MatchingResult, type Restaurant,
@@ -150,19 +150,18 @@ describe('Aggregation and handoff', () => {
     expect(order.map(c => c.dishId)).toEqual(['saffron-greens', 'douhua', 'saffron-sago'])
     expect(order.every(c => c.status === 'MATCHED' && c.matchedRules.length > 0)).toBe(true)
   })
-  it('33 both pages use the same verified venues and eligible dishes before home browsing', () => {
+  it('33 Taste of Home lists verified venues and eligible dishes', () => {
     const r = run(profile({ avoid: [halal], allergy: ['花生'] }))
-    expect(discover(r).map(x => x.dishId).sort()).toEqual(tasteOfHome(r, '').flatMap(x => x.matchedDishIds).sort())
     expect(tasteOfHome(r, 'MY').map(x => x.restaurantId)).toEqual(['palm'])
-    expect(discover(r).map(x => x.dishId)).not.toContain('chicken')
-    expect(discover(r, true).every(x => x.status === 'NEEDS_CONFIRMATION')).toBe(true)
+    expect(r.matchedRestaurants.flatMap(x => x.matchedDishIds)).not.toContain('chicken')
+    expect(r.pendingRestaurants.every(x => x.status === 'NEEDS_CONFIRMATION')).toBe(true)
   })
   it('keeps skipped and uncertain profiles out of personalized ranking', () => {
     for (const p of [blank(), profile({ allergyUncertain: true }), profile({ other: '有些香料需要询问' })]) {
       const r = run(p)
       expect(r.matchedRestaurants).toHaveLength(0)
       expect(recommendationInput(r).candidates).toHaveLength(0)
-      expect(discover(r, true)).toHaveLength(dishes.length)
+      expect(r.pendingRestaurants.flatMap(x => x.dishes)).toHaveLength(dishes.length)
     }
   })
   it('deduplicates identical input rows and surfaces conflicting identifiers', () => {

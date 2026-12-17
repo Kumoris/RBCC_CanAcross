@@ -1,4 +1,6 @@
-# 跨文化推荐接入
+# 餐厅匹配引擎的可选排序接口
+
+首页的两个业务模块共享 DiningProfile 2.0.0。探索广州从 `src/discover/` 直接读取菜品目录，使用 `junyi/food_recommendation` 的菜品筛选与排序。家乡味道从 `src/lib/guide.ts` 调用餐厅匹配引擎。下文记录匹配引擎内部可选的排序接口。
 
 排序同学只需要实现一个函数，接收 `RecommendationInput`，返回 `DishScore[]`。匹配模块负责筛出可以排序的菜品，并在收到分数时重新按最新候选编号核对。外部排序不需要读取完整画像、原始答案或后端文件。
 
@@ -53,5 +55,4 @@ export function recommend(profile: MatchingProfile, asOf: string,
 - 每次修改 Settings、切换演示用户或更改菜系时都需要重新获取候选。异步排序返回时请丢弃过时响应，调用 `applyScores` 时使用**当前**的 `MatchingResult`。
 - `recommendationInput` 返回独立副本。`applyScores` 遍历当前候选，按 `restaurantId + dishId` 查分。不存在、跨店错配、待核实或已排除的编号没有插入入口。非有限数值忽略，重复编号按最后一个有效值处理。
 - 画像全部跳过或仅提交口味时，未核对菜单可供普通浏览，个性化候选为空。若只有待核实项，显示需要补齐的依据。不要通过换菜系、降级整店要求或返回其他菜补足数量。
-- [首页](../src/lib/guide.ts) 当前仍沿用基础顺序和已有的熟悉菜品文案。跨文化排序接入后，探索广州用 `applyScores` 返回的顺序展示菜品，家乡味道继续使用相同匹配结果并按主动选择的地区取子集。禁止用旧版单菜函数单独生成首页列表。
 - 真实数据端提供完整 `Catalog`。数据核对与替换步骤见 [数据交接规范](restaurant-data-contract.md)。本轮没有开发跨文化相似度模型、远程排序 API 或额外账号系统。

@@ -1,3 +1,5 @@
+import { Discover } from './discover/Discover'
+import type { Profile } from './profile/guide'
 import { Onboarding } from './onboarding/Onboarding'
 import { fromGuide, toGuide } from './profile/guide'
 import './welcome.css'
@@ -75,8 +77,8 @@ function Greeting({ user, zh }: { user: Persona; zh: boolean }) {
   )
 }
 
-function Home({ user, result, zh, tab, setTab, returnTo, ...filters }: Filters & {
-  user: Persona; result: MatchingResult; returnTo?: TasteList; zh: boolean; tab: Tab; setTab: (next: Tab) => void
+function Home({ user, profile, result, zh, tab, setTab, returnTo, ...filters }: Filters & {
+  user: Persona; profile: Profile; result: MatchingResult | null; returnTo?: TasteList; zh: boolean; tab: Tab; setTab: (next: Tab) => void
 }) {
   return (
     <>
@@ -90,10 +92,13 @@ function Home({ user, result, zh, tab, setTab, returnTo, ...filters }: Filters &
             <Heart /> {zh ? '家乡味道' : 'Taste of Home'}
           </button>
         </div>
-        <CuisineFilter zh={zh} {...filters} />
+        {tab === 'home' && <CuisineFilter zh={zh} {...filters} />}
       </div>
-      <Results key={JSON.stringify([tab, user.id, filters.cuisines])}
-        result={result} user={user} home={tab === 'home'} zh={zh} returnTo={returnTo} />
+      <div hidden={tab !== 'discover'}>
+        <Discover key={user.id === 'mine' ? user.id + profile.updatedAt : user.id} persona={user} profile={profile} />
+      </div>
+      {tab === 'home' && result && <Results key={JSON.stringify([user.id, filters.cuisines])}
+        result={result} user={user} zh={zh} returnTo={returnTo} />}
     </>
   )
 }
@@ -125,12 +130,12 @@ function App() {
   const zh = user === mine && !state.showGuide ? mine.language === 'zh-CN' : demoLanguage ?? mine.language === 'zh-CN'
   const picker = { user, mine, change, zh }
   const day = new Intl.DateTimeFormat('sv-SE', { timeZone: 'Asia/Shanghai' }).format(new Date())
-  const result = useMemo(() => recommendationsFor(user, state.profile, { cuisines, asOf: day }),
-    [user, state.profile, cuisines, day])
+  const needsRestaurants = tab === 'home' || visit.onDetail
+  const result = useMemo(() => needsRestaurants ? recommendationsFor(user, state.profile, { cuisines, asOf: day }) : null,
+    [needsRestaurants, user, state.profile, cuisines, day])
   // A temporary cuisine filter is not an answer to the dietary questionnaire.
-  // Keep all engine decisions and the original Discover result intact.
   const restaurantView = useMemo(() => {
-    if (user !== mine || !cuisines.length) return result
+    if (!result || user !== mine || !cuisines.length) return result
     const { mode } = normalizeProfile(state.profile, catalog.ingredients)
     return { ...result, criteria: { ...result.criteria, mode } }
   }, [user, mine, cuisines, state.profile, result])
@@ -155,9 +160,9 @@ function App() {
         }} />}
       <main className="wrap">
         <Routes>
-          <Route path="/" element={<Home user={user} result={tab === 'home' ? restaurantView : result} zh={zh} tab={tab} setTab={setTab}
+          <Route path="/" element={<Home user={user} profile={state.profile} result={restaurantView} zh={zh} tab={tab} setTab={setTab}
             returnTo={visit.returnTo} cuisines={cuisines} setCuisines={setCuisines} />} />
-          <Route path="/restaurants/:restaurantId" element={<RestaurantDetails result={restaurantView} zh={zh}
+          <Route path="/restaurants/:restaurantId" element={restaurantView && <RestaurantDetails result={restaurantView} zh={zh}
             userId={user.id} day={day} back={visit.back} switchLanguage={switchLanguage} />} />
           <Route path="/settings" element={<>
             {visit.fromDetails && <button className="restaurant-return" onClick={visit.backToRestaurant}>
