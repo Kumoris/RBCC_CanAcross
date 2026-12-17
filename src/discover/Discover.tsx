@@ -59,6 +59,7 @@ export const Discover = memo(function Discover({ active, zh, cuisines, savedLabe
       onToggle={(label, option) => setFilters(current => toggleFilter(current, label, option))}
       onClear={() => { setFilters(emptyFilters); setExtras([]) }} />
     <DiscoverPage review={reviewing} setReview={next => setReviewFor(next ? cuisines : undefined)}
+      mode={ordering.mode} dietaryApplied={result.criteria.mode === 'restricted' || extras.length > 0}
       result={result} mock={data.restaurants.some(r => r.mock)}
       cuisines={cuisines} matches={visible} pending={pending} zh={zh} />
   </>
