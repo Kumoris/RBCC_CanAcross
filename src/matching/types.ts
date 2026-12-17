@@ -37,6 +37,11 @@ export type Certification = {
 }
 type Named = { id: string; nameEn: string; nameZh: string; mock?: boolean }
 export type Restaurant = Named & {
+  displayName?: string
+  businessArea?: string
+  // Search metadata only. These names do not establish a menu or a recipe.
+  signatureDishes?: string[]
+  signatureDishesRaw?: string | string[]
   cuisineTags?: string[]
   cuisineCountries?: string[]
   cuisine?: string

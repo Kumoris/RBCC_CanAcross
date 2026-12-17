@@ -23,7 +23,7 @@ type Props = {
   userId: string
   cuisines: string[]
   review: boolean
-  remember: (list: TasteList & { dishId: string }) => void
+  remember?: (list: TasteList & { dishId: string }) => void
 }
 
 function WhyYouMightLikeIt({ dish, tags, familiar, flavors, zh }: {
@@ -56,7 +56,7 @@ export function DishDetails({ item, restaurant, ingredients, distanceMeters, zh,
   }, [])
   const { dish } = item
   const link = useOpenRestaurant(dish.restaurantId, userId, cuisines, review,
-    list => remember({ ...list, dishId: item.dishId }))
+    remember && (list => remember({ ...list, dishId: item.dishId })))
   const tags = dishTags(dish, true)
   const description = zh ? dish.descriptionZh : dish.descriptionEn
   const place = [restaurantName(restaurant, zh), districtName(restaurant, zh), formatDistance(distanceMeters)].filter(Boolean)

@@ -131,8 +131,14 @@ export function toggleFilter(filters: Filters, dimension: Dimension, option: str
   return { ...filters, [dimension]: toggle(filters[dimension], option) }
 }
 
-export function filterDishes<T extends DishPick>(eligible: T[], filters: Filters) {
-  return eligible.filter(({ dish }) => dimensions.every(({ label, options }) =>
+export type FilterDimension = {
+  label: Dimension
+  hint: string
+  options: Record<string, (dish: Dish) => boolean>
+}
+
+export function filterDishes<T extends DishPick>(eligible: T[], filters: Filters, groups: readonly FilterDimension[] = dimensions) {
+  return eligible.filter(({ dish }) => groups.every(({ label, options }) =>
     !filters[label].length || Object.entries(options).some(([option, matches]) =>
       filters[label].includes(option) && matches(dish)
     )
