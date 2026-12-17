@@ -9,7 +9,7 @@ import {
 } from 'lucide-react'
 import { discover, tasteOfHome, users } from './lib/guide'
 import DiscoverFilters from './DiscoverFilters'
-import { defaultMode, emptyFilters, filterDishes, orderDishes, surpriseOrder, toggleFilter, type Ordering } from './lib/discoverFilters'
+import { defaultMode, emptyFilters, filterDishes, orderDishes, shuffledOrder, toggleFilter, type Ordering } from './lib/discoverFilters'
 import confidenceLabels from './data/confidence.json'
 import '@fontsource-variable/dm-sans'
 import '@fontsource-variable/fraunces'
@@ -110,7 +110,7 @@ function Home({ user, tab, setTab }: { user: Persona; tab: Tab; setTab: (next: T
   const places = tasteOfHome(user, recommendations)
   const [filters, setFilters] = useState(emptyFilters)
   const [ordering, setOrdering] = useState<Ordering>(() =>
-    defaultMode(user) === 'familiar' ? { mode: 'familiar' } : surpriseOrder(recommendations)
+    defaultMode(user) === 'familiar' ? { mode: 'familiar' } : shuffledOrder(recommendations, 'surprise')
   )
   const visible = orderDishes(filterDishes(recommendations, filters), ordering)
   const clearFilters = () => setFilters(emptyFilters)
@@ -131,7 +131,9 @@ function Home({ user, tab, setTab }: { user: Persona; tab: Tab; setTab: (next: T
         </button>}
       </div>
       {tab === 'discover' && <DiscoverFilters user={user} filters={filters} mode={ordering.mode}
-        onMode={mode => setOrdering(mode === 'familiar' ? { mode } : surpriseOrder(recommendations))}
+        onMode={mode => setOrdering(mode === 'familiar' ? { mode } : shuffledOrder(recommendations, mode, visible))}
+        canShuffle={visible.length > 1}
+        onShuffle={() => setOrdering(shuffledOrder(recommendations, ordering.mode, visible))}
         onToggle={(label, option) => setFilters(current => toggleFilter(current, label, option))}
         onClear={clearFilters} />}
       <div className="cards grid sm:grid-cols-2 lg:grid-cols-3" aria-live="polite">

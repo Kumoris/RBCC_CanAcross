@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { discover, users } from './guide'
 import {
-  defaultMode, dietaryGroups, emptyFilters, filterDishes, hasPreferences, orderDishes, surpriseOrder, toggleFilter,
+  defaultMode, dietaryGroups, emptyFilters, filterDishes, hasPreferences, orderDishes, shuffledOrder, toggleFilter,
 } from './discoverFilters'
 
 const persona = (id: string) => users.find(user => user.id === id)!
@@ -56,13 +56,28 @@ describe('Discover session filters', () => {
       .toEqual(['fish', ...ids(eligible).filter(id => id !== 'fish')])
   })
 
+  it.each(['familiar', 'surprise'] as const)('reshuffles two visible dishes in %s without changing mode or eligibility', mode => {
+    const eligible = discover({ ...linh, allergens: ['peanut'] })
+    const filters = { ...emptyFilters, Texture: ['Silky'] }
+    const visible = filterDishes(eligible, filters)
+    expect(visible).toHaveLength(2)
+    const order = shuffledOrder(eligible, mode, visible)
+    expect(order.mode).toBe(mode)
+    const shuffled = orderDishes(visible, order)
+    expect(shuffled).toEqual([visible[1], visible[0]])
+    expect(orderDishes(shuffled, shuffledOrder(eligible, mode, shuffled))).toEqual(visible)
+    const cleared = orderDishes(eligible, order)
+    expect(ids(cleared).sort()).toEqual(ids(eligible).sort())
+    expect(filterDishes(cleared, filters)).toEqual(shuffled)
+  })
+
   it.each(users)('keeps eligibility and relative shuffle order for $name across filtering and clearing', user => {
     const eligible = discover(user)
     const original = ids(eligible)
     const filtered = filterDishes(eligible, { ...emptyFilters, Category: ['Desserts', 'Rice & Noodles'] })
     const familiar = orderDishes(filtered, { mode: 'familiar' })
     expect(ids(familiar)).toEqual(ids(filtered))
-    const shuffle = surpriseOrder(eligible)
+    const shuffle = shuffledOrder(eligible, 'surprise')
     const shuffled = orderDishes(eligible, shuffle)
     expect(ids(orderDishes(filtered, shuffle))).toEqual(ids(shuffled.filter(item => filtered.includes(item))))
     expect(ids(orderDishes(filtered, shuffle)).sort()).toEqual(ids(familiar).sort())
@@ -73,7 +88,7 @@ describe('Discover session filters', () => {
   it('never reintroduces listed, possible or custom exclusions when reshuffling', () => {
     const eligible = discover({ ...linh, allergens: ['peanut'], customExclusions: ['pork', 'beef'] })
     for (let round = 0; round < 5; round++) {
-      const order = surpriseOrder(eligible)
+      const order = shuffledOrder(eligible, 'surprise')
       const visible = ids(orderDishes(filterDishes(eligible, emptyFilters), order))
       expect(visible).toContain('rolls')
       for (const blocked of ['chicken', 'congee', 'sesame-balls', 'har-gow', 'wonton', 'chow-fun', 'edamame-chicken']) {

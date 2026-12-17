@@ -1,5 +1,5 @@
 import { useEffect, useId, useRef, useState, type ReactNode } from 'react'
-import { ChevronDown, Heart, LockKeyhole, Shuffle, X } from 'lucide-react'
+import { ChevronDown, Heart, LockKeyhole, Shuffle, Sparkles, X } from 'lucide-react'
 import { dietaryGroups, dimensions, hasPreferences, type Dimension, type Filters, type Ordering } from './lib/discoverFilters'
 import type { User } from './lib/matching'
 
@@ -59,11 +59,13 @@ type Props = {
   filters: Filters
   mode: Ordering['mode']
   onMode: (mode: Ordering['mode']) => void
+  canShuffle: boolean
+  onShuffle: () => void
   onToggle: (dimension: Dimension, option: string) => void
   onClear: () => void
 }
 
-export default function DiscoverFilters({ user, filters, mode, onMode, onToggle, onClear }: Props) {
+export default function DiscoverFilters({ user, filters, mode, onMode, canShuffle, onShuffle, onToggle, onClear }: Props) {
   const groups = dietaryGroups(user)
   const count = groups.reduce((total, group) => total + group.items.length, 0)
   const canUseFamiliar = hasPreferences(user)
@@ -101,15 +103,20 @@ export default function DiscoverFilters({ user, filters, mode, onMode, onToggle,
             </Dropdown>
           )}
         </div>
-        <div role="group" aria-label="Recommendation mode" className="discover-mode">
-          <button aria-pressed={mode === 'familiar'} aria-disabled={!canUseFamiliar}
-            aria-describedby={!canUseFamiliar ? tooltip : undefined}
-            onClick={() => canUseFamiliar && onMode('familiar')}>
-            <Heart size={15} /> Familiar Flavours
-          </button>
-          {!canUseFamiliar && <span id={tooltip} role="tooltip">No familiar dishes or taste preferences saved.</span>}
-          <button aria-pressed={mode === 'surprise'} onClick={() => onMode('surprise')}>
-            <Shuffle size={15} /> Surprise Me
+        <div className="discover-order">
+          <div role="group" aria-label="Recommendation mode" className="discover-mode">
+            <button aria-pressed={mode === 'familiar'} aria-disabled={!canUseFamiliar}
+              aria-describedby={!canUseFamiliar ? tooltip : undefined}
+              onClick={() => canUseFamiliar && onMode('familiar')}>
+              <Heart size={15} /> Familiar Flavours
+            </button>
+            {!canUseFamiliar && <span id={tooltip} role="tooltip">No familiar dishes or taste preferences saved.</span>}
+            <button aria-pressed={mode === 'surprise'} onClick={() => onMode('surprise')}>
+              <Sparkles size={15} /> Surprise Me
+            </button>
+          </div>
+          <button className="discover-shuffle" aria-label="Shuffle Again" disabled={!canShuffle} onClick={onShuffle}>
+            <Shuffle size={15} /> <span>Shuffle<span className="shuffle-again"> Again</span></span>
           </button>
         </div>
       </div>

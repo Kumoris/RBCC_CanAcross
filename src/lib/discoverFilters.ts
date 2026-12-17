@@ -112,13 +112,24 @@ export type Ordering =
 
 // Shuffle the full dietary-eligible pool once per request. Filtering only
 // changes which positions are visible, so clearing a filter restores the order.
-export function surpriseOrder(eligible: DishPick[]): Ordering {
+export function shuffledOrder(eligible: DishPick[], mode: Ordering['mode'], visible: DishPick[] = []): Ordering {
   const ids = eligible.map(item => item.dish.id)
   for (let i = ids.length - 1; i > 0; i--) {
     const j = Math.floor(Math.random() * (i + 1))
     ;[ids[i], ids[j]] = [ids[j], ids[i]]
   }
-  return { mode: 'surprise', positions: new Map(ids.map((id, index) => [id, index])) }
+  const positions = new Map(ids.map((id, index) => [id, index]))
+  const next = { mode, positions }
+  // Always show a different first dish on an explicit shuffle, even with just two matches.
+  if (visible.length > 1) {
+    const [first, second] = orderDishes(visible, next)
+    if (first === visible[0]) {
+      const start = positions.get(first.dish.id)!
+      positions.set(first.dish.id, positions.get(second.dish.id)!)
+      positions.set(second.dish.id, start)
+    }
+  }
+  return next
 }
 
 export function orderDishes(filtered: DishPick[], { positions }: Ordering) {
