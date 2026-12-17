@@ -1,5 +1,6 @@
 import { BadgeCheck, ChevronDown, CircleHelp, FileText, Info, ListChecks, MapPin, Sparkles, Store } from 'lucide-react'
 import { ResultList, type Review } from '../ResultList'
+import { previewPrice } from '../data/mock/discoverPrices'
 import { cuisineName } from '../matching/catalog'
 import type { Dish, MatchingResult } from '../matching/types'
 import { dishKey, type DiscoverCandidate, type pendingDishes } from './adapter'
@@ -64,6 +65,20 @@ function formatDistance(meters?: number) {
   return meters < 1000 ? Math.round(meters) + ' m' : (meters / 1000).toFixed(1) + ' km'
 }
 
+function DishPrice({ dish, zh }: { dish: Dish; zh: boolean }) {
+  const { price, servingUnit } = previewPrice(dish, zh) ?? dish
+  if (price == null) return null
+  const amount = typeof price === 'string' ? price.trim().replace(/^[¥￥]\s*/, '') : price
+  if (typeof amount === 'string' && !/^\d+(\.\d{1,2})?$/.test(amount)) return null
+  const yuan = Number(amount)
+  if (!Number.isFinite(yuan) || yuan < 0) return null
+
+  return <div className="dish-price">
+    <span>¥{Number.isInteger(yuan) ? yuan : yuan.toFixed(2)}</span>
+    {servingUnit && <small>{servingUnit}</small>}
+  </div>
+}
+
 function DishCard({ item, zh, browse, familiar, distanceMeters }: {
   item: DishPick; zh: boolean; browse: boolean; familiar: string[]; distanceMeters?: number
 }) {
@@ -84,10 +99,12 @@ function DishCard({ item, zh, browse, familiar, distanceMeters }: {
     </div>
     <div className="info">
       <div className="dish-title">
-        <h2 lang="en">{dish.nameEn}</h2>
-        {dish.price && <span className="dish-price">{dish.price}</span>}
+        <div className="dish-names">
+          <h2 lang="en">{dish.nameEn}</h2>
+          <p lang="zh-CN" className="translation">{dish.nameZh}</p>
+        </div>
+        <DishPrice dish={dish} zh={zh} />
       </div>
-      <p lang="zh-CN" className="translation">{dish.nameZh}</p>
       {(tags.length > 0 || showChecks) && <div className="dish-attributes">
         {tags.map(tag => <span className="dish-tag" key={tag}>{zh ? tagLabels[tag] ?? tag : tag}</span>)}
         {showChecks && <details>

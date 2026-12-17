@@ -60,7 +60,8 @@ export type Ingredient = Named & { tags: string[]; components?: string[]; aliase
 export type IngredientRef = string | { ingredientId: string; source?: Source; reason?: string }
 export type Dish = Named & {
   restaurantId: string
-  price?: string
+  price?: number | string // RMB amount or an existing ¥-prefixed menu price
+  servingUnit?: string
   image?: string
   ingredients?: IngredientRef[]
   compoundIngredients?: IngredientRef[]
