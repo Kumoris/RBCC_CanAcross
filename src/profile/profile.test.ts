@@ -1,0 +1,65 @@
+import { mockCatalog } from '../data/mock'
+import { describe, expect, it } from 'vitest'
+import { checkEligibility } from '../eligibility/check'
+import { tasteOfHome } from '../taste-of-home/restaurantResults'
+import { buildProfile, parseProfile } from './document.js'
+import { blank, fromGuide, toGuide } from './guide'
+import { users } from '../lib/guide'
+
+describe('My profile', () => {
+  it('imports the completed guide without identity and keeps choices omitted by its recommendation payload', () => {
+    const data = { version: 1, initialized: false, settings: {
+      done: { diet: 'answered', veg: 'answered', taste: 'answered', allergy: 'answered' },
+      faith: ['伊斯兰教'], otherFaith: 'private', avoid: ['不吃猪肉'], porkDetails: ['猪油'],
+      veg: '蛋素', vegExtra: ['必须是全素食餐厅'], allergy: { 花生: 1, 牛奶: 0, 芒果: 1 }, allergyUncertain: true,
+      taste: ['熟悉的菜', '尝鲜', '直接选口感/味道'], flavor: ['清淡'], familiar: ['日式煎饺 · Gyoza', '其他熟悉食物'],
+      customFamiliar: 'Nasi lemak',
+    } }
+    expect(fromGuide(data)).toBeNull()
+    const profile = fromGuide({ ...data, initialized: true })!
+    expect(JSON.stringify(profile)).not.toMatch(/faith|private|伊斯兰教/i)
+    expect(profile.restaurantMatching).toMatchObject({
+      certifications: [], vegExtra: ['必须是全素食餐厅'], allergensUnknown: true,
+      allergens: [{ name: '花生' }, { name: '芒果' }],
+    })
+    expect(profile.crossCulturalRecommendation).toMatchObject({
+      familiar: ['日式煎饺 · Gyoza', 'Nasi lemak'], flavors: ['清淡'], explore: true,
+    })
+    expect(fromGuide(toGuide(profile))?.answers).toEqual(profile.answers)
+  })
+
+  it('keeps explicit empty answers and restrictions when only taste changes', () => {
+    const p = blank()
+    const info = { ...p.basicInfo, name: 'Test guest', country: 'MY', language: 'zh-CN' }
+    const answers = { ...p.answers, completed: ['diet', 'allergy'],
+      avoid: ['餐厅须有犹太洁食认证', '不吃猪肉', '不吃海鲜或部分水产'],
+      porkDetails: ['猪油'], seaDetails: ['鱼类'], other: 'Test note' }
+    const draft = toGuide(buildProfile(info, answers))
+    const edited = fromGuide({ ...draft, settings: { ...draft.settings,
+      taste: ['尝鲜'], done: { ...draft.settings.done, taste: 'answered', veg: 'skipped' } } })!
+    const saved = buildProfile(info, edited.answers)
+    expect(saved.basicInfo).toEqual(info)
+    expect(saved.answers).toEqual({ ...answers, completed: ['diet', 'allergy', 'taste'], taste: ['尝鲜'] })
+  })
+
+  it('rebuilds the restaurant data after edits, discarding only inactive choices', () => {
+    const p = blank()
+    const saved = buildProfile(p.basicInfo, { ...p.answers, avoid: ['不吃猪肉'], porkDetails: ['猪油'], allergy: ['花生'] })
+    const edit = parseProfile({ ...saved, answers: { ...saved.answers, avoid: [] } })
+    expect(edit.restaurantMatching.porkDetails).toEqual([])
+    expect(edit.answers.allergy).toEqual(['花生'])
+    expect(() => parseProfile({ ...saved, answers: {} })).toThrow()
+  })
+
+  it('30 recounts Taste of Home without changing the demo personas', () => {
+    const p = blank()
+    const original = JSON.stringify(users)
+    function counts(allergy: string[]) {
+      const doc = buildProfile({ ...p.basicInfo, country: 'MY' }, { ...p.answers, avoid: ['餐厅须有清真认证'], allergy })
+      return tasteOfHome(checkEligibility(doc, { data: mockCatalog }), doc.basicInfo.country).map(item => item.matchedDishCount)
+    }
+    expect(counts([])).toEqual([2])
+    expect(counts(['花生'])).toEqual([1])
+    expect(JSON.stringify(users)).toBe(original)
+  })
+})

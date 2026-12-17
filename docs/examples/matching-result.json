@@ -1,0 +1,325 @@
+{
+  "criteria": {
+    "mode": "restricted",
+    "requiredCertifications": [
+      "kosher"
+    ],
+    "requiredCuisines": [
+      "indian"
+    ],
+    "requiredVenueType": "vegetarian",
+    "requiredChecks": [],
+    "excludedIngredients": [
+      "fish_sauce",
+      "oyster_sauce"
+    ],
+    "excludedIngredientGroups": [
+      "meat",
+      "poultry",
+      "seafood",
+      "animal_fat",
+      "animal_stock",
+      "animal_derivative"
+    ],
+    "allergens": [
+      "mango"
+    ],
+    "uncertainAllergens": false,
+    "customRestrictions": [],
+    "unresolvedRestrictions": [],
+    "sources": {
+      "indian": [
+        "cuisine"
+      ],
+      "kosher": [
+        "diet"
+      ],
+      "vegetarian": [
+        "vegetarian"
+      ],
+      "meat": [
+        "vegetarian"
+      ],
+      "poultry": [
+        "vegetarian"
+      ],
+      "seafood": [
+        "vegetarian"
+      ],
+      "animal_fat": [
+        "vegetarian"
+      ],
+      "animal_stock": [
+        "vegetarian"
+      ],
+      "fish_sauce": [
+        "vegetarian"
+      ],
+      "oyster_sauce": [
+        "vegetarian"
+      ],
+      "animal_derivative": [
+        "vegetarian"
+      ],
+      "mango": [
+        "allergy"
+      ]
+    },
+    "preferences": {
+      "modes": [
+        "熟悉的菜",
+        "直接选口感/味道",
+        "尝鲜"
+      ],
+      "familiar": [
+        "印度咖喱角 · Samosa"
+      ],
+      "flavors": [
+        "清淡",
+        "酥脆"
+      ],
+      "explore": true
+    }
+  },
+  "matchedRestaurants": [
+    {
+      "restaurantId": "saffron",
+      "restaurant": {
+        "id": "saffron",
+        "mock": true,
+        "nameEn": "[Mock] Saffron Leaf",
+        "nameZh": "藏红花素坊",
+        "cuisineTags": [
+          "indian"
+        ],
+        "cuisineCountries": [
+          "IN"
+        ],
+        "cuisine": "Indian",
+        "venueDietType": "vegan",
+        "district": "Tianhe",
+        "priceLevel": "¥¥",
+        "image": "/images/lotus.webp",
+        "certifications": {
+          "halal": {
+            "status": "verified",
+            "restaurantId": "saffron",
+            "source": "[Mock] SF-H"
+          },
+          "kosher": {
+            "status": "verified",
+            "restaurantId": "saffron",
+            "source": "[Mock] SF-K"
+          }
+        },
+        "kitchenPractices": {
+          "checks": {
+            "meat_dairy_separation": "verified"
+          },
+          "crossContact": {
+            "preparation": "clear",
+            "utensils": "clear",
+            "fryer": "clear"
+          }
+        },
+        "evidence": "[Mock] Saffron kitchen checklist"
+      },
+      "status": "MATCHED",
+      "matchedRules": [
+        {
+          "evidenceSource": "[Mock] SF-K",
+          "ruleId": "KOSHER_CERTIFICATION",
+          "ruleType": "certification",
+          "status": "MATCHED",
+          "messageZh": "该门店的犹太洁食认证已核实。",
+          "messageEn": "This branch has verified kosher certification."
+        },
+        {
+          "evidenceSource": "[Mock] Saffron kitchen checklist",
+          "ruleId": "VEGETARIAN_VENUE",
+          "ruleType": "venue",
+          "status": "MATCHED",
+          "messageZh": "该店符合整店素食要求。",
+          "messageEn": "This venue meets your vegetarian-only requirement."
+        },
+        {
+          "evidenceSource": "[Mock] Saffron kitchen checklist",
+          "ruleId": "INDIAN_CUISINE",
+          "ruleType": "cuisine",
+          "status": "MATCHED",
+          "messageZh": "该店提供印度菜。",
+          "messageEn": "Offers a selected cuisine (Indian)."
+        },
+        {
+          "ruleId": "MENU_MATCH",
+          "ruleType": "menu",
+          "status": "MATCHED",
+          "messageZh": "已收录菜单中有 1 道菜符合条件。",
+          "messageEn": "Matching dishes on this menu · 1"
+        }
+      ],
+      "conflicts": [],
+      "pendingChecks": [],
+      "dishes": [
+        {
+          "dish": {
+            "id": "saffron-greens",
+            "mock": true,
+            "restaurantId": "saffron",
+            "nameEn": "Cumin Greens",
+            "nameZh": "孜然香菇小白菜",
+            "image": "/images/bok-choy.webp",
+            "ingredients": [
+              "bok_choy",
+              "mushroom",
+              "cumin",
+              "salt"
+            ],
+            "cookingOil": [
+              "rapeseed_oil"
+            ],
+            "cookingMethods": [
+              "stir_fry"
+            ],
+            "ingredientStatus": "complete",
+            "ingredientEvidence": "[Mock] SF recipe 1"
+          },
+          "dishId": "saffron-greens",
+          "status": "MATCHED",
+          "matchedRules": [
+            {
+              "evidenceSource": "[Mock] SF-K",
+              "ruleId": "KOSHER_CERTIFICATION",
+              "ruleType": "certification",
+              "status": "MATCHED",
+              "messageZh": "该门店的犹太洁食认证已核实。",
+              "messageEn": "This branch has verified kosher certification."
+            },
+            {
+              "evidenceSource": "[Mock] Saffron kitchen checklist",
+              "ruleId": "VEGETARIAN_VENUE",
+              "ruleType": "venue",
+              "status": "MATCHED",
+              "messageZh": "该店符合整店素食要求。",
+              "messageEn": "This venue meets your vegetarian-only requirement."
+            },
+            {
+              "evidenceSource": "[Mock] Saffron kitchen checklist",
+              "ruleId": "INDIAN_CUISINE",
+              "ruleType": "cuisine",
+              "status": "MATCHED",
+              "messageZh": "该店提供印度菜。",
+              "messageEn": "Offers a selected cuisine (Indian)."
+            },
+            {
+              "evidenceSource": "[Mock] SF recipe 1",
+              "ruleId": "INGREDIENTS_CHECKED",
+              "ruleType": "ingredient",
+              "status": "MATCHED",
+              "messageZh": "已核对配料和可能含有项，未发现与所选限制冲突的成分。",
+              "messageEn": "No conflicts found in the listed or possible ingredients."
+            },
+            {
+              "evidenceSource": "[Mock] Saffron kitchen checklist",
+              "ruleId": "CROSS_CONTACT",
+              "ruleType": "cross_contact",
+              "status": "MATCHED",
+              "messageZh": "已按现有记录核对油锅、器具和备餐区。",
+              "messageEn": "Checked records for the fryer, utensils and preparation area."
+            }
+          ],
+          "conflicts": [],
+          "pendingChecks": []
+        },
+        {
+          "dish": {
+            "id": "saffron-sago",
+            "mock": true,
+            "restaurantId": "saffron",
+            "nameEn": "Mango Coconut Sago",
+            "nameZh": "芒果椰汁西米露",
+            "image": "/images/mango.webp",
+            "ingredients": [
+              "mango",
+              "sago",
+              "coconut_milk",
+              "sugar"
+            ],
+            "ingredientStatus": "complete",
+            "ingredientEvidence": "[Mock] SF recipe 2"
+          },
+          "dishId": "saffron-sago",
+          "status": "EXCLUDED",
+          "matchedRules": [
+            {
+              "evidenceSource": "[Mock] SF-K",
+              "ruleId": "KOSHER_CERTIFICATION",
+              "ruleType": "certification",
+              "status": "MATCHED",
+              "messageZh": "该门店的犹太洁食认证已核实。",
+              "messageEn": "This branch has verified kosher certification."
+            },
+            {
+              "evidenceSource": "[Mock] Saffron kitchen checklist",
+              "ruleId": "VEGETARIAN_VENUE",
+              "ruleType": "venue",
+              "status": "MATCHED",
+              "messageZh": "该店符合整店素食要求。",
+              "messageEn": "This venue meets your vegetarian-only requirement."
+            },
+            {
+              "evidenceSource": "[Mock] Saffron kitchen checklist",
+              "ruleId": "INDIAN_CUISINE",
+              "ruleType": "cuisine",
+              "status": "MATCHED",
+              "messageZh": "该店提供印度菜。",
+              "messageEn": "Offers a selected cuisine (Indian)."
+            },
+            {
+              "evidenceSource": "[Mock] Saffron kitchen checklist",
+              "ruleId": "CROSS_CONTACT",
+              "ruleType": "cross_contact",
+              "status": "MATCHED",
+              "messageZh": "已按现有记录核对油锅、器具和备餐区。",
+              "messageEn": "Checked records for the fryer, utensils and preparation area."
+            }
+          ],
+          "conflicts": [
+            {
+              "ingredientId": "mango",
+              "ingredientPath": [
+                "mango"
+              ],
+              "possible": false,
+              "evidenceSource": "[Mock] SF recipe 2",
+              "ruleId": "ALLERGEN_MANGO",
+              "ruleType": "allergen",
+              "status": "EXCLUDED",
+              "messageZh": "含有芒果，与您的芒果过敏要求冲突。",
+              "messageEn": "Contains mango, conflicting with your mango allergy."
+            }
+          ],
+          "pendingChecks": []
+        }
+      ],
+      "matchedDishIds": [
+        "saffron-greens"
+      ],
+      "pendingDishIds": [],
+      "excludedDishIds": [
+        "saffron-sago"
+      ],
+      "matchedDishCount": 1,
+      "pendingDishCount": 0,
+      "excludedDishCount": 1
+    }
+  ],
+  "pendingRestaurants": [],
+  "excludedRestaurants": [],
+  "summary": {
+    "total": 1,
+    "matched": 1,
+    "pending": 0,
+    "excluded": 0
+  }
+}

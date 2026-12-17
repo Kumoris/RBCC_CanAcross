@@ -1,165 +1,77 @@
+import { Onboarding } from './onboarding/Onboarding'
+import { fromGuide, toGuide } from './profile/guide'
+import './welcome.css'
 import { MY, GB, VN, US } from 'country-flag-icons/react/3x2'
-import { StrictMode, useRef, useState } from 'react'
+import { StrictMode, useEffect, useMemo, useState } from 'react'
 import { createRoot } from 'react-dom/client'
-import { BrowserRouter, Link, NavLink, Route, Routes } from 'react-router-dom'
+import { BrowserRouter, Link, NavLink, Route, Routes, useLocation, useNavigate } from 'react-router-dom'
 import {
-  ArrowLeft, BadgeCheck, ChevronDown, CircleCheck, Compass, FileText, Heart,
-  House, Leaf, MapPin, MoonStar, NutOff, Search, Settings, SlidersHorizontal,
-  Sparkles, Store, Utensils, Waves, X,
+  ArrowLeft, ChevronDown, House, IdCard, Leaf, MapPin, MoonStar, NutOff, Search, Settings, Utensils, Waves,
 } from 'lucide-react'
-import { discover, tasteOfHome, users } from './lib/guide'
-import DiscoverFilters from './DiscoverFilters'
-import {
-  defaultMode, emptyFilters, filterDishes, orderDishes, profileNeeds, shuffledOrder, toggleFilter, type Ordering,
-} from './lib/discoverFilters'
-import confidenceLabels from './data/confidence.json'
+import { Results, type Tab } from './Results'
+import { EligibilityProvider } from './eligibility/EligibilityProvider'
+import { users } from './lib/guide'
 import '@fontsource-variable/dm-sans'
 import '@fontsource-variable/fraunces'
 import './styles.css'
+import { SettingsPage, UserPicker } from './profile/Settings'
+import { useProfile } from './profile/useProfile'
+import { effectiveProfile, myPersona, type Persona } from './profile/persona'
+import { dietaryLabels } from './profile/options'
+import { DietaryCardPage } from './dietary-card/DietaryCardPage'
+import { buildProfile } from './profile/document.js'
+import { RestaurantPage } from './taste-of-home/RestaurantPage'
+import { useRestaurantVisit } from './restaurant/navigation'
 
-type Persona = typeof users[number]
-type DishPick = ReturnType<typeof discover>[number]
-type RestaurantPick = ReturnType<typeof tasteOfHome>[number]
-type Tab = 'discover' | 'home'
 const flags: Record<string, typeof MY> = { MY, GB, VN, US }
 
-function Header({ user, changeUser }: { user: Persona; changeUser: (user: Persona) => void }) {
+function Header(props: Parameters<typeof UserPicker>[0]) {
+  const { user, zh } = props
+  const { pathname } = useLocation()
+  const compact = pathname === '/settings' || pathname === '/dietary-card' || pathname.startsWith('/restaurants/')
   return (
     <header className="bg-white border-b border-line">
-      <div className="wrap header-content">
+      <div className={'wrap header-content' + (compact ? ' compact' : '')}>
         <Link to="/" className="brand flex items-center gap-2">
           <img src="/bowl.svg" alt="" />
           Beyond the Menu
         </Link>
-        <Link className="search flex items-center gap-3" to="/search">
-          <Search size={20} /> Search restaurants or dishes
-        </Link>
+        {!compact && <Link className="search flex items-center gap-3" to="/search">
+          <Search size={20} /> {zh ? '搜索餐厅或菜品' : 'Search restaurants or dishes'}
+        </Link>}
         <label className="persona relative flex items-center justify-self-end">
           <img alt="" className="rounded-full" src={user.avatar} />
           <span className="font-bold">{user.name}</span>
-          <span className="demo">Demo</span>
+          {user.id !== 'mine' && <span className="demo">Demo</span>}
           <ChevronDown size={16} strokeWidth={2.3} />
-          <select className="absolute inset-0 w-full cursor-pointer opacity-0" aria-label="Demo persona"
-            value={user.id} onChange={e => changeUser(users.find(u => u.id === e.target.value)!)}>
-            {users.map(u => <option key={u.id} value={u.id}>{u.name} · {u.profile}</option>)}
-          </select>
+          <UserPicker {...props} />
         </label>
       </div>
     </header>
   )
 }
 
-function Greeting({ user }: { user: Persona }) {
+function Greeting({ user, zh }: { user: Persona; zh: boolean }) {
   const Flag = flags[user.homeCountry]
-  const ProfileIcon = user.templates.includes('halal') ? MoonStar :
+  const ProfileIcon = user.id === 'mine' && !user.templates.length ? Utensils :
+    user.templates.includes('halal') ? MoonStar :
     user.allergens.length ? NutOff : user.likes?.length ? Waves : Leaf
   return (
-    <section className="greeting flex flex-col items-start justify-center">
-      <p className="location flex items-center gap-1.5"><MapPin size={16} strokeWidth={2.5} /> Guangzhou, China</p>
-      <h1 className="relative">Hello, {user.name}!
-        <svg aria-hidden="true" viewBox="0 0 36 36" className="rays" fill="none" stroke="#ee783f" strokeWidth="4" strokeLinecap="round">
-          <path d="m5 15 4-11m5 17 13-12m-8 21 12-2"/>
-        </svg>
-      </h1>
+    <section className="tea-welcome" aria-labelledby="welcome-title">
+      <div className="tea-photo">
+        <img className="tea-scene" src="/images/morning-dim-sum.jpg" alt="Shrimp dumplings and siu mai in bamboo steamers" />
+        <img className="tea-seal" src="/canacross.svg" alt="" />
+      </div>
+      <div className="tea-copy">
+      <h1 id="welcome-title">CanAcross</h1>
+      <p className="tea-intro">{zh ? '发现符合你口味和饮食要求的广州菜。' : 'Find Guangzhou dishes that fit your tastes and dietary needs.'}</p>
+      <p className="tea-location"><MapPin size={16} aria-hidden="true" /> {zh ? '中国广州' : 'Guangzhou, China'}</p>
       <div className="profile flex items-center">
         <span>{Flag && <Flag className="flag" aria-hidden="true" />}{user.country}</span>
         <span><ProfileIcon size={16} />{user.profile}</span>
       </div>
+      </div>
     </section>
-  )
-}
-
-function DishCard({ item }: { item: DishPick }) {
-  const { dish, restaurant, confidence, comparison } = item
-  const Icon = { merchant_confirmed: BadgeCheck, brand_disclosed: FileText, ai_inferred: Sparkles }[confidence]
-  return (
-    <article className="card">
-      <div className="photo">
-        <img src={dish.image} alt="" loading="lazy" />
-        <span className={`badge ${confidence}`}><Icon size={16} />{confidenceLabels[confidence]}</span>
-      </div>
-      <div className="info">
-        <h2>{dish.nameEn}</h2>
-        <p lang="zh">{dish.nameZh}</p>
-        <p className="meta"><Store size={16} />{restaurant.nameEn}</p>
-        {comparison && <p className="comparison"><Sparkles size={15} />{comparison}</p>}
-      </div>
-      <footer><CircleCheck size={16} /><span><strong>No conflicts found</strong> · Please confirm with staff</span></footer>
-    </article>
-  )
-}
-
-function RestaurantCard({ item: { restaurant, count } }: { item: RestaurantPick }) {
-  return (
-    <Link to={`/restaurants/${restaurant.id}`} className="card restaurant">
-      <div className="photo">
-        <img src={restaurant.image} alt="" />
-        {restaurant.halalCertified && <span className="badge"><MoonStar size={16} />Halal-certified</span>}
-      </div>
-      <div className="info">
-        <h2>{restaurant.nameEn}</h2>
-        <p lang="zh">{restaurant.nameZh}</p>
-        <p className="meta"><MapPin size={16} />{restaurant.district} · {restaurant.cuisine} · {restaurant.priceLevel}</p>
-      </div>
-      <footer><Utensils size={16} />{count} {count === 1 ? 'dish' : 'dishes'} with no conflicts found</footer>
-    </Link>
-  )
-}
-
-function Home({ user, tab, setTab }: { user: Persona; tab: Tab; setTab: (next: Tab) => void }) {
-  const sheet = useRef<HTMLDialogElement>(null)
-  const [needs, setNeeds] = useState(() => profileNeeds(user))
-  const recommendations = discover({ ...user, ...needs })
-  const places = tab === 'home' ? tasteOfHome(user) : []
-  const [filters, setFilters] = useState(emptyFilters)
-  const [ordering, setOrdering] = useState<Ordering>(() =>
-    defaultMode(user) === 'familiar' ? { mode: 'familiar' } : shuffledOrder(recommendations, 'surprise')
-  )
-  const visible = orderDishes(filterDishes(recommendations, filters), ordering)
-  const clearFilters = () => setFilters(emptyFilters)
-  return (
-    <>
-      <Greeting user={user} />
-      <div className="toolbar flex items-center">
-        <div className="tabs flex" role="group" aria-label="Recommendations">
-          <button aria-pressed={tab === 'discover'} onClick={() => setTab('discover')}>
-            <Compass /> Discover Guangzhou
-          </button>
-          <button aria-pressed={tab === 'home'} onClick={() => setTab('home')}>
-            <Heart /> Taste of Home
-          </button>
-        </div>
-        {tab === 'home' && <button className="filters ml-auto" aria-label="Filters" onClick={() => sheet.current?.showModal()}>
-          <SlidersHorizontal size={17} /><span className="hidden sm:inline">Filters</span>
-        </button>}
-      </div>
-      {tab === 'discover' && <DiscoverFilters user={user} filters={filters} mode={ordering.mode}
-        needs={needs} onNeedsChange={setNeeds}
-        onMode={mode => setOrdering(mode === 'familiar' ? { mode } : shuffledOrder(recommendations, mode, visible))}
-        canShuffle={visible.length > 1}
-        onShuffle={() => setOrdering(shuffledOrder(recommendations, ordering.mode, visible))}
-        onToggle={(label, option) => setFilters(current => toggleFilter(current, label, option))}
-        onClear={clearFilters} />}
-      <div className="cards grid sm:grid-cols-2 lg:grid-cols-3" aria-live="polite">
-        {tab === 'discover' ? visible.map(item => <DishCard item={item} key={item.dish.id} />)
-          : places.map(item => <RestaurantCard item={item} key={item.restaurant.id} />)}
-        {tab === 'discover' && !visible.length && <div className="discover-empty col-span-full text-center">
-          <h2>No dishes match your current filters.</h2>
-          <p>Try removing some optional filters. Your dietary needs will stay applied.</p>
-          <button className="clear-filters" onClick={clearFilters}>Clear filters</button>
-        </div>}
-        {tab === 'home' && !places.length && <p>We don't have restaurants from your home country yet.</p>}
-      </div>
-      <dialog ref={sheet} aria-labelledby="filter-heading" onClick={event => {
-        if (event.target === sheet.current) sheet.current.close()
-      }}>
-        <div className="relative p-12 text-center">
-          <button className="absolute right-3 top-3 p-2" onClick={() => sheet.current?.close()} aria-label="Close filters"><X /></button>
-          <SlidersHorizontal className="mx-auto mb-4" />
-          <h2 id="filter-heading">Filters coming soon</h2>
-        </div>
-      </dialog>
-    </>
   )
 }
 
@@ -173,24 +85,77 @@ function Placeholder({ title }: { title: string }) {
 }
 
 function App() {
-  const [user, setUser] = useState(users[0])
-  const [tab, setTab] = useState<Tab>('discover')
+  const state = useProfile()
+  const navigate = useNavigate()
+  const fromCard = useLocation().state?.fromDietaryCard === true
+  const [editing, setEditing] = useState(false)
+  const visit = useRestaurantVisit()
+  const { userId, change, onCard, clearTaste } = visit
+  // Let a first-time visitor open a shared restaurant URL in browse mode.
+  const [direct, setDirect] = useState(visit.onDetail || visit.fromDetails || visit.tasteHome)
+  useEffect(() => {
+    if (state.sync !== 'loading' && !state.showGuide) setDirect(false)
+    if (state.showGuide && !direct) clearTaste()
+  }, [state.showGuide, state.sync, direct, clearTaste])
+  const [demoLanguage, setDemoLanguage] = useState<boolean>()
+  const [tab, setTab] = useState<Tab>(visit.onDetail || visit.tasteHome || visit.fromDetails ? 'home' : 'discover')
+  const mine = useMemo(() => myPersona(state.profile), [state.profile])
+  const user = users.find(u => u.id === userId) ?? mine
+  const zh = user === mine && !state.showGuide ? mine.language === 'zh-CN' : demoLanguage ?? mine.language === 'zh-CN'
+  const picker = { user, mine, change, zh }
+  const profile = useMemo(() => effectiveProfile(user, state.profile), [user, state.profile])
+  function switchLanguage() {
+    if (user !== mine || state.showGuide) return setDemoLanguage(!zh)
+    state.save(buildProfile({ ...state.profile.basicInfo, language: zh ? 'en' : 'zh-CN' }, state.profile.answers))
+  }
+  useEffect(() => { document.documentElement.lang = zh ? 'zh-CN' : 'en' }, [zh])
+  if (state.sync === 'loading') return <div className="loading-profile"><img src="/bowl.svg" alt="Beyond the Menu" /></div>
+
+  const firstVisit = state.showGuide && !direct && !onCard && !fromCard
   return (
     <>
-      <Header user={user} changeUser={setUser} />
+      <Header {...picker} />
+      {(editing || firstVisit) && <Onboarding initial={toGuide(state.profile).settings}
+        onCancel={editing ? () => setEditing(false) : undefined}
+        onComplete={settings => {
+          const imported = fromGuide({ version: 1, initialized: true, settings })
+          if (!imported) return false
+          state.save(buildProfile(state.profile.basicInfo, imported.answers))
+          setEditing(false)
+          return true
+        }} />}
       <main className="wrap">
-        <Routes>
-          <Route path="/" element={<Home key={user.id} user={user} tab={tab} setTab={setTab} />} />
-          <Route path="/settings" element={<Placeholder title="Settings" />} />
-          <Route path="/search" element={<Placeholder title="Search" />} />
-          <Route path="/restaurants/:id" element={<Placeholder title="Restaurant details" />} />
-        </Routes>
+        <EligibilityProvider userId={user.id} profile={profile}>
+          {!firstVisit && <Routes>
+            <Route path="/" element={<>
+              <Greeting user={user} zh={zh} />
+              <Results key={user.id} user={user} zh={zh} tab={tab} setTab={setTab} taste={visit.taste}
+                savedLabels={dietaryLabels(profile.answers, zh)} />
+            </>} />
+            <Route path="/dietary-card" element={<DietaryCardPage profile={profile} userId={user.id} zh={zh} />} />
+            <Route path="/restaurants/:restaurantId" element={<RestaurantPage profile={profile} zh={zh}
+              userId={user.id} back={visit.back} switchLanguage={switchLanguage} />} />
+            <Route path="/settings" element={<>
+              {fromCard && <button className="restaurant-return" onClick={() => navigate(-1)}>
+                <ArrowLeft size={17} />{zh ? '返回饮食卡' : 'Back to Dietary Card'}
+              </button>}
+              {visit.fromDetails && <button className="restaurant-return" onClick={visit.backToRestaurant}>
+                <ArrowLeft size={17} />{zh ? '返回餐厅' : 'Back to restaurant'}
+              </button>}
+              <SettingsPage editGuide={() => setEditing(true)} key={userId} {...picker} state={state} setDemoLanguage={setDemoLanguage} fromCard={fromCard} />
+            </>} />
+            <Route path="/search" element={<Placeholder title="Search" />} />
+          </Routes>}
+        </EligibilityProvider>
       </main>
       <nav aria-label="Main" className="fixed inset-x-0 bottom-0 flex justify-center bg-white border-t border-line">
         <NavLink to="/" onClick={() => window.scrollTo(0, 0)}>
-          <House />Home
+          <House />{zh ? '首页' : 'Home'}
         </NavLink>
-        <NavLink to="/settings"><Settings />Settings</NavLink>
+        <NavLink to="/dietary-card" state={{ tasteUser: userId }}><IdCard />{zh ? '饮食卡' : 'Dietary Card'}</NavLink>
+        <NavLink to="/settings" state={visit.onDetail ? { fromRestaurant: true } : onCard ? { fromDietaryCard: true } : null}>
+          <Settings />{zh ? '设置' : 'Settings'}
+        </NavLink>
       </nav>
     </>
   )

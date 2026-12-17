@@ -1,0 +1,69 @@
+{
+  "schemaVersion": "2.0.0",
+  "updatedAt": "2026-12-17T00:00:00.000Z",
+  "basicInfo": {
+    "name": "Alex",
+    "country": "US",
+    "avatar": "/images/alex.webp",
+    "language": "en"
+  },
+  "restaurantMatching": {
+    "certifications": [],
+    "restrictions": [],
+    "porkDetails": [],
+    "seaDetails": [],
+    "allergens": [
+      {
+        "name": "花生",
+        "status": "confirmed"
+      },
+      {
+        "name": "牛奶",
+        "status": "confirmed"
+      }
+    ],
+    "allergensUnknown": true,
+    "vegetarian": "",
+    "vegAvoid": [],
+    "vegExtra": [],
+    "customRestrictions": []
+  },
+  "crossCulturalRecommendation": {
+    "modes": [
+      "直接选口感/味道"
+    ],
+    "familiar": [],
+    "flavors": [
+      "鲜香",
+      "软滑"
+    ],
+    "explore": false
+  },
+  "answers": {
+    "completed": [
+      "allergy",
+      "taste"
+    ],
+    "avoid": [],
+    "porkDetails": [],
+    "seaDetails": [],
+    "other": "",
+    "allergy": [
+      "花生",
+      "牛奶"
+    ],
+    "allergyUncertain": true,
+    "veg": "",
+    "vegAvoid": [],
+    "vegExtra": [],
+    "taste": [
+      "直接选口感/味道"
+    ],
+    "familiar": [],
+    "customFamiliar": "",
+    "flavor": [
+      "鲜香",
+      "软滑"
+    ]
+  }
+}

@@ -1,6 +1,6 @@
 # Beyond the Menu
 
-A mobile-first Guangzhou dining guide for demos and user testing. It runs entirely in the browser with local JSON and bundled assets.
+A mobile-first Guangzhou dining guide for demos and user testing. It uses a local demo catalog, bundled assets and a single JSON file for the current personal profile.
 
 ## Run locally
 
@@ -11,20 +11,38 @@ npm ci
 npm run dev
 ```
 
-Open the URL printed by Vite. Run `npm test` for matching and recommendation tests, or `npm run build` to type-check and create a production build in `dist/`. A static host should serve `index.html` for app routes.
+Open the URL printed by Vite. The profile API starts automatically. Run `npm test` for matching, profile and dietary card tests. Run `npm run build` followed by `npm run preview` to try the production bundle with the same API. This prototype is for one person at a time. Use fictional data only.
 
-## Five-minute demo
+## Guide and Settings
 
-1. Start as Amir. Discover Guangzhou includes Soy Sauce Chicken from a mock certified restaurant. Har Gow is hidden because the filling may contain pork fat.
-2. Open Taste of Home. The two Malaysian restaurants appear with the certified one first. Each count covers only the mock dishes in this guide.
-3. Use the Demo dropdown to switch to Maya. The restaurants change to British cuisine. Return to Discover Guangzhou to see the vegetarian selections.
-4. Try Linh to see the bánh cuốn comparison, Har Gow and Classic Edamame Braised Chicken. Switch to Alex to see dishes with peanuts, peanut oil or possible peanut filling disappear.
-5. Search, filters, restaurant details and Settings show placeholders. Reloading resets the demo to Amir.
+The [CanAcross questionnaire](src/onboarding/Onboarding.tsx) runs inside this app. The profile adapter can also import initialized answers from an existing `canacross.settings.v1` browser record.
+
+1. Start with **My profile**. Complete any sections or leave them blank. Select **Explore dishes** to save your answers and open the home page.
+2. Open **Settings** to change the avatar, display name and home country, edit one category or switch the app language. **Edit dining questionnaire** reopens the full guide with your saved answers. Cancel discards the draft. **Reset preferences** clears the personal profile.
+3. For a quick demo, set Malaysia as the home country and require a halal-certified venue. **Taste of Home** shows Palm & Spice. Add a peanut allergy and the mock candidate count drops from two to one. Clear the allergy to restore the count. Without a home country the list covers all cuisines.
+4. Switch between My profile, Amir, Maya, Linh and Alex using the header or Settings. Personal edits do not overwrite the four fixtures. Try Linh for the bánh cuốn comparison in Discover Guangzhou, or Alex to see dishes with peanut conflicts disappear.
+
+The JSON API and integration examples are documented in the [backend guide](backend/README.md). The profile file stays out of Git. A static-only host can retain edits in the browser but needs the API for file storage.
+
+## My Dietary Card
+
+Open [Dietary Card](http://localhost:5173/dietary-card) to show the active profile’s requirements in Chinese and English. Review any untranslated notes before using **Show to Staff**, **Save as Image** or **Copy Text**. In **Taste of Home**, choose **Show Dietary Card** at a restaurant or **Ask About This Dish** in a dish sheet to include local checks and conflicts. See the [Chinese handover guide](docs/dietary-card.md) for templates, privacy and test coverage.
 
 ## Data and matching
 
-Edit `src/data/` to replace the fixtures. The restaurant names, certifications, ingredient lists and confidence labels are demo data. The edamame chicken fixture follows the supplied ingredient list. Photos illustrate the dishes. Do not use these records to make real dietary decisions.
+Both tabs and the restaurant route share one [eligibility session](src/eligibility/EligibilityProvider.tsx). The [matching engine](src/matching/index.ts) checks saved requirements against the catalog for the current date in Guangzhou. Open **To confirm** to review incomplete evidence. Skipping dietary setup or selecting only tastes enables ordinary browsing.
 
-`src/lib/matching.ts` checks compound ingredients recursively. Possible ingredients are modeled as AI-inferred possibilities in `mayContain` and produce reasons with source `may_contain`. Only listed ingredients determine the confidence badge. The guide excludes both kinds of conflict from Discover Guangzhou and ranks by confidence, then local classic status. Texture preferences do not change the ranking.
+- **Taste of Home** applies home region and its own **Cuisines** selection, then sorts restaurants by menu counts. Multiple cuisines match any selected tag. Switching personas clears the temporary filters.
+- **Discover Guangzhou** starts with eligible dishes from all regions. Its cuisine, category, flavour, cooking method and extra exclusions only narrow that list. Edit saved requirements in Settings. Familiar Flavours uses the source and classic-dish order. Surprise Me shuffles eligible dishes. [Discover](src/discover/Discover.tsx) accepts an optional filter and ranker. Returned scores or ordered restaurant/dish pairs are checked against the current visible set.
+
+In **Taste of Home**, open a restaurant to see its checks and menu. Select a dish for the recorded ingredients and reasons. Both back buttons return to the previous filters and scroll position. A shared path such as [Palm & Spice](http://localhost:5173/restaurants/palm) uses the visitor's own profile. Excluded dishes stay hidden until explicitly selected. Mock venues never offer directions.
+
+The [demo catalog](src/data/mock/index.ts) combines the original fixtures and additional fictional examples. Certifications, kitchen practices, recipes, and photos are illustrative. Do not use these records to make real dietary decisions. To import a real catalog, replace the data source in [src/data/catalog.ts](src/data/catalog.ts) as a whole and keep the mock fixtures for tests.
+
+- [Matching rules and M2 demo](docs/matching-engine.md)
+- [Restaurant data contract](docs/restaurant-data-contract.md)
+- [Recommendation integration and JSON examples](docs/recommendation-integration.md)
+- [Shared eligibility checks, browser replay and merge preflight](docs/shared-eligibility.md)
+- [Original engine test report](docs/matching-test-report.md)
 
 Generated images and the prompts used for them are documented in [IMAGE-PROMPTS.md](IMAGE-PROMPTS.md).

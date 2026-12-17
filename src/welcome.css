@@ -1,0 +1,80 @@
+/* Hallmark · Guangzhou tea table · component · photo and plate seal */
+/* The plate crosses the photo edge; the text stays on the cream surface. */
+:root {
+  --welcome-type: "Trebuchet MS", "Avenir Next", Arial, sans-serif;
+  --welcome-glow: color-mix(in srgb, var(--color-mango) 48%, var(--color-cream));
+}
+
+.tea-welcome {
+  --card-inset: clamp(8px, 2vw, 28px);
+  margin-inline: var(--card-inset);
+  display: grid;
+  grid-template-columns: minmax(0, 56fr) minmax(0, 44fr);
+  border-radius: 22px;
+  overflow: visible;
+  margin-top: clamp(58px, 12vw, 146px);
+  background: linear-gradient(110deg, var(--color-mango) 35%, var(--welcome-glow) 50%, var(--color-cream) 84%);
+  color: var(--color-ink);
+}
+.tea-photo { position: relative; min-width: 0; min-height: clamp(200px, 23vw, 280px); border-radius: inherit; }
+.tea-scene {
+  position: absolute;
+  /* Keep the previous photo scale and crop the excess at the left edge. */
+  --crop: calc(0.8736 * var(--card-inset));
+  width: calc(78% + var(--crop));
+  max-width: none;
+  left: calc(-1 * var(--crop));
+  clip-path: inset(0 0 0 var(--crop) round 22px 0 0 22px);
+  height: 100%;
+  object-fit: cover;
+  object-position: 50% 45%;
+  border-start-start-radius: inherit;
+  border-end-start-radius: inherit;
+  mask-image: linear-gradient(to right, black 60%, transparent 100%);
+}
+.tea-seal {
+  position: absolute;
+  --plate-size: clamp(184px, 35vw, 420px);
+  width: var(--plate-size);
+  max-width: none;
+  top: calc(-0.24 * var(--plate-size));
+  translate: 0 -19%;
+  right: -6%;
+  pointer-events: none;
+}
+.tea-copy {
+  min-width: 0;
+  container-type: inline-size;
+  align-self: start;
+  padding: 0 24px 24px 8px;
+}
+.tea-copy h1 {
+  font: 800 clamp(28px, 21cqi, 112px)/1 var(--welcome-type);
+  color: var(--color-orange-ink);
+  margin-top: -.46em;
+  min-width: 0;
+  overflow-wrap: break-word;
+  text-wrap: balance;
+}
+.tea-intro { margin: 8px 0 16px; max-width: 44ch; font-size: 14px; line-height: 1.45; }
+.tea-location { display: flex; align-items: center; gap: 4px; margin-bottom: 8px; font-size: 14px; }
+.tea-location svg { flex: none; color: var(--color-tomato); }
+.tea-copy .profile { flex-wrap: wrap; }
+.tea-copy .profile > span {
+  max-width: 100%;
+  overflow-wrap: anywhere;
+  height: auto;
+  min-height: 33px;
+  padding-block: 4px;
+}
+
+@media (max-width: 600px) {
+  .tea-welcome { grid-template-columns: minmax(0, 52fr) minmax(0, 48fr); border-radius: 16px; }
+  .tea-photo { min-height: 0; }
+  .tea-scene { --crop: calc(0.884 * var(--card-inset)); width: calc(85% + var(--crop)); clip-path: inset(0 0 0 var(--crop) round 16px 0 0 16px); object-position: 44% center; }
+  .tea-seal { --plate-size: clamp(130px, 39vw, 225px); right: -7%; }
+  .tea-copy { padding: 0 8px 16px 4px; }
+  .tea-intro { font-size: 14px; margin: 8px 0 12px; }
+  .tea-location { font-size: 12px; }
+  .tea-copy .profile > span { min-height: 24px; }
+}

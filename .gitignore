@@ -2,3 +2,6 @@ node_modules/
 dist/
 *.local
 .DS_Store
+
+# Local demo state (never publish personal answers)
+backend/data/

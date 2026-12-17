@@ -1,8 +1,9 @@
-import type { discover } from './guide'
-import type { Dish, User } from './matching'
+import type { MatchingUser as User } from './matching'
+import type { Dish, Ingredient } from '../matching/types'
+import { ingredientPaths, ingredientTags } from '../matching/ingredientRules'
 import templates from '../data/dietTemplates.json'
 
-type DishPick = ReturnType<typeof discover>[number]
+type DishPick = { dish: Dish }
 type Preferences = Pick<User, 'likes'> & {
   familiarDishIds?: string[]
   exploreNewFood?: boolean
@@ -25,7 +26,7 @@ export function profileNeeds(user: User) {
     templates: user.templates,
     allergens: user.allergens,
     customExclusions: user.customExclusions,
-    requireHalalMeat: user.templates.includes('halal'),
+    requireHalalMeat: user.requireHalalMeat ?? user.templates.includes('halal'),
   }
 }
 
@@ -56,7 +57,7 @@ export function dietaryGroups(user: User, needs: DietaryNeeds): { label: string;
     },
     {
       label: 'Restaurant certification',
-      items: user.templates.includes('halal') ? [{
+      items: profileNeeds(user).requireHalalMeat ? [{
         label: 'Halal-certified meat', saved: true, checked: needs.requireHalalMeat,
         next: { ...needs, requireHalalMeat: !needs.requireHalalMeat },
       }] : [],
@@ -85,7 +86,8 @@ export function dietaryGroups(user: User, needs: DietaryNeeds): { label: string;
 const named = (pattern: RegExp) => (dish: Dish) => pattern.test(dish.nameEn)
 const described = (pattern: RegExp) => (dish: Dish) =>
   dish.familiarComparisons?.some(({ text }) => pattern.test(text)) ?? false
-const listed = (id: string) => (dish: Dish) => dish.ingredients.some(item => item.ingredientId === id)
+const listed = (id: string) => (dish: Dish) =>
+  dish.ingredients?.some(ref => (typeof ref === 'string' ? ref : ref.ingredientId) === id) ?? false
 
 export const dimensions = [
   {
@@ -129,12 +131,29 @@ export function toggleFilter(filters: Filters, dimension: Dimension, option: str
   return { ...filters, [dimension]: toggle(filters[dimension], option) }
 }
 
-export function filterDishes(eligible: DishPick[], filters: Filters) {
+export function filterDishes<T extends DishPick>(eligible: T[], filters: Filters) {
   return eligible.filter(({ dish }) => dimensions.every(({ label, options }) =>
     !filters[label].length || Object.entries(options).some(([option, matches]) =>
       filters[label].includes(option) && matches(dish)
     )
   ))
+}
+
+// These three optional exclusions only narrow the current page. Resolve the
+// same ingredient paths as the engine, including oils, sauces and traces.
+export const extraOptions = ['seafood', 'pork', 'beef'] as const
+export type Extra = typeof extraOptions[number]
+export function applyExtras<T extends DishPick>(rows: T[], extras: Extra[], ingredients: ReadonlyMap<string, Ingredient>) {
+  if (!extras.length) return rows
+  return rows.filter(({ dish }) => {
+    if (!dish.ingredients?.length) return false
+    for (const { item } of ingredientPaths(dish, ingredients)) {
+      if (!item) return false
+      const tags = ingredientTags(item)
+      if (extras.some(id => tags.has(id) || (id === 'pork' && tags.has('pork_origin')))) return false
+    }
+    return true
+  })
 }
 
 // A future profile ranker can supply dish ID positions without replacing the
@@ -165,7 +184,7 @@ export function shuffledOrder(eligible: DishPick[], mode: Ordering['mode'], visi
   return next
 }
 
-export function orderDishes(filtered: DishPick[], { positions }: Ordering) {
+export function orderDishes<T extends DishPick>(filtered: T[], { positions }: Ordering) {
   if (!positions) return filtered
   const position = (item: DishPick) => positions.get(item.dish.id) ?? Number.MAX_SAFE_INTEGER
   return [...filtered].sort((a, b) => position(a) - position(b))

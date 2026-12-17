@@ -1,0 +1,12 @@
+.taste-of-home .restaurant { scroll-margin-block: 10px 100px; }
+.taste-of-home .restaurant:hover { border-color: #95baad; }
+.taste-of-home .restaurant .demo { vertical-align: middle; font-family: var(--font-sans); letter-spacing: normal; }
+.taste-of-home .restaurant footer { font-weight: 660; color: var(--color-teal); }
+.taste-of-home .restaurant footer svg:last-child { margin-left: auto; }
+.taste-of-home .restaurant[data-status=NEEDS_CONFIRMATION] footer {
+  color: #89470f;
+  background: #fff7e9;
+  border-color: #f6e5cb;
+}
+.taste-of-home .restaurant[data-status=BROWSE] footer { color: #536861; background: #f6f7f5; border-color: #e6ebe6; }
+.taste-of-home .restaurant footer svg { color: inherit; }

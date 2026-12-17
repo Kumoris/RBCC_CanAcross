@@ -1,0 +1,71 @@
+{
+  "schemaVersion": "2.0.0",
+  "updatedAt": "2026-12-17T00:00:00.000Z",
+  "basicInfo": {
+    "name": "Maya",
+    "country": "GB",
+    "avatar": "/images/maya.webp",
+    "language": "en"
+  },
+  "restaurantMatching": {
+    "certifications": [],
+    "restrictions": [],
+    "porkDetails": [],
+    "seaDetails": [],
+    "allergens": [],
+    "allergensUnknown": false,
+    "vegetarian": "蛋奶素",
+    "vegAvoid": [],
+    "vegExtra": [
+      "必须是全素食餐厅"
+    ],
+    "customRestrictions": []
+  },
+  "crossCulturalRecommendation": {
+    "modes": [
+      "熟悉的菜",
+      "直接选口感/味道",
+      "尝鲜"
+    ],
+    "familiar": [
+      "越南卷粉 · Bánh cuốn",
+      "日式煎饺 · Gyoza"
+    ],
+    "flavors": [
+      "清淡",
+      "酥脆"
+    ],
+    "explore": true
+  },
+  "answers": {
+    "completed": [
+      "veg",
+      "taste"
+    ],
+    "avoid": [],
+    "porkDetails": [],
+    "seaDetails": [],
+    "other": "",
+    "allergy": [],
+    "allergyUncertain": false,
+    "veg": "蛋奶素",
+    "vegAvoid": [],
+    "vegExtra": [
+      "必须是全素食餐厅"
+    ],
+    "taste": [
+      "熟悉的菜",
+      "直接选口感/味道",
+      "尝鲜"
+    ],
+    "familiar": [
+      "越南卷粉 · Bánh cuốn",
+      "日式煎饺 · Gyoza"
+    ],
+    "customFamiliar": "",
+    "flavor": [
+      "清淡",
+      "酥脆"
+    ]
+  }
+}

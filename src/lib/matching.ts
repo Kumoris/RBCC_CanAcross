@@ -1,3 +1,4 @@
+import { ingredientPaths } from '../matching/ingredientRules'
 import templates from '../data/dietTemplates.json'
 import ingredients from '../data/ingredients.json'
 
@@ -61,11 +62,13 @@ export const sourceRank: Record<Source, number> = {
 
 const byId = new Map<string, Ingredient>(ingredients.map(item => [item.id, item]))
 
-function expand(id: string, path: string[] = []): Ingredient[] {
-  const ingredient = byId.get(id)
-  if (!ingredient || path.includes(id)) throw new Error('Invalid ingredient path: ' + [...path, id].join(' > '))
-  const children = ingredient.components ?? []
-  return [ingredient, ...children.flatMap(child => expand(child, [...path, id]))]
+// Map the shared ingredient traversal to the legacy single-dish evidence.
+// Unknown ingredients and cycles need confirmation, including in blends.
+function* dishIngredients(dish: Dish) {
+  for (const { item, possible, id, issue, ref } of ingredientPaths(dish, byId)) {
+    const source: Source | 'may_contain' = possible ? 'may_contain' : ref.source ?? 'ai_inferred'
+    yield { item, id, issue, source }
+  }
 }
 
 // Discover can override certification for the session without updating the saved profile.
@@ -82,26 +85,24 @@ export function matchDish(dish: Dish, user: MatchingUser, restaurant: Restaurant
   const reasons: MatchResult['reasons'] = []
   let confidence: Source = dish.ingredients.length ? 'merchant_confirmed' : 'ai_inferred'
 
-  function inspect(id: string, source: Source | 'may_contain') {
+  for (const { item, id, issue, source } of dishIngredients(dish)) {
+    if (source !== 'may_contain' && sourceRank[source] > sourceRank[confidence]) confidence = source
+    if (!item) {
+      reasons.push({ ingredientId: id, tag: 'unknown', source: 'may_contain', rule: `Check ingredient ${id} (${issue})` })
+      continue
+    }
     const prefix = source === 'may_contain' ? 'May contain' : 'Contains'
-    for (const { id: ingredientId, nameEn, tags } of expand(id)) {
-      for (const tag of tags) {
-        if (!forbidden.has(tag)) continue
-        const rule = `${prefix} ${nameEn} (${tag.replaceAll('_', ' ')})`
-        reasons.push({ ingredientId, tag, rule, source })
-      }
-      if (checkMeat && tags.includes('meat') && !tags.includes('seafood')) {
-        reasons.push({ ingredientId, tag: 'meat', rule: 'meat not from a halal-certified source', source })
-      }
+    const { nameEn, tags } = item
+    for (const tag of tags) {
+      if (!forbidden.has(tag)) continue
+      const rule = `${prefix} ${nameEn} (${tag.replaceAll('_', ' ')})`
+      reasons.push({ ingredientId: id, tag, rule, source })
+    }
+    if (checkMeat && tags.includes('meat') && !tags.includes('seafood')) {
+      reasons.push({ ingredientId: id, tag: 'meat', rule: 'meat not from a halal-certified source', source })
     }
   }
-
-  for (const { ingredientId, source } of dish.ingredients) {
-    if (sourceRank[source] > sourceRank[confidence]) confidence = source
-    inspect(ingredientId, source)
-  }
-  const listedConflict = reasons.length > 0
-  for (const { ingredientId } of dish.mayContain) inspect(ingredientId, 'may_contain')
+  const listedConflict = reasons.some(reason => reason.source !== 'may_contain')
   const status = listedConflict ? 'conflict' : reasons.length ? 'may_contain_conflict' : 'no_conflict_found'
   return { status, reasons, confidence }
 }
