@@ -1,5 +1,6 @@
 import { BadgeCheck, ChevronDown, CircleHelp, FileText, Info, ListChecks, MapPin, Sparkles, Store } from 'lucide-react'
 import { ResultList, type Review } from '../ResultList'
+import { previewDistanceMeters } from '../data/mock/discoverDistances'
 import { previewPrice } from '../data/mock/discoverPrices'
 import { cuisineName } from '../matching/catalog'
 import type { Dish, MatchingResult } from '../matching/types'
@@ -90,7 +91,7 @@ function DishCard({ item, zh, browse, familiar, distanceMeters }: {
   const comparison = !browse && !pending && dish.familiarComparisons?.find(c =>
     familiar.some(f => c.text.toLowerCase().includes(f)))?.text
   const tags = dishTags(dish)
-  const place = formatDistance(distanceMeters) ?? restaurant.district
+  const place = [restaurant.district, formatDistance(distanceMeters)].filter(Boolean).join(' · ')
   const name = zh ? restaurant.nameZh : restaurant.nameEn
   const showChecks = !browse && checks.length > 0
 
@@ -155,5 +156,6 @@ export function DiscoverPage({ result, mock, zh, mode, dietaryApplied, cuisines,
   return <ResultList<DishPick> zh={zh} browse={browse} review={review} setReview={setReview}
     mock={mock} filters={cuisines.map(id => cuisineName(id, zh))} notice={notice}
     matches={matches} pending={pending} empty={zh ? '暂无符合筛选条件的菜品' : 'No dishes for these filters'}
-    render={item => <DishCard key={dishKey(item)} item={item} zh={zh} browse={browse} familiar={familiar} />} />
+    render={item => <DishCard key={dishKey(item)} item={item} zh={zh} browse={browse} familiar={familiar}
+      distanceMeters={mock && item.dish.mock ? previewDistanceMeters[item.restaurantId] : undefined} />} />
 }
