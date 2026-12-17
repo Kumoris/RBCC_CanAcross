@@ -4,13 +4,13 @@ import { ArrowLeftRight, Check, ChevronDown, ChevronRight, CircleCheck, CloudOff
   NutOff, Pencil, RotateCcw, ShieldCheck, Utensils } from 'lucide-react'
 import flag from 'country-flag-icons/unicode'
 import { users } from '../lib/guide'
+import type { Persona } from './persona'
 import { buildProfile, sections } from './document.js'
 import { Editor, titles, type Panel } from './Editor'
 import { profileTags, summaries } from './options'
 import type { useProfile } from './useProfile'
 import './settings.css'
 
-type Persona = typeof users[number]
 type SwitchProps = { user: Persona; mine: Persona; change: (id: string) => void; zh: boolean }
 
 export function UserPicker({ user, mine, change, zh }: SwitchProps) {
@@ -29,7 +29,10 @@ const demoSummaries: Record<string, string[][]> = {
   alex: [[], ['Peanuts', '花生'], [], []],
 }
 
-export function SettingsPage({ editGuide, state, setDemoLanguage, ...props }: SwitchProps & { editGuide: () => void; state: ReturnType<typeof useProfile>; setDemoLanguage: (zh: boolean) => void }) {
+export function SettingsPage({ editGuide, state, setDemoLanguage, fromCard, ...props }: SwitchProps & {
+  editGuide: () => void
+  state: ReturnType<typeof useProfile>; setDemoLanguage: (zh: boolean) => void; fromCard?: boolean
+}) {
   const { profile, sync, save, retry } = state
   const { user, change, zh } = props
   const [expanded, setExpanded] = useState(false)
@@ -117,7 +120,10 @@ export function SettingsPage({ editGuide, state, setDemoLanguage, ...props }: Sw
     {panel && <Editor key={panel} panel={panel} profile={profile} close={() => open(null)} save={next => {
       open(null)
       save(next)
-      if (!next) navigate('/')
+      if (!next) {
+        if (fromCard) navigate(-1)
+        else navigate('/')
+      }
     }} />}
   </div>
 }

@@ -6,7 +6,7 @@ import { parseProfile } from '../../profile/document.js'
 import { mockCatalog } from '../../data/mock'
 import { matchRestaurants, recommendationInput, type Catalog, type MatchingProfile } from '..'
 
-it('replays the independent JSON handoff with a v2 profile and a temporary cuisine filter', () => {
+it('replays the independent JSON handoff with a v2 profile and an explicit cuisine requirement', () => {
   const profile: MatchingProfile = parseProfile(input.profile)
   expect(profile).toEqual(input.profile)
   profile.restaurantMatching.requiredCuisines = input.requiredCuisines

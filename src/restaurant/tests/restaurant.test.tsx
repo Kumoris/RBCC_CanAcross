@@ -1,11 +1,14 @@
 import { renderToStaticMarkup } from 'react-dom/server'
 import { MemoryRouter, Route, Routes } from 'react-router-dom'
 import { describe, expect, it } from 'vitest'
-import { catalog, recommendationsFor, tasteOfHome, users } from '../../lib/guide'
+import { catalog } from '../../data/catalog'
+import { checkEligibility } from '../../eligibility/check'
+import { tasteOfHome } from '../../taste-of-home/restaurantResults'
 import { matchRestaurants, type Certification, type MatchingResult, type Restaurant } from '../../matching'
 import { buildProfile, fallbackInfo, normalizeAnswers } from '../../profile/document.js'
 import type { Answers } from '../../profile/guide'
-import { myPersona } from '../../profile/persona'
+import { users } from '../../lib/guide'
+import { effectiveProfile } from '../../profile/persona'
 import { communicationData } from '../communication'
 import { findRestaurant, reasons } from '../presentation'
 import { pathText, Recipe } from '../MenuItemDetails'
@@ -19,7 +22,7 @@ const kosher = '餐厅须有犹太洁食认证'
 const profile = (input: Partial<Answers>) => buildProfile(fallbackInfo, normalizeAnswers(input))
 function run(input: Partial<Answers>) {
   const personal = profile(input)
-  return recommendationsFor(myPersona(personal), personal, { asOf: day })
+  return checkEligibility(personal, { asOf: day })
 }
 function page(result: MatchingResult, id: string, zh = false) {
   return renderToStaticMarkup(<MemoryRouter initialEntries={['/restaurants/' + encodeURIComponent(id)]}>
@@ -92,10 +95,16 @@ describe('Restaurant details route', () => {
     const personal = profile({ avoid: [kosher] })
     const saved = structuredClone(personal)
     const states = Object.fromEntries(users.map(user => [user.id,
-      findRestaurant(recommendationsFor(user, personal, { asOf: day }), 'palm')?.status]))
+      findRestaurant(checkEligibility(effectiveProfile(user, personal), { asOf: day }), 'palm')?.status]))
     expect(states).toEqual({ amir: 'MATCHED', maya: 'EXCLUDED', linh: 'MATCHED', alex: 'MATCHED' })
-    const filtered = recommendationsFor(myPersona(personal), personal, { cuisines: ['indian'], asOf: day })
-    expect(page(filtered, 'palm')).toContain('does not serve any selected cuisine')
+    const result = checkEligibility(personal, { asOf: day })
+    expect(tasteOfHome(result, '', true, ['indian']).map(r => r.restaurantId)).not.toContain('palm')
+    expect(page(result, 'palm')).toContain('Confirm current kosher certification')
+    expect(page(result, 'palm')).not.toContain('does not serve any selected cuisine')
+    const explicit = checkEligibility({ ...personal, restaurantMatching: {
+      ...personal.restaurantMatching, requiredCuisines: ['indian'],
+    } }, { asOf: day })
+    expect(page(explicit, 'palm')).toContain('does not serve any selected cuisine')
     expect(personal).toEqual(saved)
   })
 

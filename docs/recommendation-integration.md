@@ -1,58 +1,49 @@
-# 餐厅匹配引擎的可选排序接口
+# Discover Guangzhou 推荐接入
 
-首页的两个业务模块共享 DiningProfile 2.0.0。探索广州从 `src/discover/` 直接读取菜品目录，使用 `junyi/food_recommendation` 的菜品筛选与排序。家乡味道从 `src/lib/guide.ts` 调用餐厅匹配引擎。下文记录匹配引擎内部可选的排序接口。
+[Results](../src/Results.tsx) 挂载 [Discover](../src/discover/Discover.tsx)，后者保存分类、口味、做法、临时忌口和排列状态。[DiscoverPage](../src/discover/DiscoverPage.tsx) 分开展示合格菜品和待核实菜品。家乡味道的地区、临时菜系和排序均不参与。
 
-排序同学只需要实现一个函数，接收 `RecommendationInput`，返回 `DishScore[]`。匹配模块负责筛出可以排序的菜品，并在收到分数时重新按最新候选编号核对。外部排序不需要读取完整画像、原始答案或后端文件。
+## 一次请求经过哪些步骤
 
-## 最简调用
+1. 首页和餐厅详情通过 `useEligibility()` 读取同一份 `result` 与原始 `data`。页面无须再次调用 `matchRestaurants`。
+2. [discoverInput(result, data)](../src/discover/adapter.ts) 调用 [recommendationInput](../src/matching/recommendation.ts)。仅保留整店和菜品均为 `MATCHED` 的记录。按 `JSON.stringify([restaurantId, dishId])` 从同一版目录补齐餐厅名、菜系、菜名和配料。错店或缺失关联的记录跳过。
+3. [useDiscover](../src/discover/useDiscover.ts) 通过 `visibleInput` 应用当前页菜系和可选的 `filter`，只保留返回编号与原列表的交集。`pendingDishes` 独立读取待核实证据。两组分别经过 `filterDishes` 与 `applyExtras`。临时忌口只能缩小范围，已保存要求通过 Settings 修改。浏览或没有合格菜时不调用排序器。
+4. [ranking.ts](../src/discover/ranking.ts) 支持同步和异步。排序器只收到可见集合的副本和口味偏好。用户、数据、日期、偏好、筛选或排序请求变化后旧响应失效。回传的编号必须同时在本次可见集合和当前核验结果中。失败时保留本次合格可见集合的基础顺序。
+5. `applyScores` 会附加未评分的合格菜品。页面再检查可见范围，缺少评分或位置的可见菜品保持原有相对顺序。跨店、未知、重复编号和非有限分数不能增加候选。空集合不补齐。
 
-示例从 `src/` 下的 TypeScript 文件调用，导入路径可按所在目录调整。`rank` 由推荐同学提供。联调时可直接传 `() => []`，保留基础顺序。
+## 可直接使用的签名
 
-```ts
-import { matchRestaurants, recommendationInput, applyScores,
-  type RecommendationInput, type DishScore, type MatchingProfile } from './matching'
-import { mockCatalog } from './data/mock'
-
-export function recommend(profile: MatchingProfile, asOf: string,
-  rank: (input: RecommendationInput) => DishScore[]) {
-  const { restaurants, dishes, ingredients } = mockCatalog
-  const result = matchRestaurants(profile, restaurants, dishes, ingredients, { asOf })
-  const input = recommendationInput(result)
-  const scores = input.candidates.length ? rank(input) : []
-  return applyScores(result, scores)
-}
-```
-
-[类型定义](../src/matching/types.ts) 和 [排序接口](../src/matching/recommendation.ts) 从 [统一入口](../src/matching/index.ts) 导出。参与排序的条目都来自已通过整店和菜品核对的交集。
-
-| 参数或返回值 | 含义 |
+| 函数或字段 | 输入和返回 |
 |---|---|
-| `MatchingProfile` | DiningProfile 2.0.0，允许在 `restaurantMatching` 临时附加 `requiredCuisines?: string[]` 和 `requiredChecks?: string[]`。旧画像不用迁移 |
-| `asOf` | 检查认证有效期的日期，格式为 YYYY-MM-DD。网页传入广州日期 |
-| `MatchingResult` | 完整核对结果。包括 `criteria`、三组餐厅与 `summary`。仅供筛选层及结果展示使用 |
-| `RecommendationInput.preferences` | `modes`、`flavors`、`familiar` 字符串数组及 `explore` 布尔值。中英文界面保存相同选项值。自填熟悉菜品保留用户原文 |
-| `RecommendationInput.candidates[]` | 包含 `restaurantId`、`dishId`、`dish`、`status: 'MATCHED'` 和 `matchedRules`。菜品含双语名称，以及可选图片、Mock 标记、熟悉菜品对照、烹调方式和广州经典菜标记 |
-| `matchedRules[]` | 命中编号、类型、状态、双语解释、可用的证据来源。可能体现饮食要求，原型仅在项目内使用 |
-| `DishScore[]` | 每条只返回餐厅编号、菜品编号和有限数值 `score`，按分数从高到低排。未评分项排在已评分项后，相同分数维持原顺序 |
+| `DiscoverFilter` | `(candidates: DiscoverCandidate[]) => readonly DishKey[]`。只缩小可见集合。可以原样返回筛选后的候选数组 |
+| `Ranker` | `(input: DiscoverInput) => Ranking \| Promise<Ranking>` |
+| `input.preferences` | `modes`、`flavors`、`familiar` 字符串数组及 `explore` 布尔值。传给旧模式选择器时可分别将后三项映射到 `likes`、`familiarDishIds`、`exploreNewFood`。熟悉食物保存的是标签或原文，不能当作数据库编号查询 |
+| `input.candidates[]` | `restaurantId`、`dishId`、`dish`、`restaurant`、`confidence?`、`status` 和 `matchedRules`。不含姓名、头像、整份问卷或浏览器存储文档 |
+| `dish` | `id`、`restaurantId`、中英文名称、可选图片、对照文案、经典菜标记与烹饪方式。`ingredients` 等引用统一为对象数组，字符串转成 `{ingredientId}`，缺字段提供空数组，来源仍可缺失 |
+| `DishKey` | `{ restaurantId: string, dishId: string }`。两者共同确定一行 |
+| `Ranking` | `{ order: readonly DishKey[] }` 或 `{ scores: readonly DishScore[] }`。`DishScore` 在复合编号上加有限数值 `score`，分数从高到低，同编号取最后一个有效值 |
 
-## 可独立回放的示例
+内部展示的命中证据可能反映饮食需求，用户自填的熟悉食物也可能包含私人文字。原型只在本地处理。不要发送完整画像、证据或日志到外部服务。
 
-[完整输入 JSON](examples/matching-input.json) 包含虚构的 `profile`、本次筛选的 `requiredCuisines` 以及只含一店两菜的 `catalog`。将 `requiredCuisines` 合并到 `profile.restaurantMatching` 后调用匹配。这个临时字段不会被 v2 画像存储接口保存。
+## 筛选与排列
 
-1. [完整匹配输出](examples/matching-result.json) 中，用户来自英国，指定印度菜、犹太洁食认证和蛋奶素，并声明芒果过敏。Saffron Leaf 为模拟整店纯素，认证和厨房记录满足这些条件。`saffron-sago` 因 `ALLERGEN_MANGO` 排除。`saffron-greens` 通过。
-2. [排序模块实际收到的 JSON](examples/recommendation-input.json) 只有一条候选。口味保留清淡、酥脆及尝鲜意愿，熟悉食物为印度咖喱角。下面是可供模拟排序器返回的分数，数值只用于说明格式。
+[当前实现](../src/discover/discoverFilters.ts) 已接入分类、口味、做法、熟悉口味和随机排列。熟悉口味沿用配料来源和广州经典菜的基础顺序。未保存口味或熟悉菜品、或主动选择尝鲜时，默认在本次合格池上运行 `shuffledOrder`。当前导入器要求菜品 ID 唯一，未来如允许跨店复用 ID，位置表也要使用复合编号。
+
+需要增加筛选或接入新的排序器时，在 `Results` 中向 `<Discover … filter={filter} rank={rank} />` 传入对应函数即可。传入 `rank` 后优先采用其返回顺序，仍允许用户主动换一换。
+
+若算法提供分数，可把原来的 `DishScore[]` 包一层。
 
 ```json
-[
-  { "restaurantId": "saffron", "dishId": "saffron-greens", "score": 0.8 }
-]
+{ "scores": [{ "restaurantId": "saffron", "dishId": "saffron-greens", "score": 0.8 }] }
 ```
 
-3. 执行 `npm test -- src/matching/tests/examples.test.ts`。测试解析 v2 文档，对比完整输出和排序输入，并验证换成 14 家模拟门店后仍然只发送这一道菜。
+同一条记录也可直接回传顺序。
 
-## 排序边界
+```json
+{ "order": [{ "restaurantId": "saffron", "dishId": "saffron-greens" }] }
+```
 
-- 每次修改 Settings、切换演示用户或更改菜系时都需要重新获取候选。异步排序返回时请丢弃过时响应，调用 `applyScores` 时使用**当前**的 `MatchingResult`。
-- `recommendationInput` 返回独立副本。`applyScores` 遍历当前候选，按 `restaurantId + dishId` 查分。不存在、跨店错配、待核实或已排除的编号没有插入入口。非有限数值忽略，重复编号按最后一个有效值处理。
-- 画像全部跳过或仅提交口味时，未核对菜单可供普通浏览，个性化候选为空。若只有待核实项，显示需要补齐的依据。不要通过换菜系、降级整店要求或返回其他菜补足数量。
-- 真实数据端提供完整 `Catalog`。数据核对与替换步骤见 [数据交接规范](restaurant-data-contract.md)。本轮没有开发跨文化相似度模型、远程排序 API 或额外账号系统。
+## 原始引擎 JSON 示例
+
+[输入](examples/matching-input.json) 以独立的业务要求传入 `requiredCuisines`，调用时将其附加到 `profile.restaurantMatching`。这和首页临时勾选的菜系是两种输入。后者只过滤对应页面。
+
+[完整核验输出](examples/matching-result.json) 中，虚构用户来自英国，要求印度菜、洁食认证和蛋奶素，声明芒果过敏。模拟的 Saffron Leaf 满足整店条件。`saffron-sago` 因 `ALLERGEN_MANGO` 排除，`saffron-greens` 通过。[基础候选快照](examples/recommendation-input.json) 展示补齐目录字段之前的格式。运行 `npm test -- src/matching/tests/examples.test.ts src/discover/adapter.test.ts` 可回放示例与接入边界。正式目录见 [餐厅数据规范](restaurant-data-contract.md)。

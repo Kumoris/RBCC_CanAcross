@@ -61,6 +61,12 @@ export function summaries(a: Answers, zh: boolean) {
   }
 }
 
+export function dietaryLabels(a: Answers, zh: boolean) {
+  const s = summaries(a, zh)
+  return [...new Set([...s.diet, ...(a.veg === '非素食' ? [] : s.veg),
+    ...s.allergy.map(item => zh ? '过敏原 · ' + item : 'Allergy · ' + item)])]
+}
+
 export function profileTags(a: Answers, zh: boolean) {
   const s = summaries(a, zh)
   const allergies = a.allergy.map(item => zh ? item + '过敏' : 'Allergy · ' + label(item, false))

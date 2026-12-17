@@ -125,8 +125,8 @@
 ## 正式数据到达后怎样替换
 
 1. 按三张表整理真实门店资料。导入程序应先检查字段类型、枚举、唯一编号及关联。引擎可以合并完全相同的重复行，空编号或同编号的不同记录会报错。未关联当前门店集合的菜品会被跳过，因此交付完整目录前要先查漏。
-2. 将转换结果作为独立的 `Catalog` 导出，保留 [模拟目录](../src/data/mock/index.ts) 供回归测试使用。在 [网页数据入口](../src/lib/guide.ts) 把 `catalog` 的值从 `mockCatalog` 换成正式目录，整批切换三张表。不要往模拟目录中追加真实记录。带日期的证书还需在调用时传入核对日期。
-3. 用下方调用方式复查有菜单、缺菜单、缺证、明确冲突等情况。用户画像里的 `basicInfo.country` 只影响主动浏览家乡味道时的地区范围。硬性菜系限制独立读取 `restaurantMatching.requiredCuisines`，不从国籍、`cuisineCountries` 或喜好推断。
+2. 将转换结果作为独立的 `Catalog` 导出，保留 [模拟目录](../src/data/mock/index.ts) 供回归测试使用。在 [网页数据入口](../src/data/catalog.ts) 把 `catalog` 的值从 `mockCatalog` 换成正式目录，整批切换三张表。运行时替换目录应传新对象或递增 `EligibilityProvider.dataVersion`。菜品和门店以 `restaurantId + dishId` 关联。带日期的证书还需在调用时传入核对日期。
+3. 用下方调用方式复查有菜单、缺菜单、缺证、明确冲突等情况。用户画像里的 `basicInfo.country` 只影响主动浏览家乡味道时的地区范围。硬性菜系限制独立读取 `restaurantMatching.requiredCuisines`，不从国籍、`cuisineCountries` 或喜好推断。两个标签各自的临时菜系筛选不写入这个字段。
 4. 运行 `npm test` 和 `npm run build`。在 Settings 修改要求后，分别打开两个首页标签，核实没有跨门店引用、模拟证据或失效证书进入匹配列表。
 
 ```ts

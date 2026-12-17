@@ -1,13 +1,4 @@
-.card.restaurant footer { font-weight: 660; color: var(--color-teal); }
-.card.restaurant footer svg:last-child { margin-left: auto; }
-.card.restaurant[data-status=NEEDS_CONFIRMATION] footer {
-  color: #89470f;
-  background: #fff7e9;
-  border-color: #f6e5cb;
-}
-.card.restaurant[data-status=BROWSE] footer { color: #536861; }
-.card.restaurant footer svg { color: inherit; }
-.card.restaurant .demo, .rd-title .demo { vertical-align: middle; font-family: var(--font-sans); letter-spacing: normal; }
+.rd-title .demo { vertical-align: middle; font-family: var(--font-sans); letter-spacing: normal; }
 .rd-fallback {
   display: grid;
   place-items: center;
@@ -201,7 +192,7 @@
 .rd-location-actions { display: flex; gap: 12px; flex-wrap: wrap; margin-top: 9px; }
 .rd-location-actions a, .rd-location-actions button { padding: 0 13px; border: var(--rule); border-radius: 28px; }
 .rd-actions { grid-area: actions; margin-top: 18px; }
-.rd-page :is(button, a, summary), .restaurant-return, .card.restaurant { scroll-margin-block: 10px 100px; }
+.rd-page :is(button, a, summary), .restaurant-return { scroll-margin-block: 10px 100px; }
 @media (hover: hover) {
   .rd-item:hover, .rd-facts summary:hover { background: #eef4ee; }
   .rd-groups button:hover { color: var(--accent); }

@@ -1,60 +1,65 @@
-import { memo, useState } from 'react'
-import { BadgeCheck, FileText, Sparkles, Store, CircleCheck } from 'lucide-react'
+import { memo, useMemo, useState } from 'react'
+import type { Catalog, MatchingResult } from '../matching/types'
+import type { DiscoverFilter } from './adapter'
+import type { Ranker } from './ranking'
+import { DiscoverPage } from './DiscoverPage'
 import DiscoverFilters from './FilterBar'
-import { discover } from './guide'
-import { defaultMode, emptyFilters, filterDishes, orderDishes, profileNeeds, shuffledOrder, toggleFilter, type Ordering } from './discoverFilters'
-import { discoverUser } from './profile'
-import type { Profile } from '../profile/guide'
-import type { Persona } from '../profile/persona'
-import confidenceLabels from '../data/confidence.json'
+import {
+  defaultMode, emptyFilters, extraOptions, hasPreferences, orderDishes, shuffledOrder, toggleFilter,
+  type Extra, type Ordering,
+} from './discoverFilters'
+import { useDiscover } from './useDiscover'
 import './discover.css'
 
-type DishPick = ReturnType<typeof discover>[number]
-
-function DishCard({ item }: { item: DishPick }) {
-  const { dish, restaurant, confidence, comparison } = item
-  const Icon = { merchant_confirmed: BadgeCheck, brand_disclosed: FileText, ai_inferred: Sparkles }[confidence]
-  return (
-    <article className="card">
-      <div className="photo">
-        <img src={dish.image} alt="" loading="lazy" />
-        <span className={`badge ${confidence}`}><Icon size={16} />{confidenceLabels[confidence]}</span>
-      </div>
-      <div className="info">
-        <h2>{dish.nameEn}</h2>
-        <p lang="zh">{dish.nameZh}</p>
-        <p className="meta"><Store size={16} />{restaurant.nameEn}</p>
-        {comparison && <p className="comparison"><Sparkles size={15} />{comparison}</p>}
-      </div>
-      <footer><CircleCheck size={16} /><span><strong>Ingredient screening</strong> · Confirm ingredients and venue requirements with staff</span></footer>
-    </article>
-  )
+type Props = {
+  active: boolean
+  zh: boolean
+  cuisines: string[]
+  savedLabels: string[]
+  result: MatchingResult
+  data: Catalog
+  filter?: DiscoverFilter
+  rank?: Ranker
 }
 
-export const Discover = memo(function Discover({ persona, profile }: { persona: Persona; profile: Profile }) {
-  const user = discoverUser(persona, profile)
-  const [needs, setNeeds] = useState(() => profileNeeds(user))
-  const recommendations = discover({ ...user, ...needs })
+// The tab owns its session controls. Only approved rows can enter Shuffle,
+// even when the other tab shows just one cuisine or a single home region.
+export const Discover = memo(function Discover({ active, zh, cuisines, savedLabels, result, data, filter, rank }: Props) {
   const [filters, setFilters] = useState(emptyFilters)
-  const [ordering, setOrdering] = useState<Ordering>(() =>
-    defaultMode(user) === 'familiar' ? { mode: 'familiar' } : shuffledOrder(recommendations, 'surprise')
-  )
-  const visible = orderDishes(filterDishes(recommendations, filters), ordering)
-  const clearFilters = () => setFilters(emptyFilters)
+  const [extras, setExtras] = useState<Extra[]>([])
+  const [reviewFor, setReviewFor] = useState<string[]>()
+  const { pool, scope, matches, pending, review } = useDiscover(result, data, cuisines, {
+    filters, extras, filter, rank: active ? rank : undefined,
+  })
+  const preferences = useMemo(() => ({
+    likes: pool.preferences.flavors, familiarDishIds: pool.preferences.familiar, exploreNewFood: pool.preferences.explore,
+  }), [pool])
+  const initial = useMemo<Ordering>(() => defaultMode(preferences) === 'familiar' || !pool.candidates.length || rank
+    ? { mode: 'familiar' } : shuffledOrder(pool.candidates, 'surprise'), [preferences, pool, rank])
+  const [choice, setChoice] = useState<{ source: Ordering; order: Ordering }>()
+  if (!active) return null
+  const ordering = choice?.source === initial ? choice.order : initial
+  const visible = orderDishes(matches, ordering)
+  const choose = (order: Ordering) => setChoice({ source: initial, order })
+  const shuffle = (mode: Ordering['mode']) => {
+    if (visible.length > 1) choose(shuffledOrder(pool.candidates, mode, visible))
+  }
+  const browse = result.criteria.mode === 'browse'
+  const reviewing = reviewFor === cuisines && pending.length > 0
+  const options = browse || reviewing ? review : scope.candidates
+  const saved = new Set([...result.criteria.excludedIngredients, ...result.criteria.excludedIngredientGroups, ...result.criteria.allergens])
   return <>
-    <DiscoverFilters user={user} filters={filters} mode={ordering.mode}
-        needs={needs} onNeedsChange={setNeeds}
-        onMode={mode => setOrdering(mode === 'familiar' ? { mode } : shuffledOrder(recommendations, mode, visible))}
-        canShuffle={visible.length > 1}
-        onShuffle={() => setOrdering(shuffledOrder(recommendations, ordering.mode, visible))}
-        onToggle={(label, option) => setFilters(current => toggleFilter(current, label, option))}
-        onClear={clearFilters} />
-    <div className="cards grid sm:grid-cols-2 lg:grid-cols-3" aria-live="polite">
-      {visible.map(item => <DishCard item={item} key={item.dish.id} />)}
-      {!visible.length && <div className="discover-empty col-span-full text-center">
-        <h2>No dishes match your current filters.</h2>
-        <button className="clear-filters" onClick={clearFilters}>Clear filters</button>
-      </div>}
-    </div>
+    <DiscoverFilters zh={zh} savedLabels={savedLabels} extra={extras}
+      availableExtras={extraOptions.filter(id => !saved.has(id === 'pork' ? 'pork_origin' : id))}
+      onExtra={id => setExtras(current => current.includes(id) ? current.filter(v => v !== id) : [...current, id])}
+      dishes={options.map(row => row.dish)} filters={filters} mode={ordering.mode}
+      showOrder={!browse && !reviewing && pool.candidates.length > 0} canUseFamiliar={hasPreferences(preferences)}
+      onMode={mode => mode === 'familiar' ? choose({ mode }) : shuffle(mode)}
+      canShuffle={visible.length > 1} onShuffle={() => shuffle(ordering.mode)}
+      onToggle={(label, option) => setFilters(current => toggleFilter(current, label, option))}
+      onClear={() => { setFilters(emptyFilters); setExtras([]) }} />
+    <DiscoverPage review={reviewing} setReview={next => setReviewFor(next ? cuisines : undefined)}
+      result={result} mock={data.restaurants.some(r => r.mock)}
+      cuisines={cuisines} matches={visible} pending={pending} zh={zh} />
   </>
 })

@@ -1,11 +1,8 @@
 import { useEffect, useId, useRef, useState, type ReactNode } from 'react'
 import { ChevronDown, Heart, Shuffle, SlidersHorizontal, Sparkles, X } from 'lucide-react'
-import {
-  dietaryGroups, dimensions, hasPreferences, profileNeeds,
-  type DietaryNeeds, type Dimension, type Filters, type Ordering,
-} from './discoverFilters'
-import { dishes } from './guide'
-import type { User } from './matching'
+import { Link } from 'react-router-dom'
+import type { Dish } from '../matching/types'
+import { dimensions, type Dimension, type Extra, type Filters, type Ordering } from './discoverFilters'
 
 type DropdownProps = {
   label: string
@@ -59,11 +56,16 @@ function Dropdown({ label, count, dietary, children }: DropdownProps) {
 }
 
 type Props = {
-  user: User
-  needs: DietaryNeeds
-  onNeedsChange: (needs: DietaryNeeds) => void
+  zh: boolean
+  savedLabels: string[]
+  availableExtras: Extra[]
+  extra: Extra[]
+  onExtra: (id: Extra) => void
+  dishes: Dish[]
   filters: Filters
   mode: Ordering['mode']
+  showOrder: boolean
+  canUseFamiliar: boolean
   onMode: (mode: Ordering['mode']) => void
   canShuffle: boolean
   onShuffle: () => void
@@ -71,86 +73,88 @@ type Props = {
   onClear: () => void
 }
 
+const translations: Record<string, string> = {
+  Category: '分类', Flavour: '口味', 'Cooking Method': '烹饪方式',
+  'From dish names': '根据菜名筛选', 'From comparisons and listed ingredients': '根据菜品描述和已收录配料筛选',
+  Meals: '正餐', Drinks: '饮品', Snacks: '小吃', Sweet: '甜味', Ginger: '姜', Garlic: '蒜',
+  Chilli: '辣椒', Sesame: '芝麻', 'Soy sauce': '酱油', Steamed: '蒸', 'Pan-fried': '煎',
+  Fried: '炸', Braised: '焖', 'No seafood': '不吃海鲜', 'No pork': '不吃猪肉及其衍生物', 'No beef': '不吃牛肉',
+}
+
 export default function DiscoverFilters({
-  user, needs, onNeedsChange, filters, mode, onMode, canShuffle, onShuffle, onToggle, onClear,
+  zh, savedLabels, availableExtras, extra, onExtra, dishes, filters, mode, onMode, showOrder, canUseFamiliar,
+  canShuffle, onShuffle, onToggle, onClear,
 }: Props) {
-  const groups = dietaryGroups(user, needs)
-  const items = groups.flatMap(group => group.items)
-  const count = items.filter(item => item.checked).length
-  const paused = items.filter(item => item.saved && !item.checked).map(item => item.label)
-  const canUseFamiliar = hasPreferences(user)
+  const count = savedLabels.length + extra.length
   const tooltip = useId()
-  const chips = dimensions.flatMap(({ label }) => filters[label].map(option =>
-    <button key={label + option} className="filter-chip" aria-label={`Remove ${option}`}
-      onClick={() => onToggle(label, option)}>
-      {option} <X size={14} />
+  const labelFor = (text: string) => zh ? translations[text] ?? text : text === 'No pork' ? 'No pork or pork derivatives' : text
+  const chip = (text: string, remove: () => void) =>
+    <button key={text} className="filter-chip" aria-label={(zh ? '移除' : 'Remove ') + labelFor(text)} onClick={remove}>
+      {labelFor(text)} <X size={14} />
     </button>
-  ))
+  const chips = [
+    ...dimensions.flatMap(({ label }) => filters[label].map(option => chip(option, () => onToggle(label, option)))),
+    ...extra.map(id => chip('No ' + id, () => onExtra(id))),
+  ]
 
   return (
-    <section aria-label="Discover filters" className="discover-filters">
+    <section aria-label={zh ? '探索广州筛选' : 'Discover filters'} className="discover-filters">
       <div className="discover-bar">
         <div className="discover-options">
-          <Dropdown label="My Dietary Needs" count={count} dietary>
-            <p>Changes apply to this session only.</p>
-            {groups.map(({ label, items }) =>
-              <fieldset key={label}>
-                <legend>{label}</legend>
-                {items.map(item =>
-                  <label key={item.label}>
-                    <input type="checkbox" checked={item.checked} onChange={() => onNeedsChange(item.next)}
-                      aria-label={item.label} aria-description={item.coveredBy ? `Also in ${item.coveredBy}` : undefined} />
-                    {item.label}
-                    {item.coveredBy && <span className="ml-auto text-xs text-teal">Also in {item.coveredBy}</span>}
-                  </label>
-                )}
-              </fieldset>
-            )}
+          <Dropdown label={zh ? '饮食要求' : 'My Dietary Needs'} count={count} dietary>
+            {savedLabels.length > 0 && <fieldset>
+              <legend>{zh ? '已保存的要求' : 'Saved requirements'}</legend>
+              {savedLabels.map(label => <label key={label}>
+                <input type="checkbox" checked disabled />{label}
+              </label>)}
+            </fieldset>}
+            <Link className="clear-filters" to="/settings">{zh ? '前往设置修改' : 'Edit in Settings'}</Link>
+            {availableExtras.length > 0 && <fieldset>
+              <legend>{zh ? '仅本次浏览追加' : 'Also avoid this session'}</legend>
+              {availableExtras.map(id => <label key={id}>
+                <input type="checkbox" checked={extra.includes(id)} onChange={() => onExtra(id)} />
+                {labelFor('No ' + id)}
+              </label>)}
+            </fieldset>}
           </Dropdown>
           {dimensions.map(({ label, hint, options }) =>
-            <Dropdown key={label} label={label} count={filters[label].length}>
-              <p>{hint}</p>
+            <Dropdown key={label} label={labelFor(label)} count={filters[label].length}>
+              <p>{labelFor(hint)}</p>
               {Object.entries(options).map(([option, matches]) => {
+                const checked = filters[label].includes(option)
                 const available = dishes.some(matches)
                 return (
                   <label key={option}>
-                    <input type="checkbox" checked={filters[label].includes(option)} disabled={!available}
+                    <input type="checkbox" checked={checked} disabled={!checked && !available}
                       onChange={() => onToggle(label, option)} />
-                    {option}
-                    {!available && <span className="ml-auto text-xs">None listed</span>}
+                    {labelFor(option)}
+                    {!available && <span className="ml-auto text-xs">{zh ? '暂无' : 'None listed'}</span>}
                   </label>
                 )
               })}
             </Dropdown>
           )}
         </div>
-        <div className="discover-order">
-          <div role="group" aria-label="Recommendation mode" className="discover-mode">
+        {showOrder && <div className="discover-order">
+          <div role="group" aria-label={zh ? '推荐模式' : 'Recommendation mode'} className="discover-mode">
             <button aria-pressed={mode === 'familiar'} aria-disabled={!canUseFamiliar}
               aria-describedby={!canUseFamiliar ? tooltip : undefined}
               onClick={() => canUseFamiliar && onMode('familiar')}>
-              <Heart size={15} /> Familiar Flavours
+              <Heart size={15} /> {zh ? '熟悉口味' : 'Familiar Flavours'}
             </button>
-            {!canUseFamiliar && <span id={tooltip} role="tooltip">No familiar dishes or taste preferences saved.</span>}
-            <button aria-pressed={mode === 'surprise'} onClick={() => onMode('surprise')}>
-              <Sparkles size={15} /> Surprise Me
+            {!canUseFamiliar && <span id={tooltip} role="tooltip">{zh ? '还没有保存熟悉的菜或口味偏好。' : 'No familiar dishes or taste preferences saved.'}</span>}
+            <button aria-pressed={mode === 'surprise'} disabled={!canShuffle} onClick={() => onMode('surprise')}>
+              <Sparkles size={15} /> {zh ? '尝尝新味' : 'Surprise Me'}
             </button>
           </div>
           <button className="discover-shuffle" disabled={!canShuffle} onClick={onShuffle}>
-            <Shuffle size={15} /> Shuffle
+            <Shuffle size={15} /> {zh ? '换一换' : 'Shuffle'}
           </button>
-        </div>
+        </div>}
       </div>
-      {paused.length > 0 && <div className="dietary-notice" role="status">
-        <span>Results may conflict with saved needs you turned off ({paused.join(', ')}).</span>
-        <button className="clear-filters" onClick={() => onNeedsChange({
-          ...profileNeeds(user),
-          customExclusions: [...new Set([...user.customExclusions, ...needs.customExclusions])],
-        })}>Reapply saved needs</button>
-      </div>}
       {chips.length > 0 && <div className="active-filters">
         {chips}
-        <button className="clear-filters" onClick={onClear}>Clear filters</button>
+        <button className="clear-filters" onClick={onClear}>{zh ? '清除筛选' : 'Clear filters'}</button>
       </div>}
     </section>
   )

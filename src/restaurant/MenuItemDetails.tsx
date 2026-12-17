@@ -1,6 +1,6 @@
 import { useLayoutEffect, useRef } from 'react'
 import { X } from 'lucide-react'
-import { catalog } from '../lib/guide'
+import { catalog } from '../data/catalog'
 import type { Dish, DishResult, IngredientRef, MatchingCriteria, MatchReason, RestaurantResult } from '../matching'
 import { ingredientPaths, normalizeTag, tagLabelZh } from '../matching/ingredientRules'
 import { communicationData, type CommunicationSlot } from './communication'

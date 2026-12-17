@@ -2,8 +2,10 @@ import { describe, expect, it } from 'vitest'
 import { mockCatalog } from '../../data/mock'
 import { buildProfile, fallbackInfo, normalizeAnswers } from '../../profile/document.js'
 import { blank, type Answers } from '../../profile/guide'
-import { myPersona } from '../../profile/persona'
-import { recommendationsFor, tasteOfHome, users } from '../../lib/guide'
+import { users } from '../../lib/guide'
+import { effectiveProfile, myPersona } from '../../profile/persona'
+import { checkEligibility } from '../../eligibility/check'
+import { tasteOfHome } from '../../taste-of-home/restaurantResults'
 import {
   applyScores, matchRestaurant, matchRestaurants, normalizeProfile, normalizeRestaurant, recommendationInput,
   type MatchingProfile, type MatchingResult, type Restaurant,
@@ -129,9 +131,12 @@ describe('Aggregation and handoff', () => {
   it('31 never copies demo choices to My profile or vice versa', () => {
     const p = profile({ allergy: ['芒果'], avoid: [kosher] })
     const original = JSON.stringify(p)
-    for (const user of users) expect(recommendationsFor(user, p, { data: mockCatalog })).toEqual(recommendationsFor(user, blank(), { data: mockCatalog }))
+    for (const user of users) {
+      expect(checkEligibility(effectiveProfile(user, p), { data: mockCatalog }))
+        .toEqual(checkEligibility(effectiveProfile(user, blank()), { data: mockCatalog }))
+    }
     expect(JSON.stringify(p)).toBe(original)
-    expect(recommendationsFor(myPersona(p), p, { data: mockCatalog })).toEqual(run(p))
+    expect(checkEligibility(effectiveProfile(myPersona(p), p), { data: mockCatalog })).toEqual(run(p))
   })
   it('32 only reorders current candidates, rejecting stale, cross-venue, pending and excluded IDs', () => {
     const p = profile({ allergy: ['花生'], avoid: [halal], taste: ['熟悉的菜', '尝鲜'], familiar: ['Gyoza'] })
@@ -150,17 +155,21 @@ describe('Aggregation and handoff', () => {
     expect(order.map(c => c.dishId)).toEqual(['saffron-greens', 'douhua', 'saffron-sago'])
     expect(order.every(c => c.status === 'MATCHED' && c.matchedRules.length > 0)).toBe(true)
   })
-  it('33 Taste of Home lists verified venues and eligible dishes', () => {
+  it('33 filters the home list by region without losing excluded and pending evidence', () => {
     const r = run(profile({ avoid: [halal], allergy: ['花生'] }))
+    expect(tasteOfHome(r, '').flatMap(x => x.matchedDishIds).sort()).toEqual(['douhua', 'saffron-greens', 'saffron-sago'])
     expect(tasteOfHome(r, 'MY').map(x => x.restaurantId)).toEqual(['palm'])
     expect(r.matchedRestaurants.flatMap(x => x.matchedDishIds)).not.toContain('chicken')
-    expect(r.pendingRestaurants.every(x => x.status === 'NEEDS_CONFIRMATION')).toBe(true)
+    expect(row(r, 'palm').excludedDishIds).toContain('chicken')
+    expect(tasteOfHome(r, '', true).length).toBeGreaterThan(0)
+    expect(tasteOfHome(r, '', true).every(x => x.status === 'NEEDS_CONFIRMATION')).toBe(true)
   })
   it('keeps skipped and uncertain profiles out of personalized ranking', () => {
     for (const p of [blank(), profile({ allergyUncertain: true }), profile({ other: '有些香料需要询问' })]) {
       const r = run(p)
       expect(r.matchedRestaurants).toHaveLength(0)
       expect(recommendationInput(r).candidates).toHaveLength(0)
+      expect(tasteOfHome(r, '', true).flatMap(v => v.pendingDishIds)).toHaveLength(dishes.length)
       expect(r.pendingRestaurants.flatMap(x => x.dishes)).toHaveLength(dishes.length)
     }
   })
