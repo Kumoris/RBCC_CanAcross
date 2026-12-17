@@ -1,7 +1,7 @@
 // @ts-check
 // Shared by the browser and the Node file store. Only these fields can leave the guide.
 export const sections = /** @type {const} */ (['diet', 'allergy', 'veg', 'taste'])
-export const avatars = ['/bowl.svg', '/images/amir.webp', '/images/maya.webp', '/images/linh.webp', '/images/alex.webp']
+export const avatars = ['/images/user.svg', '/images/amir.webp', '/images/maya.webp', '/images/linh.webp', '/images/alex.webp']
 export const fallbackInfo = { name: '', country: '', avatar: avatars[0], language: 'en' }
 
 /** @param {unknown} value */
@@ -51,7 +51,7 @@ export function buildProfile(info, raw, updatedAt = new Date().toISOString()) {
   const { name, country, avatar, language } = info
   if (typeof name !== 'string' || name.length > 48 || typeof country !== 'string' ||
       !/^([A-Z]{2})?$/.test(country) || !['en', 'zh-CN'].includes(language) ||
-      typeof avatar !== 'string' || (!avatars.includes(avatar) &&
+      typeof avatar !== 'string' || (avatar !== '/bowl.svg' && !avatars.includes(avatar) &&
       !/^data:image\/jpeg;base64,[A-Za-z0-9+/]+={0,2}$/.test(avatar))) {
     throw new TypeError('Invalid basic info')
   }

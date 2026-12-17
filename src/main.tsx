@@ -21,6 +21,7 @@ import { DietaryCardPage } from './dietary-card/DietaryCardPage'
 import { buildProfile } from './profile/document.js'
 import { RestaurantPage } from './taste-of-home/RestaurantPage'
 import { useRestaurantVisit } from './restaurant/navigation'
+import { LocationButton } from './LocationButton'
 
 const flags: Record<string, typeof MY> = { MY, GB, VN, US }
 
@@ -32,11 +33,11 @@ function Header(props: Parameters<typeof UserPicker>[0]) {
     <header className="bg-white border-b border-line">
       <div className={'wrap header-content' + (compact ? ' compact' : '')}>
         <Link to="/" className="brand flex items-center gap-2">
-          <img src="/bowl.svg" alt="" />
-          Beyond the Menu
+          <img src="/canacross-map.svg" alt="" />
+          CanAcross
         </Link>
         {!compact && <Link className="search flex items-center gap-3" to="/search">
-          <Search size={20} /> {zh ? '搜索餐厅或菜品' : 'Search restaurants or dishes'}
+          <Search size={20} /> <span>{zh ? '搜索餐厅或菜品' : 'Search restaurants or dishes'}</span>
         </Link>}
         <label className="persona relative flex items-center justify-self-end">
           <img alt="" className="rounded-full" src={user.avatar} />
@@ -58,13 +59,13 @@ function Greeting({ user, zh }: { user: Persona; zh: boolean }) {
   return (
     <section className="tea-welcome" aria-labelledby="welcome-title">
       <div className="tea-photo">
+        <img className="tea-restaurant" src="/images/canton-tower-dining.jpg" alt="Canton Tower seen from a restaurant dining room" />
         <img className="tea-scene" src="/images/morning-dim-sum.jpg" alt="Shrimp dumplings and siu mai in bamboo steamers" />
-        <img className="tea-seal" src="/canacross.svg" alt="" />
       </div>
       <div className="tea-copy">
       <h1 id="welcome-title">CanAcross</h1>
       <p className="tea-intro">{zh ? '发现符合你口味和饮食要求的广州菜。' : 'Find Guangzhou dishes that fit your tastes and dietary needs.'}</p>
-      <p className="tea-location"><MapPin size={16} aria-hidden="true" /> {zh ? '中国广州' : 'Guangzhou, China'}</p>
+      <LocationButton />
       <div className="profile flex items-center">
         <span>{Flag && <Flag className="flag" aria-hidden="true" />}{user.country}</span>
         <span><ProfileIcon size={16} />{user.profile}</span>
