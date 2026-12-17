@@ -1,8 +1,8 @@
-import { Leaf, MessageCircleQuestionMark, ShieldAlert, Store, TriangleAlert, Utensils } from 'lucide-react'
+import { Landmark, Leaf, MessageCircleQuestionMark, ShieldAlert, Store, TriangleAlert, Utensils } from 'lucide-react'
 import type { DietaryCard, Pair } from './types'
 
 const icons = {
-  allergies: TriangleAlert, conflicts: ShieldAlert, restrictions: Utensils, vegetarian: Leaf,
+  allergies: TriangleAlert, conflicts: ShieldAlert, religion: Landmark, restrictions: Utensils, vegetarian: Leaf,
   questions: MessageCircleQuestionMark, context: Store, opening: null, closing: null,
 }
 

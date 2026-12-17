@@ -5,6 +5,7 @@ import type { SearchFilters } from './search'
 import type { Interpretation } from './searchIntent'
 
 type Props = {
+  live?: boolean
   zh: boolean
   controls: ReturnType<typeof filterControls>
   filters: SearchFilters
@@ -49,9 +50,9 @@ export function InterpretedFilters(props: Props) {
       {t("Some preferences couldn't be applied.", '部分需求无法应用。')} {unsupported.join(t(', ', '、'))}
     </p>}
     {filters.cuisines.includes('cantonese') && <p>{t('Cantonese dishes include Guangzhou classics.', '粤菜菜品包括广州经典菜式。')}</p>}
-    {intensity && <p>{t('Light excludes dishes listed as fried or made with chilli or spice mixes.', '清淡筛选会排除煎炸炒菜和列有辣椒或混合香料的菜品。')}</p>}
-    {spiciness && <p>{t('Spiciness is estimated from listed chilli ingredients.', '辣度根据已收录的辣椒配料估算。')}</p>}
-    {radiusKm != null && <p>{t('Distances use a fixed demo starting point.', '距离按固定的演示起点计算。')}</p>}
-    {filters.cuisines.includes('vegetarian') && <p>{t('Vegetarian describes the venue category. Check certification separately.', '素食餐厅仅为餐厅分类，不代表认证。')}</p>}
+    {!props.live && intensity && <p>{t('Light excludes dishes listed as fried or made with chilli or spice mixes.', '清淡筛选会排除煎炸炒菜和列有辣椒或混合香料的菜品。')}</p>}
+    {!props.live && spiciness && <p>{t('Spiciness is estimated from listed chilli ingredients.', '辣度根据已收录的辣椒配料估算。')}</p>}
+    {!props.live && radiusKm != null && <p>{t('Distances use a fixed demo starting point.', '距离按固定的演示起点计算。')}</p>}
+    {filters.cuisines.some(c => c === 'vegetarian' || c === 'pure_vegetarian_venue') && <p>{t('Vegetarian describes the venue category. Check certification separately.', '素食餐厅仅为餐厅分类，不代表认证。')}</p>}
   </section>
 }

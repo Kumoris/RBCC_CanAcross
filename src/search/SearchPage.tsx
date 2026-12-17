@@ -1,3 +1,5 @@
+import type { CatalogMeta } from '../api/catalogApi'
+import { CatalogSearchResults } from './CatalogSearchResults'
 import { useLayoutEffect, useMemo, useRef, useState, type RefObject } from 'react'
 import { useLocation, useNavigate } from 'react-router-dom'
 import { ArrowLeft, ArrowRight, CircleHelp, Mic, Search, SearchX, Sparkles, X } from 'lucide-react'
@@ -10,7 +12,7 @@ import { useEligibility } from '../eligibility/EligibilityProvider'
 import { RestaurantCard } from '../taste-of-home/RestaurantCard'
 import { InterpretedFilters } from './InterpretedFilters'
 import { examples, parseSearchIntent } from './mockIntentParser'
-import { intentFilters, searchProfile } from './searchIntent'
+import { intentFilters, searchPlaceholder, searchProfile } from './searchIntent'
 import { filterControls, SearchFilterBar } from './SearchFilters'
 import { clearFilters, noFilters, searchCatalog, summary, type DishHit, type SearchFilters, type Tab } from './search'
 import { useVoiceInput } from './useVoiceInput'
@@ -26,38 +28,22 @@ export type SearchVisit = {
   browsing?: boolean
 }
 
-export const searchPlaceholder = (zh: boolean) => zh ? '搜索菜品、餐厅或描述你的需求…' : 'Search dishes, restaurants or describe what you want...'
+type Props = { catalog?: CatalogMeta | null; zh: boolean; userId: string; visit: RefObject<SearchVisit | null> }
 
-type Props = { zh: boolean; userId: string; visit: RefObject<SearchVisit | null> }
-
-export function SearchPage({ zh, userId, visit }: Props) {
+export function SearchPage({ catalog, zh, userId, visit }: Props) {
   const { key, state } = useLocation()
   const navigate = useNavigate()
-  const { result: saved, data, dataVersion, profile, day } = useEligibility()
   const [restore] = useState(() => visit.current?.key === key && visit.current.userId === userId ? visit.current : null)
   const [query, setQuery] = useState(restore?.query ?? '')
   const [tab, setTab] = useState<Tab>(restore?.tab ?? 'all')
   const [filters, change] = useState(restore?.filters ?? noFilters)
-  const [selected, select] = useState<string>()
   const input = useRef<HTMLInputElement>(null)
   const request = useRef(0)
   const [browsing, setBrowsing] = useState(restore?.browsing ?? false)
   const [failed, setFailed] = useState(false)
   const { interpreted } = filters
-  const controls = filterControls(data, zh, filters, change)
-  const result = useMemo(() => {
-    const effective = searchProfile(profile, interpreted)
-    return effective === profile ? saved : checkEligibility(effective, { data, asOf: day })
-  }, [profile, interpreted, saved, data, day])
   const asking = !query.trim() && tab === 'all' && !browsing
-  const ingredients = useMemo(() => new Map(data.ingredients.map(i => [i.id, i])), [data, dataVersion])
-  const results = useMemo(() => searchCatalog(result, ingredients, query, filters), [result, ingredients, query, filters])
-  const { counts, pending, empty } = summary(results, tab)
-  const keyword = interpreted?.search ?? query.trim()
-  const browse = result.criteria.mode === 'browse'
-  const clear = () => change(clearFilters(filters, tab))
   const t = (en: string, cn: string) => zh ? cn : en
-  const labels = { all: t('All', '全部'), dishes: t('Dishes', '菜品'), restaurants: t('Restaurants', '餐厅') }
 
   const voice = useVoiceInput(zh, text => {
     edit(text)
@@ -92,7 +78,7 @@ export function SearchPage({ zh, userId, visit }: Props) {
     setFailed(false)
     setQuery(value)
     setTab(parsed.intent)
-    change(intentFilters(parsed))
+    change(intentFilters(parsed, !!catalog))
   }
 
   function clearSearch() {
@@ -112,31 +98,8 @@ export function SearchPage({ zh, userId, visit }: Props) {
     return () => { snapshot.scroll = window.scrollY }
   }, [visit, key, userId, query, tab, filters, browsing])
 
-  const distance = (row: DishHit) => row.dish.mock && row.restaurant.mock ? previewDistanceMeters[row.restaurantId] : undefined
-  const detail = selected && [...results.dishes.matches, ...results.dishes.pending].find(row => dishKey(row) === selected)
-  function group(type: 'dishes' | 'restaurants', status: 'matches' | 'pending') {
-    const total = results[type][status].length
-    if (!total || tab !== 'all' && tab !== type) return null
-    const limit = tab === 'all' && (results.hasKeyword || type === 'restaurants') ? 3 : total
-    return <section className={'search-group ' + (type === 'dishes' ? 'discover-page' : 'taste-of-home')}>
-      <div className="search-title">
-        <h2>{labels[type]}</h2>
-        {total > limit && <button onClick={() => { setTab(type); window.scrollTo(0, 0) }}
-          aria-label={t('View all ' + labels[type].toLowerCase(), '查看全部' + labels[type])}>
-          {t('View all', '查看全部')}<ArrowRight size={16} />
-        </button>}
-      </div>
-      <div className="cards grid sm:grid-cols-2 lg:grid-cols-3">
-        {type === 'dishes' ? results.dishes[status].slice(0, limit).map(row =>
-          <DishCard key={dishKey(row)} item={row} zh={zh} browse={browse} familiar={[]}
-            distanceMeters={distance(row)} open={() => select(dishKey(row))} />)
-          : results.restaurants[status].slice(0, limit).map(row =>
-            <RestaurantCard key={row.restaurantId} item={row} zh={zh} browse={browse} userId={userId}
-              signatureOnly={row.signatureOnly} cuisines={filters.cuisines} />)}
-      </div>
-    </section>
-  }
-
+  const props = { zh, userId, query, tab, filters, change, asking, clearSearch,
+    setTab: (value: Tab) => { setTab(value); setBrowsing(true) } }
   return <div className="home-feed search-page">
     <h1 className="sr-only">{t('Search', '搜索')}</h1>
     <div className="search-entry" role="search">
@@ -174,10 +137,71 @@ export function SearchPage({ zh, userId, visit }: Props) {
       {t("Couldn't interpret this request. Try a shorter keyword or one of the examples.", '未能识别该需求，请尝试更短的关键词或示例。')}
       {' '}{t('No additional dietary requirements were applied.', '未应用额外的饮食要求。')}
     </p>}
+    {catalog ? <CatalogSearchResults {...props} catalog={catalog} restore={restore} />
+      : <FixtureResults {...props} />}
+  </div>
+}
+
+export type ResultsProps = {
+  zh: boolean
+  userId: string
+  query: string
+  tab: Tab
+  filters: SearchFilters
+  change: (filters: SearchFilters) => void
+  asking: boolean
+  clearSearch: () => void
+  setTab: (tab: Tab) => void
+}
+
+function FixtureResults({ zh, userId, query, tab, filters, change, asking, clearSearch, setTab }: ResultsProps) {
+  const { result: saved, data, dataVersion, profile, day } = useEligibility()
+  const [selected, select] = useState<string>()
+  const { interpreted } = filters
+  const controls = filterControls(data, zh, filters, change)
+  const result = useMemo(() => {
+    const effective = searchProfile(profile, interpreted)
+    return effective === profile ? saved : checkEligibility(effective, { data, asOf: day })
+  }, [profile, interpreted, saved, data, day])
+  const ingredients = useMemo(() => new Map(data.ingredients.map(i => [i.id, i])), [data, dataVersion])
+  const results = useMemo(() => searchCatalog(result, ingredients, query, filters), [result, ingredients, query, filters])
+  const { counts, pending, empty } = summary(results, tab)
+  const keyword = interpreted?.search ?? query.trim()
+  const browse = result.criteria.mode === 'browse'
+  const clear = () => change(clearFilters(filters, tab))
+  const t = (en: string, cn: string) => zh ? cn : en
+  const labels = { all: t('All', '全部'), dishes: t('Dishes', '菜品'), restaurants: t('Restaurants', '餐厅') }
+
+  const distance = (row: DishHit) => row.dish.mock && row.restaurant.mock ? previewDistanceMeters[row.restaurantId] : undefined
+  const detail = selected && [...results.dishes.matches, ...results.dishes.pending].find(row => dishKey(row) === selected)
+  function group(type: 'dishes' | 'restaurants', status: 'matches' | 'pending') {
+    const total = results[type][status].length
+    if (!total || tab !== 'all' && tab !== type) return null
+    const limit = tab === 'all' && (results.hasKeyword || type === 'restaurants') ? 3 : total
+    return <section className={'search-group ' + (type === 'dishes' ? 'discover-page' : 'taste-of-home')}>
+      <div className="search-title">
+        <h2>{labels[type]}</h2>
+        {total > limit && <button onClick={() => { setTab(type); window.scrollTo(0, 0) }}
+          aria-label={t('View all ' + labels[type].toLowerCase(), '查看全部' + labels[type])}>
+          {t('View all', '查看全部')}<ArrowRight size={16} />
+        </button>}
+      </div>
+      <div className="cards grid sm:grid-cols-2 lg:grid-cols-3">
+        {type === 'dishes' ? results.dishes[status].slice(0, limit).map(row =>
+          <DishCard key={dishKey(row)} item={row} zh={zh} browse={browse} familiar={[]}
+            distanceMeters={distance(row)} open={() => select(dishKey(row))} />)
+          : results.restaurants[status].slice(0, limit).map(row =>
+            <RestaurantCard key={row.restaurantId} item={row} zh={zh} browse={browse} userId={userId}
+              signatureOnly={row.signatureOnly} cuisines={filters.cuisines} />)}
+      </div>
+    </section>
+  }
+
+  return <>
     {interpreted && <InterpretedFilters zh={zh} controls={controls} filters={filters} change={change} clear={clearSearch} />}
     <div className="tabs flex search-tabs" role="group" aria-label={t('Search results', '搜索结果')}>
       {(['all', 'dishes', 'restaurants'] as const).map(id =>
-        <button key={id} aria-pressed={!asking && tab === id} onClick={() => { setTab(id); setBrowsing(true) }}>
+        <button key={id} aria-pressed={!asking && tab === id} onClick={() => setTab(id)}>
           {labels[id]} ({counts[id]})
         </button>)}
     </div>
@@ -212,5 +236,5 @@ export function SearchPage({ zh, userId, visit }: Props) {
     {detail && <DishDetails item={detail} restaurant={detail.restaurant} ingredients={ingredients}
       criteria={result.criteria} distanceMeters={distance(detail)} zh={zh} extras={[]} close={() => select(undefined)}
       userId={userId} cuisines={filters.cuisines} review={detail.status === 'NEEDS_CONFIRMATION'} />}
-  </div>
+  </>
 }

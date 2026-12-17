@@ -15,8 +15,14 @@ export function EligibilityProvider({ userId, profile, data = catalog, dataVersi
   return <Session.Provider value={{ userId, profile, data, dataVersion, select }}>{children}</Session.Provider>
 }
 
-export function useEligibility() {
+export function useEligibilitySession() {
   const session = useContext(Session)
+  if (!session) throw new Error('Missing eligibility provider')
+  return session
+}
+
+export function useEligibility() {
+  const session = useEligibilitySession()
   const [day, setDay] = useState(today)
   useEffect(() => {
     const refresh = () => setDay(today())
@@ -28,7 +34,6 @@ export function useEligibility() {
       document.removeEventListener('visibilitychange', refresh)
     }
   }, [day])
-  if (!session) throw new Error('Missing eligibility provider')
   return { result: session.select({ ...session, asOf: day }), profile: session.profile,
     data: session.data, dataVersion: session.dataVersion, day }
 }

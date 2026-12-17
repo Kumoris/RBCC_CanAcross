@@ -43,7 +43,7 @@
   padding: 0 24px 24px 8px;
 }
 .tea-copy h1 {
-  font: 800 clamp(28px, 21cqi, 112px)/1 var(--welcome-type);
+  font: 800 clamp(20px, 19cqi, 112px)/1 var(--welcome-type);
   color: var(--color-orange-ink);
   margin-top: -.46em;
   min-width: 0;
@@ -69,6 +69,12 @@
   .tea-photo { min-height: 0; }
   .tea-copy { padding: 0 8px 16px 4px; }
   .tea-intro { font-size: 14px; margin: 8px 0 12px; }
-  .tea-location { font-size: 12px; }
+  .tea-location { font-size: 12px; padding-inline: 5px; gap: 3px; }
+  .tea-location .location-badge { padding-inline: 4px; font-size: 10px; }
   .tea-copy .profile > span { height: auto; min-height: 24px; }
+}
+
+@container (max-width: 145px) {
+  .tea-location { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; }
+  .tea-location .location-badge { grid-row: 2; grid-column: 2; justify-self: start; }
 }

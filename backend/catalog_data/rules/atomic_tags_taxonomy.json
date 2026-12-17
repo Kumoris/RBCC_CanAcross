@@ -1,0 +1,1038 @@
+{
+  "schema_version": "1.0.0",
+  "updated_at": "2026-12-17",
+  "purpose": "Canonical atomic fact-tag ontology (DAG) for Beyond the Menu Guangzhou food & restaurant tagging. Independent of legacy app UI constraints; 100% backward-compatible with rules/religion_filters.json.",
+  "design_principles": [
+    "Atomic facts first: record objective ingredients, animal origins, body parts, processing states, cooking methods, and sensory baselines; derive religion/vegetarian/allergen/taste classifications deterministically.",
+    "Transitive DAG inheritance: every child tag inherits all ancestor tags via 'parents' (e.g., pork_bone_broth -> pork, animal_stock -> meat -> animal_derived).",
+    "Four-state epistemic truth: never conflate 'unknown' with 'absent' and never conflate 'likely_hidden' (Cantonese kitchen default) with 'confirmed'.",
+    "Objective parts over subjective labels: record offal, chicken_feet, preserved_egg, bone_in objectively rather than subjective adventure scores."
+  ],
+  "status_enum": {
+    "confirmed": "Explicitly present in recipe, official label, or standard dish definition.",
+    "likely_hidden": "High-probability Cantonese/Chinese restaurant default (e.g., peanut oil for wok-frying, oyster sauce on blanched greens, pork/chicken stock in soup, cooking wine in marinades) that is typically unstated on menus.",
+    "absent": "Verified absent by recipe, official label, or kitchen guarantee.",
+    "unknown": "Not verifiable from current sources; never treated as safe in strict allergen or certified-religious modes."
+  },
+  "tags": {
+    "animal_derived": {
+      "zh": "动物源成分",
+      "en": "Animal-derived",
+      "domain": "animal_origin",
+      "parents": [],
+      "aliases_zh": ["荤", "动物性原料"],
+      "aliases_en": ["animal product"]
+    },
+    "land_animal": {
+      "zh": "陆生动物肉禽及副产",
+      "en": "Land animal",
+      "domain": "animal_origin",
+      "parents": ["animal_derived"],
+      "aliases_zh": ["陆生肉类"],
+      "aliases_en": ["terrestrial animal"]
+    },
+    "meat": {
+      "zh": "畜肉（哺乳类肉）",
+      "en": "Meat (Mammalian)",
+      "domain": "animal_origin",
+      "parents": ["land_animal"],
+      "aliases_zh": ["红肉", "畜肉", "肉类"],
+      "aliases_en": ["red meat", "livestock meat"]
+    },
+    "pork": {
+      "zh": "猪肉",
+      "en": "Pork",
+      "domain": "animal_origin",
+      "parents": ["meat"],
+      "aliases_zh": ["猪", "五花肉", "排骨", "叉烧", "腊肠", "腊肉", "火腿", "金华火腿", "瘦肉", "猪颈肉", "猪扒", "梅头肉", "肉松"],
+      "aliases_en": ["pig", "ham", "bacon", "char siu", "lap cheong", "pork belly", "pork rib"]
+    },
+    "beef": {
+      "zh": "牛肉",
+      "en": "Beef",
+      "domain": "animal_origin",
+      "parents": ["meat"],
+      "aliases_zh": ["牛", "牛腩", "牛杂", "肥牛", "牛肉丸", "雪花牛", "吊龙", "匙柄", "牛排", "牛柳", "牛展", "和牛"],
+      "aliases_en": ["cattle", "veal", "brisket", "steak", "beef ball"]
+    },
+    "lamb_mutton": {
+      "zh": "羊肉",
+      "en": "Lamb / Mutton",
+      "domain": "animal_origin",
+      "parents": ["meat"],
+      "aliases_zh": ["羊", "羊腩", "羊排", "羊肉串", "手抓羊肉", "羊杂", "羊蝎子"],
+      "aliases_en": ["lamb", "mutton", "goat"]
+    },
+    "game_other_mammal": {
+      "zh": "其他畜肉/野味（兔/驴/鹿等）",
+      "en": "Other mammalian meat (rabbit/donkey/venison)",
+      "domain": "animal_origin",
+      "parents": ["meat"],
+      "aliases_zh": ["兔肉", "驴肉", "鹿肉", "马肉"],
+      "aliases_en": ["rabbit", "donkey", "venison", "horse"]
+    },
+    "poultry": {
+      "zh": "禽肉",
+      "en": "Poultry",
+      "domain": "animal_origin",
+      "parents": ["land_animal"],
+      "aliases_zh": ["家禽", "禽类"],
+      "aliases_en": ["fowl", "bird meat"]
+    },
+    "chicken": {
+      "zh": "鸡肉",
+      "en": "Chicken",
+      "domain": "animal_origin",
+      "parents": ["poultry"],
+      "aliases_zh": ["鸡", "走地鸡", "清远鸡", "白切鸡", "豉油鸡", "盐焗鸡", "鸡翅", "鸡扒", "鸡排", "鸡腿", "鸡柳", "鸡架"],
+      "aliases_en": ["hen", "rooster", "chicken wing", "chicken thigh"]
+    },
+    "duck": {
+      "zh": "鸭肉",
+      "en": "Duck",
+      "domain": "animal_origin",
+      "parents": ["poultry"],
+      "aliases_zh": ["鸭", "烧鸭", "烤鸭", "老鸭", "陈皮鸭", "柠檬鸭", "鸭胸", "鸭腿", "鸭翅"],
+      "aliases_en": ["roast duck", "peking duck"]
+    },
+    "goose": {
+      "zh": "鹅肉",
+      "en": "Goose",
+      "domain": "animal_origin",
+      "parents": ["poultry"],
+      "aliases_zh": ["鹅", "烧鹅", "深井烧鹅", "卤鹅", "狮头鹅", "鹅肝", "鹅掌"],
+      "aliases_en": ["roast goose", "braised goose"]
+    },
+    "pigeon_quail": {
+      "zh": "乳鸽/鹌鹑",
+      "en": "Pigeon / Quail",
+      "domain": "animal_origin",
+      "parents": ["poultry"],
+      "aliases_zh": ["乳鸽", "红烧乳鸽", "鸽子", "鹌鹑"],
+      "aliases_en": ["squab", "pigeon", "quail"]
+    },
+    "amphibian_reptile": {
+      "zh": "两栖/爬行类（牛蛙/甲鱼等）",
+      "en": "Amphibian / Reptile (frog/turtle)",
+      "domain": "animal_origin",
+      "parents": ["land_animal"],
+      "aliases_zh": ["牛蛙", "田鸡", "水鱼", "甲鱼", "水律蛇", "龟苓膏原龟"],
+      "aliases_en": ["bullfrog", "frog", "softshell turtle"]
+    },
+    "seafood": {
+      "zh": "水产/海鲜",
+      "en": "Seafood",
+      "domain": "animal_origin",
+      "parents": ["animal_derived"],
+      "aliases_zh": ["海鲜", "河鲜", "水产"],
+      "aliases_en": ["aquatic food", "marine food"]
+    },
+    "fish": {
+      "zh": "鱼类（有脊椎鱼）",
+      "en": "Fish (Finfish)",
+      "domain": "animal_origin",
+      "parents": ["seafood"],
+      "aliases_zh": ["鱼", "草鱼", "鲩鱼", "鲈鱼", "石斑鱼", "多宝鱼", "鲫鱼", "桂花鱼", "黑鱼", "酸菜鱼", "三文鱼", "鱼滑", "鱼蛋", "鱼皮", "鲮鱼", "咸鱼"],
+      "aliases_en": ["finfish", "sea bass", "grouper", "carp", "salmon", "fish ball", "salted fish"]
+    },
+    "scaleless_fish": {
+      "zh": "无鳞鱼（鳗/鳝/鲶/泥鳅/鲨等）",
+      "en": "Scaleless fish",
+      "domain": "animal_origin",
+      "parents": ["fish"],
+      "aliases_zh": ["鳗鱼", "白鳝", "黄鳝", "鳝鱼", "鲶鱼", "塘鲺", "泥鳅", "带鱼", "鱼翅", "鲨鱼", "河豚", "鱿鱼须鱼类误称"],
+      "aliases_en": ["eel", "catfish", "loach", "shark", "hairtail"]
+    },
+    "shellfish": {
+      "zh": "贝壳/甲壳类水产总称",
+      "en": "Shellfish (Crustacean + Mollusc)",
+      "domain": "animal_origin",
+      "parents": ["seafood"],
+      "aliases_zh": ["贝壳类", "虾蟹贝"],
+      "aliases_en": ["shellfish"]
+    },
+    "crustacean": {
+      "zh": "甲壳类（虾/蟹/龙虾等）",
+      "en": "Crustacean",
+      "domain": "animal_origin",
+      "parents": ["shellfish"],
+      "aliases_zh": ["虾", "虾仁", "基围虾", "罗氏虾", "皮皮虾", "濑尿虾", "小龙虾", "龙虾", "蟹", "大闸蟹", "膏蟹", "肉蟹", "蟹籽", "虾饺馅", "虾干", "海米", "虾皮"],
+      "aliases_en": ["shrimp", "prawn", "crab", "lobster", "crayfish", "mantis shrimp", "krill"]
+    },
+    "mollusc": {
+      "zh": "软体动物（蚝/贝/螺/鱿鱼/章鱼等）",
+      "en": "Mollusc",
+      "domain": "animal_origin",
+      "parents": ["shellfish"],
+      "aliases_zh": ["蚝", "生蚝", "牡蛎", "蚝豉", "扇贝", "干贝", "瑶柱", "元贝", "带子", "花甲", "蛤蜊", "蚬", "贻贝", "青口", "圣子", "蛏子", "鲍鱼", "海螺", "田螺", "鱿鱼", "墨鱼", "花枝", "八爪鱼", "章鱼", "海参误混检查"],
+      "aliases_en": ["oyster", "clam", "mussel", "scallop", "dried scallop", "abalone", "squid", "cuttlefish", "octopus", "snail", "whelk"]
+    },
+    "other_aquatic_invertebrate": {
+      "zh": "其他无脊椎水产（海参/海蜇/海胆）",
+      "en": "Other aquatic invertebrates (sea cucumber/jellyfish/urchin)",
+      "domain": "animal_origin",
+      "parents": ["seafood"],
+      "aliases_zh": ["海参", "海蜇", "海胆", "沙虫"],
+      "aliases_en": ["sea cucumber", "jellyfish", "sea urchin", "sipunculid worm"]
+    },
+    "animal_fat": {
+      "zh": "动物油脂",
+      "en": "Animal fat",
+      "domain": "animal_derivative",
+      "parents": ["land_animal"],
+      "aliases_zh": ["动物油", "荤油"],
+      "aliases_en": ["tallow or lard", "animal shortening"]
+    },
+    "lard": {
+      "zh": "猪油",
+      "en": "Lard",
+      "domain": "animal_derivative",
+      "parents": ["pork", "animal_fat"],
+      "aliases_zh": ["大油", "猪板油", "猪油渣", "起酥猪油"],
+      "aliases_en": ["pork fat", "pork lard"]
+    },
+    "beef_fat": {
+      "zh": "牛油（动物牛脂，非黄油）",
+      "en": "Beef tallow / Beef fat",
+      "domain": "animal_derivative",
+      "parents": ["beef", "animal_fat"],
+      "aliases_zh": ["牛脂", "牛油火锅底料", "重油牛油"],
+      "aliases_en": ["beef tallow", "suet"]
+    },
+    "poultry_fat": {
+      "zh": "鸡油/鸭油/鹅油",
+      "en": "Poultry fat (chicken/duck/goose oil)",
+      "domain": "animal_derivative",
+      "parents": ["poultry", "animal_fat"],
+      "aliases_zh": ["鸡油", "鸭油", "鹅油", "食用鸡油"],
+      "aliases_en": ["schmaltz", "chicken fat", "duck fat"]
+    },
+    "animal_stock": {
+      "zh": "畜禽高汤/骨汤/上汤",
+      "en": "Animal stock / Bone broth",
+      "domain": "animal_derivative",
+      "parents": ["land_animal"],
+      "aliases_zh": ["高汤", "上汤", "二汤", "顶汤", "老火汤底", "骨汤", "大骨汤", "肉汤"],
+      "aliases_en": ["bone broth", "meat stock", "supreme broth"]
+    },
+    "pork_bone_broth": {
+      "zh": "猪骨汤/猪筒骨高汤",
+      "en": "Pork bone broth",
+      "domain": "animal_derivative",
+      "parents": ["pork", "animal_stock"],
+      "aliases_zh": ["猪骨汤", "筒骨汤", "豚骨汤", "广式猪骨上汤", "瘦肉汤"],
+      "aliases_en": ["tonkotsu", "pork stock", "pork broth"]
+    },
+    "beef_stock": {
+      "zh": "牛骨汤/牛肉清汤",
+      "en": "Beef stock",
+      "domain": "animal_derivative",
+      "parents": ["beef", "animal_stock"],
+      "aliases_zh": ["牛骨汤", "牛腩汤底", "清汤牛腩汤"],
+      "aliases_en": ["beef broth", "beef bone broth"]
+    },
+    "poultry_stock": {
+      "zh": "鸡汤/老母鸡高汤/鸭架汤",
+      "en": "Poultry stock / Chicken broth",
+      "domain": "animal_derivative",
+      "parents": ["poultry", "animal_stock"],
+      "aliases_zh": ["鸡汤", "鸡骨汤", "浓鸡汤", "鸡架汤", "鸭汤"],
+      "aliases_en": ["chicken stock", "chicken broth"]
+    },
+    "seafood_stock": {
+      "zh": "海鲜汤底（鱼汤/大地鱼/虾壳汤）",
+      "en": "Seafood stock (fish/flounder/shrimp shell broth)",
+      "domain": "animal_derivative",
+      "parents": ["seafood"],
+      "aliases_zh": ["鱼汤", "大地鱼汤", "云吞面汤底", "虾汤", "木鱼花高汤"],
+      "aliases_en": ["fish broth", "dried flounder broth", "dashi", "prawn stock"]
+    },
+    "animal_extract": {
+      "zh": "未明示肉源的动物抽提物/肉味香精",
+      "en": "Unspecified animal extract",
+      "domain": "animal_derivative",
+      "parents": ["animal_derived"],
+      "aliases_zh": ["动物抽提物", "骨髓浸膏", "肉类提取物", "肉味香精"],
+      "aliases_en": ["meat extract", "bone extract", "animal flavoring"]
+    },
+    "gelatin": {
+      "zh": "动物明胶/鱼胶/吉利丁",
+      "en": "Animal gelatin",
+      "domain": "animal_derivative",
+      "parents": ["animal_derived"],
+      "aliases_zh": ["明胶", "吉利丁", "鱼胶粉", "食用明胶", "阿胶", "猪皮胶"],
+      "aliases_en": ["gelatine", "isinglass", "collagen gelatin"]
+    },
+    "pork_skin_jelly": {
+      "zh": "猪皮冻（小笼包/灌汤包常见）",
+      "en": "Pork skin jelly (aspic)",
+      "domain": "animal_derivative",
+      "parents": ["pork", "gelatin"],
+      "aliases_zh": ["皮冻", "猪皮冻", "肉皮冻"],
+      "aliases_en": ["pork aspic", "soup dumpling jelly"]
+    },
+    "blood": {
+      "zh": "动物血及血制品",
+      "en": "Animal blood",
+      "domain": "animal_derivative",
+      "parents": ["land_animal"],
+      "aliases_zh": ["猪红", "猪血", "鸭血", "鸡血", "血旺", "毛血旺", "血豆腐"],
+      "aliases_en": ["blood curd", "pork blood", "duck blood"]
+    },
+    "egg": {
+      "zh": "蛋及蛋制品",
+      "en": "Egg",
+      "domain": "animal_derivative",
+      "parents": ["animal_derived"],
+      "aliases_zh": ["鸡蛋", "鸭蛋", "鹌鹑蛋", "鹅蛋", "蛋黄", "蛋白", "蛋清", "蛋液", "滑蛋", "全蛋面", "竹升面", "伊面", "蛋挞", "蛋黄酱", "沙拉酱"],
+      "aliases_en": ["eggs", "egg yolk", "egg white", "mayonnaise", "egg noodle"]
+    },
+    "preserved_egg": {
+      "zh": "皮蛋/松花蛋",
+      "en": "Century egg / Preserved egg",
+      "domain": "special_part_or_form",
+      "parents": ["egg"],
+      "aliases_zh": ["皮蛋", "松花蛋", "变蛋", "皮蛋瘦肉粥"],
+      "aliases_en": ["century egg", "thousand-year egg", "pidan"]
+    },
+    "salted_egg": {
+      "zh": "咸蛋/咸蛋黄",
+      "en": "Salted duck egg",
+      "domain": "special_part_or_form",
+      "parents": ["egg"],
+      "aliases_zh": ["咸蛋", "咸蛋黄", "流沙馅", "金沙"],
+      "aliases_en": ["salted egg", "salted egg yolk"]
+    },
+    "dairy": {
+      "zh": "乳及乳制品",
+      "en": "Dairy / Milk",
+      "domain": "animal_derivative",
+      "parents": ["animal_derived"],
+      "aliases_zh": ["牛奶", "鲜奶", "水牛奶", "双皮奶", "姜撞奶", "淡奶", "黑白淡奶", "炼奶", "炼乳", "奶油", "淡奶油", "黄油", "牛油(西式黄油)", "芝士", "奶酪", "乳清蛋白", "奶粉", "酸奶", "酥油"],
+      "aliases_en": ["milk", "butter", "ghee", "cream", "cheese", "yogurt", "whey", "casein", "evaporated milk", "condensed milk", "lactose"]
+    },
+    "honey": {
+      "zh": "蜂蜜/蜂制品",
+      "en": "Honey",
+      "domain": "animal_derivative",
+      "parents": ["animal_derived"],
+      "aliases_zh": ["蜂蜜", "蜜汁", "百花蜜", "蜂王浆"],
+      "aliases_en": ["honey", "honey glaze", "royal jelly"]
+    },
+    "insect": {
+      "zh": "昆虫源原料",
+      "en": "Insect-derived",
+      "domain": "animal_derivative",
+      "parents": ["animal_derived"],
+      "aliases_zh": ["食用昆虫", "蚕蛹", "蝉蛹", "蜂蛹", "竹虫", "虫草(冬虫夏草)"],
+      "aliases_en": ["edible insect", "silkworm pupa", "shellac"]
+    },
+    "carmine": {
+      "zh": "胭脂虫红（昆虫源色素 E120）",
+      "en": "Carmine / Cochineal (E120)",
+      "domain": "animal_derivative",
+      "parents": ["insect"],
+      "aliases_zh": ["胭脂虫红", "洋红", "虫红"],
+      "aliases_en": ["cochineal", "E120", "carminic acid"]
+    },
+    "offal": {
+      "zh": "动物内脏（客观部位标签）",
+      "en": "Offal / Organ meats",
+      "domain": "special_part_or_form",
+      "parents": ["animal_derived"],
+      "aliases_zh": ["内脏", "下水", "杂碎", "牛杂", "猪杂", "鸡杂", "鹅杂", "羊杂", "及第粥"],
+      "aliases_en": ["organ meat", "innards", "variety meat", "giblets"]
+    },
+    "liver": {
+      "zh": "肝脏（猪肝/鸡肝/鹅肝）",
+      "en": "Liver",
+      "domain": "special_part_or_form",
+      "parents": ["offal"],
+      "aliases_zh": ["猪润", "猪肝", "鸡肝", "鹅肝", "鸭肝", "粉肝"],
+      "aliases_en": ["pork liver", "chicken liver", "foie gras"]
+    },
+    "intestine": {
+      "zh": "肠类（猪大肠/粉肠/鸭肠/鹅肠）",
+      "en": "Intestine",
+      "domain": "special_part_or_form",
+      "parents": ["offal"],
+      "aliases_zh": ["大肠", "肥肠", "猪粉肠", "粉肠", "脆肠", "鸭肠", "鹅肠", "牛肠"],
+      "aliases_en": ["pork intestine", "chitterlings", "duck intestine", "goose intestine"]
+    },
+    "tripe_stomach": {
+      "zh": "肚/胃/百叶（毛肚/牛肚/金钱肚/猪肚/鸡胗）",
+      "en": "Tripe / Stomach / Gizzard",
+      "domain": "special_part_or_form",
+      "parents": ["offal"],
+      "aliases_zh": ["毛肚", "千层肚", "牛百叶", "牛肚", "金钱肚", "猪肚", "牛柏叶", "鸡肾", "鸡胗", "鸭胗", "鹅胗"],
+      "aliases_en": ["beef tripe", "honeycomb tripe", "pork stomach", "gizzard"]
+    },
+    "kidney_heart_lung": {
+      "zh": "腰/心/肺/脾（猪腰/猪肺/牛肺/牛膀/黄喉）",
+      "en": "Kidney / Heart / Lung / Aorta",
+      "domain": "special_part_or_form",
+      "parents": ["offal"],
+      "aliases_zh": ["猪腰", "腰花", "猪肺", "牛肺", "牛膀", "牛心", "鸡心", "猪心", "黄喉"],
+      "aliases_en": ["kidney", "heart", "lung", "aorta"]
+    },
+    "brain": {
+      "zh": "脑花（猪脑/鱼脑）",
+      "en": "Brain",
+      "domain": "special_part_or_form",
+      "parents": ["offal"],
+      "aliases_zh": ["猪脑", "脑花", "天麻炖猪脑"],
+      "aliases_en": ["pork brain", "brain"]
+    },
+    "tongue": {
+      "zh": "舌（牛舌/猪舌/鸭舌）",
+      "en": "Tongue",
+      "domain": "special_part_or_form",
+      "parents": ["animal_derived"],
+      "aliases_zh": ["牛舌", "猪俐", "猪舌", "鸭舌"],
+      "aliases_en": ["beef tongue", "pork tongue", "duck tongue"]
+    },
+    "chicken_feet": {
+      "zh": "凤爪/鸡爪",
+      "en": "Chicken feet",
+      "domain": "special_part_or_form",
+      "parents": ["chicken"],
+      "aliases_zh": ["凤爪", "鸡爪", "鸡脚", "豉汁蒸凤爪", "虎皮凤爪", "白云凤爪", "柠檬鸡爪"],
+      "aliases_en": ["phoenix claws", "chicken paws"]
+    },
+    "duck_goose_feet": {
+      "zh": "鸭掌/鹅掌",
+      "en": "Duck / Goose feet",
+      "domain": "special_part_or_form",
+      "parents": ["poultry"],
+      "aliases_zh": ["鸭掌", "鸭脚", "鹅掌", "鹅掌翼", "鲍汁鹅掌"],
+      "aliases_en": ["duck feet", "goose web"]
+    },
+    "trotter_ear_tail": {
+      "zh": "蹄/爪/耳/尾/软骨（猪脚/猪耳/牛筋/牛尾）",
+      "en": "Trotters / Ears / Tail / Tendon",
+      "domain": "special_part_or_form",
+      "parents": ["meat"],
+      "aliases_zh": ["猪脚", "猪手", "猪蹄", "猪脚姜", "猪耳", "牛筋", "牛尾", "猪尾", "牛欢喜"],
+      "aliases_en": ["pig trotter", "pork knuckle", "pig ear", "beef tendon", "oxtail"]
+    },
+    "poultry_head_neck": {
+      "zh": "禽头/脖（鸭头/鸭脖/鹅头/鸡头）",
+      "en": "Poultry head / neck",
+      "domain": "special_part_or_form",
+      "parents": ["poultry"],
+      "aliases_zh": ["鸭头", "鸭脖", "鹅头", "卤鹅头", "鸡头", "鸭下巴"],
+      "aliases_en": ["duck head", "duck neck", "goose head"]
+    },
+    "fish_head_skin": {
+      "zh": "鱼头/鱼皮/鱼鳔",
+      "en": "Fish head / Fish skin / Fish maw",
+      "domain": "special_part_or_form",
+      "parents": ["fish"],
+      "aliases_zh": ["鱼头", "剁椒鱼头", "啫啫鱼头", "鱼嘴", "顺德鱼皮", "爽鱼皮", "花胶", "鱼肚"],
+      "aliases_en": ["fish head", "fish skin", "fish maw"]
+    },
+    "bone_in": {
+      "zh": "带碎骨/需吐骨呈现（如白切鸡/豉汁排骨）",
+      "en": "Bone-in / Chopped with bone",
+      "domain": "special_part_or_form",
+      "parents": [],
+      "aliases_zh": ["带骨", "斩件带骨", "排骨", "白切鸡斩件"],
+      "aliases_en": ["bone-in", "cleaver-chopped with bones"]
+    },
+    "fine_fish_bones": {
+      "zh": "含细小鱼刺（如淡水鲫鱼/鲩鱼/鲮鱼）",
+      "en": "Contains fine pin bones",
+      "domain": "special_part_or_form",
+      "parents": ["fish"],
+      "aliases_zh": ["多刺淡水鱼", "小刺"],
+      "aliases_en": ["small fish bones", "pin bones"]
+    },
+    "whole_head_served": {
+      "zh": "整只带头呈现（整鸡/整鱼/乳鸽/带头虾）",
+      "en": "Served whole with head on",
+      "domain": "special_part_or_form",
+      "parents": [],
+      "aliases_zh": ["带头", "整条鱼", "整只鸡", "带头虾"],
+      "aliases_en": ["head-on", "whole fish", "whole bird"]
+    },
+    "raw_or_marinated_raw": {
+      "zh": "生食/生腌（鱼生/潮汕生腌/刺身）",
+      "en": "Raw / Raw-marinated",
+      "domain": "special_part_or_form",
+      "parents": [],
+      "aliases_zh": ["生腌", "顺德鱼生", "鱼生", "刺身", "醉虾", "醉蟹", "溏心生蛋"],
+      "aliases_en": ["raw", "sashimi", "raw marinated seafood"]
+    },
+    "gluten": {
+      "zh": "含麸质谷物（麦麸/面筋）",
+      "en": "Gluten-containing cereals",
+      "domain": "allergen_plant",
+      "parents": [],
+      "aliases_zh": ["麸质", "面筋", "烤麸", "油面筋", "含麸质谷物"],
+      "aliases_en": ["gluten", "cereals containing gluten", "seitan"]
+    },
+    "wheat": {
+      "zh": "小麦/小麦粉",
+      "en": "Wheat",
+      "domain": "allergen_plant",
+      "parents": ["gluten"],
+      "aliases_zh": ["小麦", "面粉", "小麦粉", "高筋面粉", "低筋面粉", "面条", "云吞皮", "饺子皮", "包子", "馒头", "油条", "酥皮", "挂糊面粉", "脆浆"],
+      "aliases_en": ["wheat", "wheat flour", "noodle wrapper", "dumpling skin", "batter"]
+    },
+    "wheat_starch": {
+      "zh": "小麦淀粉/澄面（虾饺皮/水晶皮原料，存在麸质残留风险）",
+      "en": "Wheat starch (Tang flour / Har gow wrapper)",
+      "domain": "allergen_plant",
+      "parents": ["wheat", "gluten"],
+      "aliases_zh": ["澄面", "澄粉", "小麦淀粉", "无筋面粉"],
+      "aliases_en": ["wheat starch", "tang flour", "har gow skin"]
+    },
+    "barley_rye_oats": {
+      "zh": "大麦/黑麦/燕麦/麦芽",
+      "en": "Barley / Rye / Oats / Malt",
+      "domain": "allergen_plant",
+      "parents": ["gluten"],
+      "aliases_zh": ["大麦", "麦芽", "麦芽糖浆", "大麦茶", "黑麦", "燕麦", "青稞", "啤酒麦芽"],
+      "aliases_en": ["barley", "rye", "oats", "malt", "maltose"]
+    },
+    "soy": {
+      "zh": "大豆及豆制品",
+      "en": "Soybeans / Soy",
+      "domain": "allergen_plant",
+      "parents": [],
+      "aliases_zh": ["大豆", "黄豆", "黑豆", "豆腐", "豆花", "豆腐花", "腐竹", "豆皮", "千张", "素鸡", "豆干", "豆浆", "毛豆", "豆豉", "豆瓣", "黄豆酱", "大豆油", "大豆蛋白", "卵磷脂"],
+      "aliases_en": ["soy", "soya", "soybean", "tofu", "beancurd", "yuba", "edamame", "soy lecithin"]
+    },
+    "peanut": {
+      "zh": "花生",
+      "en": "Peanut",
+      "domain": "allergen_plant",
+      "parents": [],
+      "aliases_zh": ["花生", "落花生", "花生米", "花生碎", "花生酱", "花生汤", "老醋花生", "花生眉豆汤"],
+      "aliases_en": ["peanuts", "groundnut", "peanut butter"]
+    },
+    "peanut_oil": {
+      "zh": "花生油（广式压榨/土榨花生油，保留花生致敏蛋白风险极高）",
+      "en": "Peanut oil (unrefined/pressed Cantonese peanut oil)",
+      "domain": "allergen_plant",
+      "parents": ["peanut", "cooking_oil"],
+      "aliases_zh": ["花生油", "土榨花生油", "压榨花生油", "浓香花生油", "熟花生油"],
+      "aliases_en": ["peanut oil", "groundnut oil", "pressed peanut oil"]
+    },
+    "tree_nut": {
+      "zh": "木本坚果（树坚果总称）",
+      "en": "Tree nut",
+      "domain": "allergen_plant",
+      "parents": [],
+      "aliases_zh": ["坚果", "干果仁", "果仁"],
+      "aliases_en": ["tree nuts", "nuts"]
+    },
+    "almond_walnut_cashew": {
+      "zh": "常见树坚果（杏仁/核桃/腰果/松子/开心果/榛子/碧根果/夏威夷果）",
+      "en": "Common tree nuts (almond/walnut/cashew/pine nut/pistachio/hazelnut/pecan/macadamia)",
+      "domain": "allergen_plant",
+      "parents": ["tree_nut"],
+      "aliases_zh": ["杏仁", "南北杏", "杏仁茶", "核桃", "核桃露", "腰果", "西芹腰果", "松子", "开心果", "榛子", "碧根果", "巴旦木", "夏威夷果", "巴西坚果"],
+      "aliases_en": ["almond", "apricot kernel", "walnut", "cashew", "pine nut", "pistachio", "hazelnut", "pecan", "macadamia", "brazil nut"]
+    },
+    "chestnut_ginkgo": {
+      "zh": "板栗/白果（广式煲汤与糖水高频坚果/种子类）",
+      "en": "Chestnut / Ginkgo nut",
+      "domain": "allergen_plant",
+      "parents": ["tree_nut"],
+      "aliases_zh": ["板栗", "栗子", "白果", "银杏果", "腐竹白果薏米糖水"],
+      "aliases_en": ["chestnut", "ginkgo nut"]
+    },
+    "coconut": {
+      "zh": "椰子/椰浆/椰奶（独立标注：欧盟及2025新版FDA不归为树坚果，但部分用户过敏）",
+      "en": "Coconut (tracked separately; excluded from EU14 and 2025 FDA tree nut list)",
+      "domain": "allergen_plant",
+      "parents": [],
+      "aliases_zh": ["椰子", "椰浆", "椰奶", "椰汁", "椰蓉", "椰子鸡", "杨枝甘露椰浆", "椰汁糕"],
+      "aliases_en": ["coconut", "coconut milk", "coconut cream"]
+    },
+    "sesame": {
+      "zh": "芝麻",
+      "en": "Sesame",
+      "domain": "allergen_plant",
+      "parents": [],
+      "aliases_zh": ["芝麻", "白芝麻", "黑芝麻", "芝麻糊", "芝麻酱", "麻酱", "芝麻球", "煎堆", "撒芝麻"],
+      "aliases_en": ["sesame", "sesame seed", "tahini", "sesame paste"]
+    },
+    "sesame_oil": {
+      "zh": "芝麻油/香油/麻油",
+      "en": "Sesame oil",
+      "domain": "allergen_plant",
+      "parents": ["sesame", "cooking_oil"],
+      "aliases_zh": ["香油", "麻油", "芝麻油", "小磨香油"],
+      "aliases_en": ["sesame oil", "toasted sesame oil"]
+    },
+    "celery": {
+      "zh": "芹菜（EU 14 法定过敏原）",
+      "en": "Celery (EU 14)",
+      "domain": "allergen_plant",
+      "parents": [],
+      "aliases_zh": ["芹菜", "西芹", "香芹", "水芹", "唐芹", "芹菜粒", "芹菜籽"],
+      "aliases_en": ["celery", "celeriac", "celery seed"]
+    },
+    "mustard": {
+      "zh": "芥末/芥菜籽（EU 14 法定过敏原）",
+      "en": "Mustard (EU 14)",
+      "domain": "allergen_plant",
+      "parents": [],
+      "aliases_zh": ["芥末", "黄芥末", "芥末酱", "青芥辣", "芥菜籽", "芥末虾球"],
+      "aliases_en": ["mustard", "mustard seed", "wasabi-mustard paste"]
+    },
+    "sulfite": {
+      "zh": "二氧化硫及亚硫酸盐（EU 14，干货/竹笋/焦糖色/葡萄酒高频）",
+      "en": "Sulphur dioxide & Sulphites (EU 14)",
+      "domain": "allergen_plant",
+      "parents": [],
+      "aliases_zh": ["亚硫酸盐", "二氧化硫", "焦亚硫酸钠", "硫熏干货", "葡萄酒亚硫酸盐", "部分焦糖色"],
+      "aliases_en": ["sulfites", "sulphites", "sulphur dioxide", "E220-E228"]
+    },
+    "lupin": {
+      "zh": "羽扇豆（EU 14 法定过敏原）",
+      "en": "Lupin (EU 14)",
+      "domain": "allergen_plant",
+      "parents": [],
+      "aliases_zh": ["羽扇豆", "鲁冰豆"],
+      "aliases_en": ["lupin", "lupine"]
+    },
+    "buckwheat": {
+      "zh": "荞麦（日韩强制过敏原）",
+      "en": "Buckwheat (JP/KR mandatory allergen)",
+      "domain": "allergen_regional",
+      "parents": [],
+      "aliases_zh": ["荞麦", "荞麦面", "苦荞茶"],
+      "aliases_en": ["buckwheat", "soba"]
+    },
+    "taro_yam": {
+      "zh": "芋头/山药（日本推荐致敏原，广式点心与老火汤高频）",
+      "en": "Taro / Yam",
+      "domain": "allergen_regional",
+      "parents": ["root_vegetable"],
+      "aliases_zh": ["芋头", "荔浦芋头", "香芋", "芋泥", "芋角", "芋头糕", "山药", "淮山", "铁棍山药"],
+      "aliases_en": ["taro", "yam", "chinese yam"]
+    },
+    "five_pungent": {
+      "zh": "五辛（葱/蒜/韭/薤/洋葱/兴渠，汉传佛教净素/Sattvic 禁忌）",
+      "en": "Five pungent alliums",
+      "domain": "religious_botanical",
+      "parents": [],
+      "aliases_zh": ["五辛", "五荤", "葱蒜", "辛香料五辛"],
+      "aliases_en": ["five pungent roots", "alliums", "pungent allium"]
+    },
+    "garlic": {
+      "zh": "大蒜/蒜蓉/蒜头/蒜粉",
+      "en": "Garlic",
+      "domain": "religious_botanical",
+      "parents": ["five_pungent", "root_vegetable"],
+      "aliases_zh": ["蒜", "大蒜", "蒜蓉", "蒜泥", "蒜末", "蒜头", "蒜瓣", "蒜粉", "脱水大蒜", "盐渍大蒜", "炸蒜", "金银蒜", "腊八蒜", "蒜苗", "蒜薹"],
+      "aliases_en": ["garlic", "minced garlic", "garlic powder", "fried garlic"]
+    },
+    "onion": {
+      "zh": "洋葱/干葱头/红葱头",
+      "en": "Onion / Shallot",
+      "domain": "religious_botanical",
+      "parents": ["five_pungent", "root_vegetable"],
+      "aliases_zh": ["洋葱", "紫洋葱", "洋葱粉", "红葱头", "干葱", "葱头", "干葱头", "油葱酥"],
+      "aliases_en": ["onion", "shallot", "red onion", "onion powder", "fried shallot"]
+    },
+    "scallion": {
+      "zh": "葱/青葱/香葱/大葱",
+      "en": "Scallion / Spring onion",
+      "domain": "religious_botanical",
+      "parents": ["five_pungent", "root_vegetable"],
+      "aliases_zh": ["葱", "小葱", "香葱", "青葱", "葱花", "葱段", "大葱", "京葱", "葱油"],
+      "aliases_en": ["scallion", "green onion", "spring onion", "welsh onion"]
+    },
+    "chive": {
+      "zh": "韭菜/韭黄/韭菜花",
+      "en": "Chive / Garlic chive",
+      "domain": "religious_botanical",
+      "parents": ["five_pungent"],
+      "aliases_zh": ["韭菜", "韭黄", "韭菜花", "韭王"],
+      "aliases_en": ["chive", "garlic chive", "yellow chive"]
+    },
+    "leek": {
+      "zh": "韭葱/薤/荞头（藠头）",
+      "en": "Leek / Chinese scallion (Rakkyo)",
+      "domain": "religious_botanical",
+      "parents": ["five_pungent", "root_vegetable"],
+      "aliases_zh": ["韭葱", "薤", "荞头", "藠头", "酸荞头"],
+      "aliases_en": ["leek", "rakkyo", "chinese onion"]
+    },
+    "root_vegetable": {
+      "zh": "地下根茎类蔬菜（耆那教 Jain 核心禁忌）",
+      "en": "Root vegetables & underground bulbs/tubers",
+      "domain": "religious_botanical",
+      "parents": [],
+      "aliases_zh": ["根茎类", "块根", "块茎", "地下蔬菜"],
+      "aliases_en": ["root vegetable", "tuber", "bulb", "rhizome"]
+    },
+    "ginger": {
+      "zh": "姜/生姜/沙姜/子姜/姜粉（广式烹饪极高频，非汉传五辛但属耆那教根茎）",
+      "en": "Ginger / Sand ginger (Galangal)",
+      "domain": "religious_botanical",
+      "parents": ["root_vegetable"],
+      "aliases_zh": ["姜", "生姜", "老姜", "子姜", "嫩姜", "姜丝", "姜片", "姜汁", "姜粉", "沙姜", "南姜", "良姜", "姜葱蓉"],
+      "aliases_en": ["ginger", "galangal", "sand ginger", "ginger juice"]
+    },
+    "potato": {
+      "zh": "土豆/马铃薯/番薯/红薯",
+      "en": "Potato / Sweet potato",
+      "domain": "religious_botanical",
+      "parents": ["root_vegetable"],
+      "aliases_zh": ["土豆", "马铃薯", "薯仔", "薯条", "红薯", "番薯", "地瓜", "紫薯", "番薯粉", "红薯淀粉"],
+      "aliases_en": ["potato", "sweet potato", "potato starch"]
+    },
+    "carrot": {
+      "zh": "胡萝卜/红萝卜",
+      "en": "Carrot",
+      "domain": "religious_botanical",
+      "parents": ["root_vegetable"],
+      "aliases_zh": ["胡萝卜", "红萝卜", "甘笋"],
+      "aliases_en": ["carrot"]
+    },
+    "radish": {
+      "zh": "白萝卜/青萝卜/萝卜干（菜脯）",
+      "en": "Radish / Daikon / Preserved radish",
+      "domain": "religious_botanical",
+      "parents": ["root_vegetable"],
+      "aliases_zh": ["萝卜", "白萝卜", "青萝卜", "萝卜糕", "牛杂萝卜", "菜脯", "萝卜干", "大头菜", "榨菜"],
+      "aliases_en": ["radish", "daikon", "turnip", "preserved radish"]
+    },
+    "lotus_root": {
+      "zh": "莲藕/藕粉",
+      "en": "Lotus root",
+      "domain": "religious_botanical",
+      "parents": ["root_vegetable"],
+      "aliases_zh": ["莲藕", "藕", "藕片", "莲藕汤", "藕饼", "藕粉"],
+      "aliases_en": ["lotus root"]
+    },
+    "bamboo_shoot": {
+      "zh": "竹笋/冬笋/笋丝/酸笋（虾饺、烧卖、螺蛳粉极高频）",
+      "en": "Bamboo shoot",
+      "domain": "religious_botanical",
+      "parents": ["root_vegetable"],
+      "aliases_zh": ["竹笋", "笋", "冬笋", "春笋", "笋尖", "笋干", "酸笋", "马蹄爽竹笋"],
+      "aliases_en": ["bamboo shoot", "pickled bamboo shoot"]
+    },
+    "water_chestnut": {
+      "zh": "马蹄/荸荠（马蹄糕、肉丸、点心馅极高频）",
+      "en": "Water chestnut",
+      "domain": "religious_botanical",
+      "parents": ["root_vegetable"],
+      "aliases_zh": ["马蹄", "荸荠", "马蹄粉", "马蹄糕"],
+      "aliases_en": ["water chestnut"]
+    },
+    "fungi": {
+      "zh": "食用菌菇（香菇/草菇/木耳/银耳，严格耆那教禁忌）",
+      "en": "Fungi / Mushrooms (strict Jain avoidance)",
+      "domain": "religious_botanical",
+      "parents": [],
+      "aliases_zh": ["菌菇", "香菇", "冬菇", "花菇", "草菇", "金针菇", "平菇", "杏鲍菇", "茶树菇", "口蘑", "竹荪", "松茸", "木耳", "云耳", "银耳", "雪耳", "虫草花"],
+      "aliases_en": ["mushroom", "shiitake", "straw mushroom", "wood ear", "tremella", "fungi"]
+    },
+    "yeast": {
+      "zh": "酵母/酵母抽提物（严格耆那教发酵/微生物考量）",
+      "en": "Yeast / Yeast extract",
+      "domain": "fermentation_alcohol",
+      "parents": ["fermented"],
+      "aliases_zh": ["酵母", "鲜酵母", "活性干酵母", "酵母抽提物"],
+      "aliases_en": ["yeast", "yeast extract", "baker's yeast"]
+    },
+    "alcohol": {
+      "zh": "酒精/乙醇（含饮品及直接添加酒类）",
+      "en": "Alcohol (Direct added ethanol)",
+      "domain": "fermentation_alcohol",
+      "parents": [],
+      "aliases_zh": ["酒精", "酒", "酒酿", "醪糟", "米酒", "黄酒", "白酒", "啤酒", "红酒", "葡萄酒", "洋酒", "白兰地"],
+      "aliases_en": ["alcohol", "ethanol", "wine", "beer", "spirits", "liquor"]
+    },
+    "cooking_wine": {
+      "zh": "烹饪料酒/花雕/绍兴酒/广东米酒/玫瑰露酒（中餐腌肉去腥极高频）",
+      "en": "Cooking wine (Shaoxing / Hua Diao / Rice wine / Rose wine)",
+      "domain": "fermentation_alcohol",
+      "parents": ["alcohol"],
+      "aliases_zh": ["料酒", "黄酒", "花雕", "花雕酒", "绍兴酒", "广东米酒", "九江双蒸", "玫瑰露酒", "味淋", "米酒", "糯米酒", "酒酿"],
+      "aliases_en": ["cooking wine", "shaoxing wine", "huadiao wine", "chinese rice wine", "mirin", "rose liquor"]
+    },
+    "spirits_baijiu": {
+      "zh": "高度白酒/烈酒（广式腊肠、叉烧包馅、醉鸡实测含添加）",
+      "en": "Distilled spirits / Baijiu",
+      "domain": "fermentation_alcohol",
+      "parents": ["alcohol"],
+      "aliases_zh": ["白酒", "高粱酒", "二锅头", "汾酒", "茅台", "烈酒"],
+      "aliases_en": ["baijiu", "distilled spirits", "liquor"]
+    },
+    "fermented": {
+      "zh": "发酵食品/发酵调味料（可能含自然发酵痕量乙醇；严格耆那教禁忌）",
+      "en": "Fermented food / seasoning",
+      "domain": "fermentation_alcohol",
+      "parents": [],
+      "aliases_zh": ["发酵", "酿造", "泡菜", "酸菜", "腐乳", "豆豉", "酱油", "醋", "味增", "臭豆腐", "鱼露", "虾酱"],
+      "aliases_en": ["fermented", "brewed", "pickled fermented"]
+    },
+    "fermented_vinegar": {
+      "zh": "酿造食醋（可能含极微量发酵残余酒精；清真极严派别可选禁忌）",
+      "en": "Fermented / Brewed vinegar",
+      "domain": "fermentation_alcohol",
+      "parents": ["fermented"],
+      "aliases_zh": ["酿造食醋", "陈醋", "老陈醋", "米醋", "镇江香醋", "浙醋", "白米醋", "甜醋", "黑醋", "红浙醋"],
+      "aliases_en": ["brewed vinegar", "black vinegar", "rice vinegar", "sweetened black vinegar"]
+    },
+    "cooking_oil": {
+      "zh": "烹调用油（东正教极严斋日禁油用）",
+      "en": "Added cooking oil",
+      "domain": "cooking_medium_additive",
+      "parents": [],
+      "aliases_zh": ["食用油", "植物油", "调和油", "菜籽油", "大豆油", "玉米油", "葵花籽油", "橄榄油", "色拉油"],
+      "aliases_en": ["cooking oil", "vegetable oil", "salad oil", "canola oil"]
+    },
+    "msg_umami_enhancer": {
+      "zh": "味精/呈味核苷酸（谷氨酸钠 / I+G，非过敏原但外籍高频询问项）",
+      "en": "MSG & Umami enhancers (E621 / E635)",
+      "domain": "cooking_medium_additive",
+      "parents": [],
+      "aliases_zh": ["味精", "谷氨酸钠", "5'-呈味核苷酸二钠", "肌苷酸二钠", "鸟苷酸二钠", "增鲜剂"],
+      "aliases_en": ["msg", "monosodium glutamate", "disodium ribonucleotides", "I+G"]
+    },
+    "medicinal_herb": {
+      "zh": "药食同源草本/煲汤药材（陈皮/沙姜/枸杞/红枣/当归/党参/草果等）",
+      "en": "Chinese culinary/medicinal herbs (Food-Medicine Homology)",
+      "domain": "cooking_medium_additive",
+      "parents": [],
+      "aliases_zh": ["陈皮", "枸杞", "红枣", "党参", "黄芪", "当归", "茯苓", "土茯苓", "薏米", "芡实", "桂圆", "罗汉果", "玉竹", "百合", "麦冬", "五指毛桃", "霸王花", "草果", "肉蔻", "八角", "桂皮", "花椒", "甘草", "龟苓膏草药"],
+      "aliases_en": ["dried tangerine peel", "goji berry", "red date", "angelica", "astragalus", "poria", "chinese herbs", "medicinal soup herbs"]
+    },
+    "caffeine": {
+      "zh": "咖啡因（茶饮/港式奶茶/鸳鸯/咖啡/抹茶）",
+      "en": "Caffeine",
+      "domain": "cooking_medium_additive",
+      "parents": [],
+      "aliases_zh": ["茶", "红茶", "普洱", "铁观音", "奶茶", "港式奶茶", "冻柠茶", "鸳鸯", "咖啡", "抹茶"],
+      "aliases_en": ["caffeine", "tea", "milk tea", "coffee", "matcha"]
+    },
+    "cilantro_coriander": {
+      "zh": "香菜/芫荽（高频个人忌口原子标签）",
+      "en": "Cilantro / Coriander",
+      "domain": "preference_ingredient",
+      "parents": [],
+      "aliases_zh": ["香菜", "芫荽", "盐须"],
+      "aliases_en": ["cilantro", "coriander leaf"]
+    },
+    "chili_pepper": {
+      "zh": "辣椒/辣椒油/剁椒/泡椒",
+      "en": "Chili pepper",
+      "domain": "preference_ingredient",
+      "parents": [],
+      "aliases_zh": ["辣椒", "小米辣", "指天椒", "干辣椒", "朝天椒", "剁椒", "泡椒", "野山椒", "辣椒油", "红油", "青椒", "尖椒", "二荆条"],
+      "aliases_en": ["chili", "chilli", "chili oil", "red pepper", "pickled chili"]
+    },
+    "sichuan_peppercorn": {
+      "zh": "花椒/藤椒/青花椒",
+      "en": "Sichuan peppercorn",
+      "domain": "preference_ingredient",
+      "parents": [],
+      "aliases_zh": ["花椒", "青花椒", "红花椒", "藤椒", "花椒油", "藤椒油", "麻椒"],
+      "aliases_en": ["sichuan pepper", "sichuan peppercorn", "numbing pepper"]
+    },
+    "soy_sauce": {
+      "zh": "酱油（生抽/老抽/蒸鱼豉油/味极鲜；通常含大豆+小麦麸质+自然发酵）",
+      "en": "Soy sauce (Light/Dark/Seasoned)",
+      "domain": "compound_condiment",
+      "parents": ["soy", "wheat", "gluten", "fermented"],
+      "aliases_zh": ["酱油", "生抽", "老抽", "头抽", "蒸鱼豉油", "味极鲜", "白灼汁", "美极鲜味汁", "草菇老抽", "豉油"],
+      "aliases_en": ["soy sauce", "light soy sauce", "dark soy sauce", "sweet soy sauce"]
+    },
+    "oyster_sauce": {
+      "zh": "蚝油（含蚝汁/贻贝汁软体动物+大豆+多含小麦粉麸质，海天大桶含大蒜）",
+      "en": "Oyster sauce",
+      "domain": "compound_condiment",
+      "parents": ["mollusc", "soy", "fermented"],
+      "likely_extra_tags": ["wheat", "gluten", "garlic", "msg_umami_enhancer"],
+      "aliases_zh": ["蚝油", "鲍鱼汁(多含蚝汁)"],
+      "aliases_en": ["oyster sauce"]
+    },
+    "fish_sauce": {
+      "zh": "鱼露（发酵鱼汁）",
+      "en": "Fish sauce",
+      "domain": "compound_condiment",
+      "parents": ["fish", "fermented"],
+      "aliases_zh": ["鱼露", "虾油(鱼露别名)"],
+      "aliases_en": ["fish sauce", "nam pla", "nuoc mam"]
+    },
+    "dried_shrimp": {
+      "zh": "虾米/海米/虾皮/金钩",
+      "en": "Dried shrimp",
+      "domain": "compound_condiment",
+      "parents": ["crustacean"],
+      "aliases_zh": ["虾米", "海米", "虾皮", "金钩", "虾干", "开洋"],
+      "aliases_en": ["dried shrimp", "dried prawn"]
+    },
+    "shrimp_paste": {
+      "zh": "虾酱/咸虾酱/马来盏（广式通菜炒虾酱极高频）",
+      "en": "Fermented shrimp paste (Belacan)",
+      "domain": "compound_condiment",
+      "parents": ["crustacean", "fermented"],
+      "aliases_zh": ["虾酱", "咸虾酱", "虾膏", "马来盏", "椒丝腐乳通菜配虾酱"],
+      "aliases_en": ["shrimp paste", "belacan", "terasi"]
+    },
+    "xo_sauce": {
+      "zh": "XO酱（实拍含火腿猪肉+干贝+蚝油+虾米+大豆油+葱蒜）",
+      "en": "XO sauce",
+      "domain": "compound_condiment",
+      "parents": ["pork", "mollusc", "crustacean", "soy", "garlic", "onion"],
+      "likely_extra_tags": ["wheat", "gluten", "chili_pepper"],
+      "aliases_zh": ["XO酱", "干贝XO酱"],
+      "aliases_en": ["xo sauce"]
+    },
+    "chu_hou_sauce": {
+      "zh": "柱侯酱（实拍含面豉大豆小麦+芝麻酱+红腐乳+姜+大蒜+食醋）",
+      "en": "Chu Hou paste",
+      "domain": "compound_condiment",
+      "parents": ["soy", "wheat", "gluten", "sesame", "ginger", "garlic", "fermented", "fermented_vinegar"],
+      "aliases_zh": ["柱侯酱", "柱候酱"],
+      "aliases_en": ["chu hou sauce", "chu hou paste"]
+    },
+    "hoisin_sauce": {
+      "zh": "海鲜酱（实拍零海鲜！含大豆小麦面豉+芝麻酱+红腐乳+番薯粉+大蒜）",
+      "en": "Hoisin sauce (Plant-based; contains NO seafood, contains soy/wheat/sesame/garlic)",
+      "domain": "compound_condiment",
+      "parents": ["soy", "wheat", "gluten", "sesame", "potato", "garlic", "fermented"],
+      "aliases_zh": ["海鲜酱", "甜面酱类广式海鲜酱"],
+      "aliases_en": ["hoisin sauce"]
+    },
+    "char_siu_sauce": {
+      "zh": "叉烧酱（实拍含大豆小麦面豉+蜂蜜+酿造酱油+大蒜；酱体无猪肉）",
+      "en": "Char siu sauce (contains soy/wheat/honey/garlic)",
+      "domain": "compound_condiment",
+      "parents": ["soy", "wheat", "gluten", "honey", "garlic", "fermented"],
+      "aliases_zh": ["叉烧酱"],
+      "aliases_en": ["char siu sauce", "chinese bbq sauce"]
+    },
+    "shacha_sauce": {
+      "zh": "沙茶酱（潮汕核心酱料：通常含大地鱼/扁鱼+虾米+花生/芝麻+蒜葱+大豆油）",
+      "en": "Shacha sauce (Chaoshan satay)",
+      "domain": "compound_condiment",
+      "parents": ["fish", "crustacean", "soy", "garlic", "onion"],
+      "likely_extra_tags": ["peanut", "sesame", "chili_pepper"],
+      "aliases_zh": ["沙茶酱", "沙嗲酱"],
+      "aliases_en": ["shacha sauce", "chinese satay sauce"]
+    },
+    "chicken_powder": {
+      "zh": "鸡粉/鸡精/浓汤宝（实拍厨邦/浓汤宝含鸡肉粉+鸡油+蛋+麸质+大豆，部分含乳成分/姜粉）",
+      "en": "Commercial chicken powder / bouillon",
+      "domain": "compound_condiment",
+      "parents": ["poultry", "chicken", "poultry_fat", "animal_stock", "msg_umami_enhancer"],
+      "likely_extra_tags": ["egg", "dairy", "gluten", "soy", "ginger"],
+      "aliases_zh": ["鸡粉", "鸡精", "浓汤宝", "鸡汁", "家乐鸡粉", "厨邦鸡粉"],
+      "aliases_en": ["chicken powder", "chicken bouillon", "chicken seasoning"]
+    },
+    "doubanjiang": {
+      "zh": "郫县豆瓣酱/黄豆酱/甜面酱",
+      "en": "Fermented bean paste (Doubanjiang / Soybean paste / Sweet bean paste)",
+      "domain": "compound_condiment",
+      "parents": ["soy", "wheat", "gluten", "fermented"],
+      "likely_extra_tags": ["chili_pepper"],
+      "aliases_zh": ["豆瓣酱", "郫县豆瓣", "黄豆酱", "普宁豆酱", "甜面酱", "面豉酱", "豆豉酱"],
+      "aliases_en": ["doubanjiang", "fermented broad bean paste", "yellow bean paste", "sweet bean sauce"]
+    },
+    "fermented_bean_curd": {
+      "zh": "腐乳/南乳（含大豆+发酵+部分含白酒/米酒）",
+      "en": "Fermented tofu (Furu / Nam Yu)",
+      "domain": "compound_condiment",
+      "parents": ["soy", "fermented"],
+      "likely_extra_tags": ["alcohol"],
+      "aliases_zh": ["腐乳", "南乳", "红腐乳", "白腐乳", "椒丝腐乳"],
+      "aliases_en": ["fermented tofu", "furu", "nam yu", "red bean curd"]
+    },
+    "meat_tenderizer": {
+      "zh": "商用嫩肉粉（实拍含复配鸡粉+洋葱粉+蒜粉，隐性带入禽肉/蛋/乳/麸质/大豆/五辛）",
+      "en": "Commercial meat tenderizer",
+      "domain": "compound_condiment",
+      "parents": ["msg_umami_enhancer"],
+      "likely_extra_tags": ["chicken_powder", "onion", "garlic", "gluten", "soy", "egg", "dairy"],
+      "aliases_zh": ["嫩肉粉", "松肉粉"],
+      "aliases_en": ["meat tenderizer"]
+    }
+  },
+  "sensory_and_culinary_vocab": {
+    "taste_axes_0_to_3": {
+      "spicy_heat": { "zh": "辣度", "en": "Spiciness (Chili Heat)", "scale": { "0": "不辣", "1": "微辣", "2": "中辣", "3": "重辣/爆辣" } },
+      "numbing_mala": { "zh": "麻度", "en": "Numbing (Sichuan Peppercorn)", "scale": { "0": "不麻", "1": "微麻", "2": "中麻", "3": "重麻" } },
+      "sweetness": { "zh": "甜度", "en": "Sweetness", "scale": { "0": "无甜味", "1": "微甜/提鲜", "2": "明显酸甜/蜜汁", "3": "高甜/甜品" } },
+      "sourness": { "zh": "酸度", "en": "Sourness", "scale": { "0": "不酸", "1": "微酸开胃", "2": "明显酸味", "3": "强酸" } },
+      "saltiness": { "zh": "咸度", "en": "Saltiness", "scale": { "0": "无盐/极淡", "1": "清淡", "2": "适中咸鲜", "3": "偏重口/下饭" } },
+      "umami_richness": { "zh": "鲜醇/浓郁度", "en": "Umami & Richness", "scale": { "0": "寡淡", "1": "清鲜", "2": "浓郁鲜美", "3": "极醇厚/酱香浓重" } },
+      "bitterness_herbal": { "zh": "微苦/草本药膳感", "en": "Bitterness / Herbal Note", "scale": { "0": "无", "1": "轻微草本/清苦", "2": "明显药膳/凉茶感", "3": "强苦味" } },
+      "oiliness": { "zh": "油润度", "en": "Oiliness / Rich Fat Feel", "scale": { "0": "零油/极清爽", "1": "清爽少油", "2": "适中油润", "3": "重油/油炸/红油" } }
+    },
+    "flavor_profiles": [
+      { "id": "light_delicate", "zh": "清淡本味", "en": "Light & Delicate" },
+      { "id": "savory_umami", "zh": "咸鲜", "en": "Savory & Umami" },
+      { "id": "sweet_savory", "zh": "咸甜/蜜汁", "en": "Sweet-Savory / Glazed" },
+      { "id": "sweet_sour", "zh": "酸甜/糖醋", "en": "Sweet & Sour" },
+      { "id": "garlicky", "zh": "蒜香", "en": "Garlicky" },
+      { "id": "ginger_scallion", "zh": "姜葱鲜香", "en": "Ginger & Scallion" },
+      { "id": "fermented_douchi", "zh": "豆豉/豉汁香", "en": "Fermented Black Bean" },
+      { "id": "five_spice_braised", "zh": "五香/卤水酱香", "en": "Five-Spice / Soy-Braised" },
+      { "id": "smoky_wok_hei", "zh": "镬气/炭烤焦香", "en": "Smoky / Wok Hei / Charred" },
+      { "id": "spicy_numbing_mala", "zh": "麻辣", "en": "Spicy & Numbing (Mala)" },
+      { "id": "fresh_chili_spicy", "zh": "鲜辣/剁椒/泡椒", "en": "Fresh Chili / Pickled Chili" },
+      { "id": "hot_sour", "zh": "酸辣", "en": "Hot & Sour" },
+      { "id": "curry_satay_spiced", "zh": "咖喱/沙爹/南洋香料", "en": "Curry / Satay / Spiced" },
+      { "id": "herbal_tonic", "zh": "药膳/老火甘润", "en": "Herbal / Tonic Broth" },
+      { "id": "creamy_milky_coconut", "zh": "奶香/椰香/浓郁", "en": "Creamy / Milky / Coconut" },
+      { "id": "black_pepper", "zh": "黑椒辛香", "en": "Black Pepper" },
+      { "id": "salted_egg_yolk", "zh": "咸蛋黄/金沙", "en": "Salted Egg Yolk" },
+      { "id": "roasted_nutty_sesame", "zh": "坚果/芝麻/花生香", "en": "Nutty / Toasted Sesame" },
+      { "id": "fermented_pungent", "zh": "发酵重香（虾酱/腐乳/酸笋/咸鱼）", "en": "Pungent Fermented" },
+      { "id": "pure_sweet_dessert", "zh": "纯甜/糖水甜品", "en": "Sweet Dessert" }
+    ],
+    "textures": [
+      { "id": "crispy_crunchy", "zh": "酥脆/脆爽", "en": "Crispy / Crunchy" },
+      { "id": "tender_silky", "zh": "嫩滑/滑润", "en": "Tender / Silky" },
+      { "id": "chewy_bouncy_q", "zh": "爽弹/Q弹/筋道", "en": "Chewy / Bouncy" },
+      { "id": "gelatinous_sticky", "zh": "胶质/软糯/黏糯", "en": "Gelatinous / Sticky / Soft" },
+      { "id": "brothy_soupy", "zh": "带汤/清润", "en": "Brothy / Soupy" },
+      { "id": "creamy_thick", "zh": "浓稠/勾芡/绵密", "en": "Creamy / Thick / Velvet" },
+      { "id": "juicy_succulent", "zh": "多汁/鲜嫩", "en": "Juicy / Succulent" },
+      { "id": "flaky_airy", "zh": "起酥/松软", "en": "Flaky / Fluffy" }
+    ],
+    "cooking_methods": [
+      { "id": "steamed", "zh": "蒸", "en": "Steamed" },
+      { "id": "boiled_poached", "zh": "白灼/水煮/白切", "en": "Boiled / Poached" },
+      { "id": "slow_simmered_soup", "zh": "老火煲/炖", "en": "Slow-Simmered / Double-Boiled" },
+      { "id": "stir_fried", "zh": "快炒/镬气炒", "en": "Stir-Fried" },
+      { "id": "braised_stewed", "zh": "焖/红烧/卤/煲仔/啫啫", "en": "Braised / Stewed / Claypot" },
+      { "id": "roasted_bbq", "zh": "烧腊/明炉烤/炭烤", "en": "Roasted / BBQ" },
+      { "id": "deep_fried", "zh": "油炸", "en": "Deep-Fried" },
+      { "id": "pan_fried_griddled", "zh": "煎/铁板/焗", "en": "Pan-Fried / Griddled / Baked" },
+      { "id": "cold_dressed", "zh": "凉拌/冰镇", "en": "Cold-Dressed / Chilled" },
+      { "id": "raw_marinated", "zh": "生腌/刺身", "en": "Raw / Raw-Marinated" },
+      { "id": "hotpot_simmered", "zh": "火锅/打边炉/涮", "en": "Hotpot / Shabu" },
+      { "id": "baked_pastry", "zh": "烘焙/酥点", "en": "Baked / Pastry" }
+    ],
+    "dish_categories": [
+      { "id": "dim_sum_dumpling", "zh": "广式点心/饺包烧卖", "en": "Dim Sum & Dumplings" },
+      { "id": "roast_siu_mei", "zh": "烧腊/卤味", "en": "Cantonese Roast & Braised (Siu Mei)" },
+      { "id": "soup_broth", "zh": "老火汤/炖汤/羹", "en": "Soup & Broth" },
+      { "id": "congee", "zh": "粥品", "en": "Congee" },
+      { "id": "staple_noodle_rice_roll", "zh": "粉面/肠粉/河粉", "en": "Noodles & Rice Rolls" },
+      { "id": "staple_rice_claypot", "zh": "米饭/炒饭/煲仔饭", "en": "Rice & Claypot Rice" },
+      { "id": "main_meat_poultry", "zh": "肉禽主菜", "en": "Meat & Poultry Mains" },
+      { "id": "main_seafood", "zh": "海鲜水产主菜", "en": "Seafood Mains" },
+      { "id": "vegetable_tofu", "zh": "蔬菜与豆制品", "en": "Vegetables & Tofu" },
+      { "id": "hotpot_claypot_pot", "zh": "火锅/打边炉/砂锅煲", "en": "Hotpot & Shared Pots" },
+      { "id": "snack_street_food", "zh": "小吃/街头美食", "en": "Snacks & Street Food" },
+      { "id": "dessert_tong_sui", "zh": "广式糖水/甜品", "en": "Desserts & Tong Sui" },
+      { "id": "beverage_tea", "zh": "茶饮/港式饮品", "en": "Beverages & Tea" },
+      { "id": "egg_dish", "zh": "蛋类菜肴", "en": "Egg dishes" },
+      { "id": "condiment_only", "zh": "单独调味品（不独立推荐）", "en": "Standalone condiment" }
+    ],
+    "serving_temperatures": ["hot", "warm", "room_temp", "cold_iced"]
+  }
+}
