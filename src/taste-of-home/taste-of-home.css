@@ -10,3 +10,39 @@
 }
 .taste-of-home .restaurant[data-status=BROWSE] footer { color: #536861; background: #f6f7f5; border-color: #e6ebe6; }
 .taste-of-home .restaurant footer svg { color: inherit; }
+
+.venue-photo-badges {
+  position: absolute;
+  top: 10px;
+  left: 10px;
+  right: 10px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  pointer-events: none;
+}
+
+.venue-photo-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px 9px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1.2;
+  background: rgba(255, 255, 255, 0.94);
+  color: #1f5c43;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.14);
+}
+
+.venue-photo-pill.authority {
+  color: #8a4b08;
+  background: rgba(255, 250, 240, 0.95);
+}
+
+.venue-photo-pill.unverified-match {
+  color: #5c4b1e;
+  background: rgba(255, 252, 242, 0.94);
+  border: 1px solid rgba(186, 149, 62, 0.35);
+}

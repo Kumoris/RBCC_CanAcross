@@ -12,7 +12,7 @@ async function connect(server, config) {
     server.httpServer?.once('close', () => api.close())
     target = 'http://127.0.0.1:' + api.address().port
   }
-  config.proxy = { ...config.proxy, '/api/v1/profile': target }
+  config.proxy = { ...config.proxy, '/api/v1': target }
 }
 
 export function demo() {

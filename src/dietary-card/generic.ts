@@ -1,8 +1,36 @@
+import religionFiltersRaw from '../data/religionFilters.json'
 import { ingredientTags, normalizeTag } from '../matching/ingredientRules'
 import { normalizeProfile } from '../matching/normalizeProfile'
 import type { Profile } from '../profile/guide'
 import { diets, labels, pair, questions, vocabulary } from './bilingualDictionary'
 import type { CardLine, CardSection, Category, DietaryCard, Pair } from './types'
+
+type ReligionTabooItem = {
+  id: string
+  nameZh: string
+  nameEn: string
+  descriptionZh?: string
+  descriptionEn?: string
+  ruleType: string
+  certificationRule?: {
+    mode: string
+    certifications: string[]
+    noticeZh?: string
+    noticeEn?: string
+  }
+}
+
+const religionMetaByTabooId = new Map<string, { religionId: string; religionZh: string; religionEn: string; taboo: ReligionTabooItem }>()
+for (const rel of religionFiltersRaw.religions as { id: string; nameZh: string; nameEn: string; taboos: ReligionTabooItem[] }[]) {
+  for (const tb of rel.taboos) {
+    religionMetaByTabooId.set(tb.id, {
+      religionId: rel.id,
+      religionZh: rel.nameZh,
+      religionEn: rel.nameEn,
+      taboo: tb,
+    })
+  }
+}
 
 function join(items: Pair[], allergy: boolean) {
   const zh = items.map(i => i.textZh)
@@ -34,7 +62,10 @@ const identity = /^(姓名|国籍|宗教|信仰|name|religion|nationality)\s*[�
 
 export function genericCard(profile: Profile): DietaryCard {
   const r = profile.restaurantMatching
-  const diet = diets.get(r.vegetarian) ?? (r.restrictions.includes('吃素') ? diets.get('吃素') : undefined)
+  const answers = profile.answers
+  const vegChoice = r.vegetarian || answers?.veg || ''
+  const vegExtras = [...new Set([...(r.vegExtra ?? []), ...(answers?.vegExtra ?? [])])]
+  const diet = diets.get(vegChoice) ?? (r.restrictions.includes('吃素') ? diets.get('吃素') : undefined)
   // A named diet has its own sentence. Normalize the other explicit choices
   // without the matching engine's inferred diet groups, so that e.g. a
   // vegetarian's explicit lard request survives the animal-fat grouping.
@@ -120,6 +151,66 @@ export function genericCard(profile: Profile): DietaryCard {
       'Please check for possible cross-contact through shared fryers, utensils or preparation areas.'), 'allergens')
   }
 
+  // Dedicated Religious Dietary Restrictions section from structured religionTaboos
+  const selectedReligionTaboos = answers?.religionTaboos ?? []
+  const religionExtraChecks: string[] = []
+  if (selectedReligionTaboos.length > 0) {
+    const grouped = new Map<string, { religionZh: string; religionEn: string; ingredientTaboos: ReligionTabooItem[]; specialTaboos: ReligionTabooItem[] }>()
+    for (const tid of selectedReligionTaboos) {
+      const meta = religionMetaByTabooId.get(tid)
+      if (!meta) continue
+      let grp = grouped.get(meta.religionId)
+      if (!grp) {
+        grp = { religionZh: meta.religionZh, religionEn: meta.religionEn, ingredientTaboos: [], specialTaboos: [] }
+        grouped.set(meta.religionId, grp)
+      }
+      if (meta.taboo.ruleType === 'ingredient_exclude') grp.ingredientTaboos.push(meta.taboo)
+      else grp.specialTaboos.push(meta.taboo)
+    }
+
+    if (grouped.size > 0) {
+      const religionSec = section('religion', pair('宗教饮食禁忌', 'Religious Dietary Restrictions'))
+      for (const [relId, grp] of grouped.entries()) {
+        if (grp.ingredientTaboos.length > 0) {
+          const zhItems = grp.ingredientTaboos.map(t => t.descriptionZh ? `${t.nameZh}（${t.descriptionZh}）` : t.nameZh).join('；')
+          const enItems = grp.ingredientTaboos.map(t => t.descriptionEn ? `${t.nameEn} (${t.descriptionEn})` : t.nameEn).join('; ')
+          religionSec(
+            'RELIGION_ING_' + relId.toUpperCase(),
+            pair(`【${grp.religionZh}】请避开以下食材：${zhItems}。`, `[${grp.religionEn}] Please avoid: ${enItems}.`),
+            'religionTaboos',
+          )
+        }
+        for (const sp of grp.specialTaboos) {
+          const zhDetail = sp.descriptionZh ? `（${sp.descriptionZh}）` : ''
+          const enDetail = sp.descriptionEn ? ` (${sp.descriptionEn})` : ''
+          religionSec(
+            'RELIGION_RULE_' + sp.id.toUpperCase(),
+            pair(`【${grp.religionZh}】${sp.nameZh}${zhDetail}。`, `[${grp.religionEn}] ${sp.nameEn}${enDetail}.`),
+            'religionTaboos',
+          )
+          if (sp.ruleType === 'ingredient_pair_forbid') {
+            religionExtraChecks.push('MEAT_DAIRY_SEPARATION')
+          } else if (sp.ruleType === 'certification_filter' && sp.certificationRule) {
+            const certs = sp.certificationRule.certifications || []
+            if (sp.certificationRule.mode === 'forbid_any') {
+              religionExtraChecks.push('NO_RITUAL_SLAUGHTER_MEAT')
+            } else {
+              if (certs.includes('halal_certified') && !certs.includes('pork_free_kitchen')) {
+                religionExtraChecks.push('HALAL_CERTIFICATION')
+              }
+              if (certs.includes('pork_free_kitchen')) {
+                religionExtraChecks.push('PORK_FREE_KITCHEN')
+              }
+              if (certs.includes('kosher_certified')) {
+                religionExtraChecks.push('KOSHER_CERTIFICATION')
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+
   const alcohol = exclusions.has('alcohol') && exclusions.has('cooking_wine')
   const food: string[] = []
   const veg: string[] = []
@@ -156,19 +247,38 @@ export function genericCard(profile: Profile): DietaryCard {
         'Additional request in original wording (untranslated) “' + raw + '”.'), 'customRestrictions')
     }
   }
-  if (diet || veg.length) {
+  const avoidAlliumsExtra = vegExtras.includes('避开葱蒜等五辛') && !veg.includes('allium')
+  const vegVenueStatement = vegExtras.includes('必须是纯素餐厅')
+    ? pair('我只在整店纯素的餐厅用餐。', 'I only dine at vegan-only restaurants.')
+    : vegExtras.includes('必须是全素食餐厅')
+      ? pair('我只在整店素食的餐厅用餐。', 'I only dine at vegetarian-only restaurants.')
+      : undefined
+  if (diet || veg.length || avoidAlliumsExtra || vegVenueStatement) {
     const vegetarian = section('vegetarian', pair('素食要求', 'Vegetarian & Vegan Requirements'))
     if (diet) vegetarian('VEGETARIAN_DIET', dietConflict
       ? pair('请不要加入肉类、鱼类和海鲜。', 'Please leave out meat, fish and seafood.') : diet, 'vegetarian')
     if (veg.length) vegetarian('VEGETARIAN_EXCLUSIONS', exclusionLine(veg), 'vegetarian')
+    if (avoidAlliumsExtra) {
+      vegetarian(
+        'VEGETARIAN_NO_ALLIUMS',
+        pair('我不食用葱、蒜、韭菜等五辛食材。', 'I do not eat alliums such as garlic, onions, scallions, or chives.'),
+        'vegetarian',
+      )
+    }
+    if (vegVenueStatement && !diet) {
+      vegetarian('VEGETARIAN_VENUE_PREF', vegVenueStatement, 'vegetarian')
+    }
   }
 
   // The matching engine can require whole-venue screening for a diet.
   // Ask staff about the whole venue only if the user explicitly chose it.
-  const checks = c.requiredCertifications.map(id => id.toUpperCase() + '_CERTIFICATION')
-  if (r.vegExtra.includes('必须是纯素餐厅')) checks.push('VEGAN_VENUE')
-  else if (r.vegExtra.includes('必须是全素食餐厅')) checks.push('VEGETARIAN_VENUE')
+  const checks = [...c.requiredCertifications.map(id => id.toUpperCase() + '_CERTIFICATION')]
+  if (vegExtras.includes('必须是纯素餐厅')) checks.push('VEGAN_VENUE')
+  else if (vegExtras.includes('必须是全素食餐厅')) checks.push('VEGETARIAN_VENUE')
   if (c.requiredChecks.includes('meat_dairy_separation')) checks.push('MEAT_DAIRY_SEPARATION')
+  for (const cid of religionExtraChecks) {
+    if (!checks.includes(cid) && questions[cid]) checks.push(cid)
+  }
   if (checks.length) {
     const check = section('questions', pair('请帮我确认', 'Please Confirm'))
     for (const id of checks) check(id, questions[id], 'restaurantMatching')

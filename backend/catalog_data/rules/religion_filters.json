@@ -1,0 +1,511 @@
+{
+  "schemaVersion": "1.0.0",
+  "updatedAt": "2026-12-17",
+  "scope": "religion_filters_only",
+  "designNotes": {
+    "hierarchy": "Two-level selector: Level 1 = Religion (7 major world religions), Level 2 = Flat editable taboo checklist with defaultChecked presets.",
+    "lifestyleSeparation": "Non-religious dietary lifestyles (Vegetarian, Vegan, Pescatarian, etc.) are intentionally excluded here and belong in a separate sibling Lifestyle filter module.",
+    "certificationNoticeZh": "勾选后仅显示具备对应认证/标注的餐厅或菜品",
+    "certificationNoticeEn": "When enabled, only shows restaurants or dishes with verified certification/labeling"
+  },
+  "religions": [
+    {
+      "id": "islam",
+      "nameEn": "Islam (Halal)",
+      "nameZh": "伊斯兰教（清真）",
+      "taboos": [
+        {
+          "id": "islam_no_pork",
+          "nameEn": "No pork & pork derivatives",
+          "nameZh": "禁猪肉及猪源制品",
+          "descriptionEn": "Pork, lard, ham, pork bone broth, pork skin jelly, etc.",
+          "descriptionZh": "猪肉、猪油、火腿、猪骨汤、猪皮冻等",
+          "defaultChecked": true,
+          "ruleType": "ingredient_exclude",
+          "excludeTags": ["pork", "lard", "pork_bone_broth", "pork_skin_jelly"]
+        },
+        {
+          "id": "islam_no_alcohol",
+          "nameEn": "No alcohol & cooking wine",
+          "nameZh": "禁酒精及含酒调料",
+          "descriptionEn": "Alcoholic beverages, Shaoxing wine, rice wine, baijiu, etc.",
+          "descriptionZh": "酒精饮品、料酒、绍兴酒、米酒、白酒等",
+          "defaultChecked": true,
+          "ruleType": "ingredient_exclude",
+          "excludeTags": ["alcohol", "cooking_wine"]
+        },
+        {
+          "id": "islam_no_blood",
+          "nameEn": "No animal blood products",
+          "nameZh": "禁动物血制品",
+          "descriptionEn": "Pork blood, duck blood, chicken blood, blood curd.",
+          "descriptionZh": "猪血、鸭血、鸡血等血制品",
+          "defaultChecked": true,
+          "ruleType": "ingredient_exclude",
+          "excludeTags": ["blood"]
+        },
+        {
+          "id": "islam_zabiha_certified",
+          "nameEn": "Halal-certified slaughter meat only (Zabiha)",
+          "nameZh": "仅限清真认证屠宰肉（Zabiha）",
+          "descriptionEn": "Applies to meat and poultry dishes.",
+          "descriptionZh": "适用于含畜禽肉类的菜品",
+          "defaultChecked": false,
+          "ruleType": "certification_filter",
+          "certificationRule": {
+            "mode": "require_any",
+            "certifications": ["halal_certified"],
+            "appliesWhenDishHasAnyTag": ["meat", "poultry", "animal_fat", "animal_stock"],
+            "noticeEn": "When enabled, only shows halal-certified restaurants or dishes",
+            "noticeZh": "勾选后仅显示具备清真认证的餐厅或菜品"
+          }
+        },
+        {
+          "id": "islam_no_non_halal_gelatin",
+          "nameEn": "No non-halal animal gelatin & extracts",
+          "nameZh": "禁非清真动物明胶/动物抽提物",
+          "descriptionEn": "Animal gelatin, unspecified animal-derived broths/extracts.",
+          "descriptionZh": "动物源明胶、未标明清真来源的动物抽提物",
+          "defaultChecked": false,
+          "ruleType": "ingredient_exclude",
+          "excludeTags": ["gelatin", "animal_extract"]
+        },
+        {
+          "id": "islam_no_pork_shared_wok",
+          "nameEn": "No shared wok/oil with pork",
+          "nameZh": "禁与猪肉共锅/共油（无猪肉后厨）",
+          "descriptionEn": "Avoids cross-contamination from kitchens handling pork.",
+          "descriptionZh": "避免后厨使用猪肉引发的共锅、共油交叉污染",
+          "defaultChecked": false,
+          "ruleType": "certification_filter",
+          "certificationRule": {
+            "mode": "require_any",
+            "certifications": ["halal_certified", "pork_free_kitchen"],
+            "appliesWhenDishHasAnyTag": ["*"],
+            "noticeEn": "When enabled, only shows certified halal or verified pork-free kitchen restaurants",
+            "noticeZh": "勾选后仅显示具备清真认证或无猪肉后厨标注的餐厅"
+          }
+        },
+        {
+          "id": "islam_no_fermented_vinegar",
+          "nameEn": "No fermented vinegar (trace alcohol)",
+          "nameZh": "禁发酵食醋残留酒精",
+          "descriptionEn": "Strict avoidance of fermented vinegars with potential trace alcohol.",
+          "descriptionZh": "严格避开可能含微量发酵酒精的酿造食醋",
+          "defaultChecked": false,
+          "ruleType": "ingredient_exclude",
+          "excludeTags": ["fermented_vinegar"]
+        },
+        {
+          "id": "islam_no_shellfish_scaleless",
+          "nameEn": "No shellfish & scaleless seafood",
+          "nameZh": "禁甲壳/贝类与无鳞海鲜",
+          "descriptionEn": "Shrimp, crab, oysters, clams, squid, eel (e.g. Ja'fari / strict Hanafi).",
+          "descriptionZh": "虾、蟹、蚝、贝类、鱿鱼、鳗鱼等（什叶派/部分哈乃斐学派）",
+          "defaultChecked": false,
+          "ruleType": "ingredient_exclude",
+          "excludeTags": ["shellfish", "crustacean", "mollusc", "scaleless_fish", "oyster_sauce", "dried_shrimp", "shrimp_paste"]
+        }
+      ]
+    },
+    {
+      "id": "hinduism",
+      "nameEn": "Hinduism",
+      "nameZh": "印度教",
+      "taboos": [
+        {
+          "id": "hindu_no_beef",
+          "nameEn": "No beef & beef derivatives",
+          "nameZh": "禁牛肉及牛源制品",
+          "descriptionEn": "Beef, tallow, beef broth, beef gelatin, etc.",
+          "descriptionZh": "牛肉、牛油、牛骨汤、牛源明胶等",
+          "defaultChecked": true,
+          "ruleType": "ingredient_exclude",
+          "excludeTags": ["beef", "beef_fat", "beef_stock"]
+        },
+        {
+          "id": "hindu_no_meat_seafood",
+          "nameEn": "No meat, poultry & seafood (Lacto-veg)",
+          "nameZh": "禁肉/禽/海鲜（印度奶素）",
+          "descriptionEn": "Excludes all meat, poultry, seafood, animal fats/stocks; dairy is allowed.",
+          "descriptionZh": "排除所有畜禽肉、海鲜及动物油/汤底，保留乳制品",
+          "defaultChecked": false,
+          "ruleType": "ingredient_exclude",
+          "excludeTags": ["meat", "poultry", "seafood", "animal_fat", "animal_stock", "fish_sauce", "oyster_sauce", "gelatin", "blood"]
+        },
+        {
+          "id": "hindu_no_egg",
+          "nameEn": "No eggs",
+          "nameZh": "禁蛋",
+          "descriptionEn": "Eggs and egg-based ingredients.",
+          "descriptionZh": "鸡蛋及含蛋制品",
+          "defaultChecked": false,
+          "ruleType": "ingredient_exclude",
+          "excludeTags": ["egg"]
+        },
+        {
+          "id": "hindu_no_pork",
+          "nameEn": "No pork",
+          "nameZh": "禁猪肉",
+          "descriptionEn": "Pork and pork derivatives.",
+          "descriptionZh": "猪肉及猪源制品",
+          "defaultChecked": false,
+          "ruleType": "ingredient_exclude",
+          "excludeTags": ["pork", "lard", "pork_bone_broth", "pork_skin_jelly"]
+        },
+        {
+          "id": "hindu_no_alcohol",
+          "nameEn": "No alcohol",
+          "nameZh": "禁酒精",
+          "descriptionEn": "Alcohol and cooking wine.",
+          "descriptionZh": "酒精饮品及料酒",
+          "defaultChecked": false,
+          "ruleType": "ingredient_exclude",
+          "excludeTags": ["alcohol", "cooking_wine"]
+        },
+        {
+          "id": "hindu_sattvic_no_allium",
+          "nameEn": "No onion & garlic (Sattvic)",
+          "nameZh": "禁葱/蒜/洋葱等辛香料（Sattvic）",
+          "descriptionEn": "Avoids pungent alliums such as garlic, onion, scallion, chives.",
+          "descriptionZh": "避开大蒜、洋葱、葱、韭菜等刺激性辛香料",
+          "defaultChecked": false,
+          "ruleType": "ingredient_exclude",
+          "excludeTags": ["five_pungent", "garlic", "onion", "scallion", "chive", "leek"]
+        }
+      ]
+    },
+    {
+      "id": "buddhism",
+      "nameEn": "Buddhism",
+      "nameZh": "佛教",
+      "taboos": [
+        {
+          "id": "buddhism_no_meat_seafood",
+          "nameEn": "No meat, poultry & seafood (Vegetarian)",
+          "nameZh": "禁全部肉禽海鲜（素食）",
+          "descriptionEn": "Excludes all meat, poultry, seafood, animal stocks, oyster/fish sauce.",
+          "descriptionZh": "排除所有畜禽肉、海鲜、动物油/汤底、蚝油、鱼露等",
+          "defaultChecked": true,
+          "ruleType": "ingredient_exclude",
+          "excludeTags": ["meat", "poultry", "seafood", "animal_fat", "animal_stock", "fish_sauce", "oyster_sauce", "gelatin", "blood"]
+        },
+        {
+          "id": "buddhism_no_alcohol",
+          "nameEn": "No alcohol & cooking wine",
+          "nameZh": "禁酒精及料酒",
+          "descriptionEn": "Alcoholic beverages and cooking wines.",
+          "descriptionZh": "酒精饮品及烹饪料酒",
+          "defaultChecked": true,
+          "ruleType": "ingredient_exclude",
+          "excludeTags": ["alcohol", "cooking_wine"]
+        },
+        {
+          "id": "buddhism_no_five_pungent",
+          "nameEn": "No Five Pungent Roots (Alliums)",
+          "nameZh": "禁五辛（蒜/葱/韭菜/薤/洋葱）",
+          "descriptionEn": "Garlic, scallion, leek, chive, onion, asafoetida (Mahayana pure veg).",
+          "descriptionZh": "大蒜、葱、韭菜、薤/荞头、洋葱及兴渠（汉传净素）",
+          "defaultChecked": false,
+          "ruleType": "ingredient_exclude",
+          "excludeTags": ["five_pungent", "garlic", "onion", "scallion", "chive", "leek"]
+        },
+        {
+          "id": "buddhism_no_egg",
+          "nameEn": "No eggs",
+          "nameZh": "禁蛋",
+          "descriptionEn": "Eggs and egg-containing products.",
+          "descriptionZh": "鸡蛋及含蛋制品",
+          "defaultChecked": false,
+          "ruleType": "ingredient_exclude",
+          "excludeTags": ["egg"]
+        },
+        {
+          "id": "buddhism_no_dairy",
+          "nameEn": "No dairy",
+          "nameZh": "禁乳制品",
+          "descriptionEn": "Milk, butter, cream, cheese.",
+          "descriptionZh": "牛奶、黄油、奶油、芝士等乳制品",
+          "defaultChecked": false,
+          "ruleType": "ingredient_exclude",
+          "excludeTags": ["dairy"]
+        },
+        {
+          "id": "buddhism_no_beef",
+          "nameEn": "No beef (for non-vegetarian Buddhists)",
+          "nameZh": "禁牛肉（非素食信众适用）",
+          "descriptionEn": "For lay Buddhists who eat meat but abstain from beef.",
+          "descriptionZh": "适用于平时吃肉但禁食牛肉的佛教信众",
+          "defaultChecked": false,
+          "ruleType": "ingredient_exclude",
+          "excludeTags": ["beef", "beef_fat", "beef_stock"]
+        }
+      ]
+    },
+    {
+      "id": "judaism",
+      "nameEn": "Judaism (Kosher)",
+      "nameZh": "犹太教（洁食）",
+      "taboos": [
+        {
+          "id": "judaism_no_pork",
+          "nameEn": "No pork & pork derivatives",
+          "nameZh": "禁猪肉及猪源制品",
+          "descriptionEn": "Pork, lard, ham, pork bone broth, etc.",
+          "descriptionZh": "猪肉、猪油、火腿、猪骨汤等",
+          "defaultChecked": true,
+          "ruleType": "ingredient_exclude",
+          "excludeTags": ["pork", "lard", "pork_bone_broth", "pork_skin_jelly"]
+        },
+        {
+          "id": "judaism_no_shellfish_scaleless",
+          "nameEn": "No shellfish & scaleless seafood",
+          "nameZh": "禁贝类与无鳞水产",
+          "descriptionEn": "Shrimp, crab, lobster, oysters, clams, squid, eel, catfish.",
+          "descriptionZh": "虾、蟹、龙虾、蚝、贝类、鱿鱼、鳗鱼、鲶鱼等无鳞水产",
+          "defaultChecked": true,
+          "ruleType": "ingredient_exclude",
+          "excludeTags": ["shellfish", "crustacean", "mollusc", "scaleless_fish", "oyster_sauce", "dried_shrimp", "shrimp_paste"]
+        },
+        {
+          "id": "judaism_no_blood",
+          "nameEn": "No animal blood products",
+          "nameZh": "禁动物血制品",
+          "descriptionEn": "Animal blood and blood-based dishes.",
+          "descriptionZh": "动物血及血制品",
+          "defaultChecked": true,
+          "ruleType": "ingredient_exclude",
+          "excludeTags": ["blood"]
+        },
+        {
+          "id": "judaism_meat_dairy_separation",
+          "nameEn": "No mixing meat & dairy",
+          "nameZh": "肉奶分离（同菜禁肉禽+乳制品同食）",
+          "descriptionEn": "Forbids dishes combining meat/poultry with dairy (e.g. cheeseburger, creamy chicken).",
+          "descriptionZh": "禁止同一道菜同时含肉禽与乳制品（如芝士汉堡、奶油鸡）",
+          "defaultChecked": true,
+          "ruleType": "ingredient_pair_forbid",
+          "forbidPairs": [
+            ["meat", "dairy"],
+            ["poultry", "dairy"],
+            ["animal_fat", "dairy"],
+            ["animal_stock", "dairy"]
+          ]
+        },
+        {
+          "id": "judaism_kosher_certified",
+          "nameEn": "Kosher-certified slaughter meat only (Shechita)",
+          "nameZh": "仅限洁食认证屠宰肉（Shechita / Kosher）",
+          "descriptionEn": "Applies to meat and poultry dishes.",
+          "descriptionZh": "适用于含畜禽肉类的菜品",
+          "defaultChecked": false,
+          "ruleType": "certification_filter",
+          "certificationRule": {
+            "mode": "require_any",
+            "certifications": ["kosher_certified"],
+            "appliesWhenDishHasAnyTag": ["meat", "poultry", "animal_fat", "animal_stock"],
+            "noticeEn": "When enabled, only shows kosher-certified restaurants or dishes",
+            "noticeZh": "勾选后仅显示具备洁食认证的餐厅或菜品"
+          }
+        },
+        {
+          "id": "judaism_no_insects",
+          "nameEn": "No insect-derived ingredients",
+          "nameZh": "禁昆虫源成分",
+          "descriptionEn": "Carmine/cochineal coloring and edible insects.",
+          "descriptionZh": "胭脂虫红等昆虫源色素及食用昆虫",
+          "defaultChecked": false,
+          "ruleType": "ingredient_exclude",
+          "excludeTags": ["insect", "carmine"]
+        }
+      ]
+    },
+    {
+      "id": "jainism",
+      "nameEn": "Jainism",
+      "nameZh": "耆那教",
+      "taboos": [
+        {
+          "id": "jain_no_meat_seafood",
+          "nameEn": "No meat, poultry & seafood",
+          "nameZh": "禁全部肉禽海鲜",
+          "descriptionEn": "Strict non-violence (Ahimsa); excludes all meat, seafood, animal fats/stocks.",
+          "descriptionZh": "严守非暴力原则，排除所有肉禽海鲜与动物油/汤底",
+          "defaultChecked": true,
+          "ruleType": "ingredient_exclude",
+          "excludeTags": ["meat", "poultry", "seafood", "animal_fat", "animal_stock", "fish_sauce", "oyster_sauce", "gelatin", "blood"]
+        },
+        {
+          "id": "jain_no_egg",
+          "nameEn": "No eggs",
+          "nameZh": "禁蛋",
+          "descriptionEn": "Eggs and egg-derived ingredients.",
+          "descriptionZh": "鸡蛋及含蛋制品",
+          "defaultChecked": true,
+          "ruleType": "ingredient_exclude",
+          "excludeTags": ["egg"]
+        },
+        {
+          "id": "jain_no_honey",
+          "nameEn": "No honey",
+          "nameZh": "禁蜂蜜",
+          "descriptionEn": "Honey and honey glazes.",
+          "descriptionZh": "蜂蜜及含蜜调味酱",
+          "defaultChecked": true,
+          "ruleType": "ingredient_exclude",
+          "excludeTags": ["honey"]
+        },
+        {
+          "id": "jain_no_root_vegetables",
+          "nameEn": "No root vegetables & underground bulbs",
+          "nameZh": "禁地下根茎类蔬菜",
+          "descriptionEn": "Onion, garlic, potato, carrot, radish, ginger, lotus root, bamboo shoot, etc.",
+          "descriptionZh": "洋葱、大蒜、土豆、胡萝卜、萝卜、姜、莲藕、竹笋等",
+          "defaultChecked": true,
+          "ruleType": "ingredient_exclude",
+          "excludeTags": ["root_vegetable", "onion", "garlic", "potato", "carrot", "ginger", "radish", "lotus_root", "bamboo_shoot"]
+        },
+        {
+          "id": "jain_no_dairy",
+          "nameEn": "No dairy (Vegan Jain)",
+          "nameZh": "禁乳制品（纯素耆那教）",
+          "descriptionEn": "Traditional Jains consume dairy; enable for vegan Jain practice.",
+          "descriptionZh": "传统耆那教可食乳制品，纯素践行者可勾选此项",
+          "defaultChecked": false,
+          "ruleType": "ingredient_exclude",
+          "excludeTags": ["dairy"]
+        },
+        {
+          "id": "jain_no_alcohol",
+          "nameEn": "No alcohol",
+          "nameZh": "禁酒精",
+          "descriptionEn": "Alcohol and cooking wine.",
+          "descriptionZh": "酒精饮品及料酒",
+          "defaultChecked": false,
+          "ruleType": "ingredient_exclude",
+          "excludeTags": ["alcohol", "cooking_wine"]
+        },
+        {
+          "id": "jain_no_fermented",
+          "nameEn": "No fermented foods",
+          "nameZh": "禁发酵食品",
+          "descriptionEn": "Strict avoidance of fermented sauces, vinegar, pickled/fermented tofu.",
+          "descriptionZh": "严格避开发酵酱油、食醋、腐乳等发酵食品",
+          "defaultChecked": false,
+          "ruleType": "ingredient_exclude",
+          "excludeTags": ["fermented", "fermented_vinegar"]
+        }
+      ]
+    },
+    {
+      "id": "sikhism",
+      "nameEn": "Sikhism",
+      "nameZh": "锡克教",
+      "taboos": [
+        {
+          "id": "sikh_no_alcohol",
+          "nameEn": "No alcohol & cooking wine",
+          "nameZh": "禁酒精及料酒",
+          "descriptionEn": "Strictly prohibits alcohol and intoxicants.",
+          "descriptionZh": "严禁酒精饮品及含酒调料",
+          "defaultChecked": true,
+          "ruleType": "ingredient_exclude",
+          "excludeTags": ["alcohol", "cooking_wine"]
+        },
+        {
+          "id": "sikh_no_kutha_meat",
+          "nameEn": "No ritual-slaughter meat (Kutha / Halal / Kosher)",
+          "nameZh": "禁仪式放血屠宰肉（Kutha，即禁清真/洁食肉）",
+          "descriptionEn": "Prohibits Halal/Kosher slow-bleed slaughter meat; requires Jhatka/non-ritual slaughter or vegetarian dishes.",
+          "descriptionZh": "禁止清真/洁食仪式放血屠宰肉，需非仪式屠宰（Jhatka）或素食菜品",
+          "defaultChecked": true,
+          "ruleType": "certification_filter",
+          "certificationRule": {
+            "mode": "forbid_any",
+            "certifications": ["halal_certified", "kosher_certified"],
+            "appliesWhenDishHasAnyTag": ["meat", "poultry", "animal_fat", "animal_stock"],
+            "noticeEn": "When enabled, excludes Halal/Kosher certified meat and only shows verified non-Kutha or vegetarian dishes",
+            "noticeZh": "勾选后自动排除清真/洁食认证肉类，仅显示确认非仪式屠宰或素食餐厅/菜品"
+          }
+        },
+        {
+          "id": "sikh_no_meat_seafood",
+          "nameEn": "No meat, poultry & seafood (Lacto-veg)",
+          "nameZh": "禁肉/禽/海鲜（锡克奶素）",
+          "descriptionEn": "Matches Gurdwara Langar vegetarian practice; dairy is allowed.",
+          "descriptionZh": "同锡克庙 Langar 素食标准，保留乳制品",
+          "defaultChecked": false,
+          "ruleType": "ingredient_exclude",
+          "excludeTags": ["meat", "poultry", "seafood", "animal_fat", "animal_stock", "fish_sauce", "oyster_sauce", "gelatin", "blood"]
+        },
+        {
+          "id": "sikh_no_egg",
+          "nameEn": "No eggs",
+          "nameZh": "禁蛋",
+          "descriptionEn": "Eggs and egg-based ingredients.",
+          "descriptionZh": "鸡蛋及含蛋制品",
+          "defaultChecked": false,
+          "ruleType": "ingredient_exclude",
+          "excludeTags": ["egg"]
+        },
+        {
+          "id": "sikh_no_beef",
+          "nameEn": "No beef",
+          "nameZh": "禁牛肉",
+          "descriptionEn": "Cultural/traditional avoidance of beef.",
+          "descriptionZh": "传统习惯禁食牛肉及牛源制品",
+          "defaultChecked": false,
+          "ruleType": "ingredient_exclude",
+          "excludeTags": ["beef", "beef_fat", "beef_stock"]
+        }
+      ]
+    },
+    {
+      "id": "christianity_fasting",
+      "nameEn": "Christianity (Fasting)",
+      "nameZh": "基督教（斋期）",
+      "taboos": [
+        {
+          "id": "christian_no_land_meat",
+          "nameEn": "No land meat & poultry",
+          "nameZh": "禁陆生肉禽",
+          "descriptionEn": "Catholic Lent / Friday abstinence; fish and seafood are permitted.",
+          "descriptionZh": "天主教大斋期/周五守斋，允许食用鱼类与海鲜",
+          "defaultChecked": true,
+          "ruleType": "ingredient_exclude",
+          "excludeTags": ["meat", "poultry", "animal_fat", "animal_stock", "blood", "gelatin"]
+        },
+        {
+          "id": "christian_no_dairy_egg",
+          "nameEn": "No dairy & eggs (Orthodox fast)",
+          "nameZh": "禁乳制品与蛋（东正教严斋）",
+          "descriptionEn": "Excludes milk, butter, cheese, and eggs during Orthodox fasting periods.",
+          "descriptionZh": "东正教斋期排除乳制品与蛋类",
+          "defaultChecked": false,
+          "ruleType": "ingredient_exclude",
+          "excludeTags": ["dairy", "egg"]
+        },
+        {
+          "id": "christian_no_vertebrate_fish",
+          "nameEn": "No vertebrate fish (keep shellfish)",
+          "nameZh": "禁有脊椎鱼类（保留贝类）",
+          "descriptionEn": "Strict Orthodox fasting days exclude finfish while allowing shellfish.",
+          "descriptionZh": "东正教严斋日排除有脊椎鱼类，通常保留虾蟹贝类",
+          "defaultChecked": false,
+          "ruleType": "ingredient_exclude",
+          "excludeTags": ["fish", "fish_sauce"]
+        },
+        {
+          "id": "christian_no_oil_alcohol",
+          "nameEn": "No oil & alcohol (Strict fast days)",
+          "nameZh": "禁油与酒（极严斋日）",
+          "descriptionEn": "Strict Orthodox fast days abstaining from added oil and wine/alcohol.",
+          "descriptionZh": "东正教极严斋日避开食用油与酒精",
+          "defaultChecked": false,
+          "ruleType": "ingredient_exclude",
+          "excludeTags": ["alcohol", "cooking_wine", "cooking_oil"]
+        }
+      ]
+    }
+  ]
+}

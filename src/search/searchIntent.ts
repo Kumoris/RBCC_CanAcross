@@ -5,6 +5,8 @@ import type { Dish, Ingredient, MatchingProfile, Restaurant } from '../matching/
 import type { ParsedSearchIntent } from './mockIntentParser'
 import type { SearchFilters } from './search'
 
+export const searchPlaceholder = (zh: boolean) => zh ? '搜索菜品、餐厅或描述你的需求…' : 'Search dishes, restaurants or describe what you want...'
+
 export type Interpretation = Omit<ParsedSearchIntent, 'intent' | 'cuisines' | 'menuCategories' | 'flavorPreferences'>
 
 // Convert the demo vocabulary once. The dropdowns and chips then edit the same values.
@@ -13,12 +15,12 @@ const cuisineIds: Record<string, string> = {
   pure_vegetarian_venue: 'vegetarian', sichuan_hunan_hotpot: 'sichuan',
 }
 
-export function intentFilters(parsed: ParsedSearchIntent): SearchFilters {
+export function intentFilters(parsed: ParsedSearchIntent, live = false): SearchFilters {
   const { intent, cuisines, menuCategories, flavorPreferences, ...interpreted } = parsed
   return {
-    interpreted, cuisines: cuisines?.map(id => cuisineIds[id] ?? id) ?? [], districts: [],
+    interpreted, cuisines: cuisines?.map(id => live ? id : cuisineIds[id] ?? id) ?? [], districts: [],
     dishes: { ...emptyFilters, Category: menuCategories ?? [],
-      Flavour: flavorPreferences?.map(id => id === 'sweet' ? 'Sweet' : id) ?? [] },
+      Flavour: flavorPreferences?.map(id => !live && id === 'sweet' ? 'Sweet' : id) ?? [] },
   }
 }
 
