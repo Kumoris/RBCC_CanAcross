@@ -29,7 +29,7 @@ const demoSummaries: Record<string, string[][]> = {
   alex: [[], ['Peanuts', '花生'], [], []],
 }
 
-export function SettingsPage({ state, setDemoLanguage, ...props }: SwitchProps & { state: ReturnType<typeof useProfile>; setDemoLanguage: (zh: boolean) => void }) {
+export function SettingsPage({ editGuide, state, setDemoLanguage, ...props }: SwitchProps & { editGuide: () => void; state: ReturnType<typeof useProfile>; setDemoLanguage: (zh: boolean) => void }) {
   const { profile, sync, save, retry } = state
   const { user, change, zh } = props
   const [expanded, setExpanded] = useState(false)
@@ -70,6 +70,9 @@ export function SettingsPage({ state, setDemoLanguage, ...props }: SwitchProps &
     </section>
     <div className="settings-grid">
       <section className="settings-list" aria-label={t('Dining preferences', '饮食偏好')}>
+        {mine && <button className="setting-row" onClick={editGuide}>
+          <Pencil size={17} /><strong>{t('Edit dining questionnaire', '编辑饮食问卷')}</strong><ChevronRight className="row-arrow" />
+        </button>}
         {sections.map((key, i) => {
           const Icon = icons[key]
           const detail = mine ? summary[key].join(zh ? '、' : ', ') : demoSummaries[user.id]?.[i][zh ? 1 : 0]

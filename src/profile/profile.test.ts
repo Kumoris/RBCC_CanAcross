@@ -27,6 +27,20 @@ describe('My profile', () => {
     expect(fromGuide(toGuide(profile))?.answers).toEqual(profile.answers)
   })
 
+  it('keeps explicit empty answers and restrictions when only taste changes', () => {
+    const p = blank()
+    const info = { ...p.basicInfo, name: 'Test guest', country: 'MY', language: 'zh-CN' }
+    const answers = { ...p.answers, completed: ['diet', 'allergy'],
+      avoid: ['餐厅须有犹太洁食认证', '不吃猪肉', '不吃海鲜或部分水产'],
+      porkDetails: ['猪油'], seaDetails: ['鱼类'], other: 'Test note' }
+    const draft = toGuide(buildProfile(info, answers))
+    const edited = fromGuide({ ...draft, settings: { ...draft.settings,
+      taste: ['尝鲜'], done: { ...draft.settings.done, taste: 'answered', veg: 'skipped' } } })!
+    const saved = buildProfile(info, edited.answers)
+    expect(saved.basicInfo).toEqual(info)
+    expect(saved.answers).toEqual({ ...answers, completed: ['diet', 'allergy', 'taste'], taste: ['尝鲜'] })
+  })
+
   it('rebuilds the restaurant data after edits, discarding only inactive choices', () => {
     const p = blank()
     const saved = buildProfile(p.basicInfo, { ...p.answers, avoid: ['不吃猪肉'], porkDetails: ['猪油'], allergy: ['花生'] })

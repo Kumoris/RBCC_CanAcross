@@ -1,0 +1,31 @@
+dialog.user-onboarding {margin:auto;width:min(800px,94vw);max-width:94vw;max-height:92dvh;padding:0;border:0;border-radius:24px;background:#f6f6f6;color:#111;}
+.user-onboarding::backdrop {background:rgb(45 45 45 / 46%);}
+.user-onboarding .setup-window {display:flex;flex-direction:column;max-height:92dvh;}
+.user-onboarding .window-body {padding:clamp(18px,4vw,38px);overflow:auto;}
+.user-onboarding h1 {font:700 clamp(23px,3vw,34px)/1.2 inherit;font-family:inherit;font-size:clamp(23px,3vw,34px);font-weight:700;text-align:center;}
+.user-onboarding .window-subtitle,.user-onboarding .hint,.user-onboarding .field-intro {text-align:center;color:#555;margin:10px 0;}
+.user-onboarding .pick-grid {
+  display:grid;
+  grid-template-columns:repeat(2,minmax(0,1fr));
+  grid-auto-rows:1fr;
+  place-items:stretch;
+  gap:8px;
+  margin:12px 0;
+}
+.user-onboarding .custom-list {display:contents;}
+.user-onboarding .pick strong,.user-onboarding .pick span {min-width:0;overflow-wrap:anywhere;}
+.user-onboarding .pick,.user-onboarding .custom-card {background:white;border:1px solid #ddd;border-radius:14px;display:flex;align-items:center;gap:12px;min-height:48px;padding:9px 13px;text-align:left;}
+.user-onboarding .pick b,.user-onboarding .custom-check {order:-1;flex:none;width:23px;height:23px;border:1px solid #111;border-radius:4px;color:transparent;text-align:center;}
+.user-onboarding .chosen b,.user-onboarding .chosen .custom-check {background:#111;color:white;}
+.user-onboarding .section-card {border:0;background:#fff;color:#111;}
+.user-onboarding .section-card.completed {background:#e4e4e4;color:#595959;}
+.user-onboarding .section-card small {color:inherit;}
+.user-onboarding small {display:block;color:#555;}
+.user-onboarding .section-icon {order:-2;width:22px;flex:none;}
+.user-onboarding .custom-card {background:#eee;}
+.user-onboarding .custom-card input,.user-onboarding textarea {min-width:0;width:100%;padding:4px;}
+.user-onboarding footer {display:flex;justify-content:space-between;align-items:center;gap:10px;padding:14px 5%;border-top:1px solid #ddd;}
+.user-onboarding footer button {background:#f28c28;color:#111;border-radius:14px;min-height:56px;padding:12px 20px;font-weight:bold;}
+.user-onboarding footer button:disabled {visibility:hidden;}
+.user-onboarding .taste-context {display:block;text-align:right;font-size:12px;}
+@media(max-width:600px){.user-onboarding .pick-grid{grid-template-columns:1fr;}}
