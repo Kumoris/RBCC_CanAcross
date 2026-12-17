@@ -1,0 +1,60 @@
+[
+  {
+    "id": "amir",
+    "name": "Amir",
+    "homeCountry": "MY",
+    "country": "Malaysia",
+    "profile": "Halal",
+    "templates": [
+      "halal"
+    ],
+    "allergens": [],
+    "customExclusions": [],
+    "language": "en",
+    "avatar": "/images/amir.webp"
+  },
+  {
+    "id": "maya",
+    "name": "Maya",
+    "homeCountry": "GB",
+    "country": "UK",
+    "profile": "Vegetarian",
+    "templates": [
+      "vegetarian"
+    ],
+    "allergens": [],
+    "customExclusions": [],
+    "language": "en",
+    "avatar": "/images/maya.webp"
+  },
+  {
+    "id": "linh",
+    "name": "Linh",
+    "homeCountry": "VN",
+    "country": "Vietnam",
+    "profile": "Soft & silky",
+    "templates": [],
+    "allergens": [],
+    "customExclusions": [],
+    "language": "en",
+    "likes": [
+      "silky",
+      "soft"
+    ],
+    "avatar": "/images/linh.webp"
+  },
+  {
+    "id": "alex",
+    "name": "Alex",
+    "homeCountry": "US",
+    "country": "USA",
+    "profile": "Peanut allergy",
+    "templates": [],
+    "allergens": [
+      "peanut"
+    ],
+    "customExclusions": [],
+    "language": "en",
+    "avatar": "/images/alex.webp"
+  }
+]

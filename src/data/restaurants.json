@@ -1,0 +1,106 @@
+[
+  {
+    "id": "jade",
+    "nameEn": "[Mock] Jade Kopitiam",
+    "nameZh": "翡翠茶室",
+    "cuisine": "Malaysian café",
+    "cuisineCountries": [
+      "MY"
+    ],
+    "district": "Yuexiu",
+    "priceLevel": "¥",
+    "halalCertified": false,
+    "image": "/images/jade.webp"
+  },
+  {
+    "id": "palm",
+    "nameEn": "[Mock] Palm & Spice",
+    "nameZh": "棕榈香厨",
+    "cuisine": "Malaysian",
+    "cuisineCountries": [
+      "MY"
+    ],
+    "district": "Tianhe",
+    "priceLevel": "¥¥",
+    "halalCertified": true,
+    "image": "/images/palm.webp"
+  },
+  {
+    "id": "oak",
+    "nameEn": "[Mock] The Old Oak",
+    "nameZh": "老橡树",
+    "cuisine": "British pub",
+    "cuisineCountries": [
+      "GB"
+    ],
+    "district": "Haizhu",
+    "priceLevel": "¥¥",
+    "halalCertified": false,
+    "image": "/images/oak.webp"
+  },
+  {
+    "id": "willow",
+    "nameEn": "[Mock] Willow Tea Room",
+    "nameZh": "柳岸茶室",
+    "cuisine": "British tea room",
+    "cuisineCountries": [
+      "GB"
+    ],
+    "district": "Liwan",
+    "priceLevel": "¥¥¥",
+    "halalCertified": false,
+    "image": "/images/willow.webp"
+  },
+  {
+    "id": "lotus",
+    "nameEn": "[Mock] Lotus House",
+    "nameZh": "莲花小馆",
+    "cuisine": "Vietnamese",
+    "cuisineCountries": [
+      "VN"
+    ],
+    "district": "Tianhe",
+    "priceLevel": "¥¥",
+    "halalCertified": false,
+    "image": "/images/lotus.webp"
+  },
+  {
+    "id": "lantern",
+    "nameEn": "[Mock] Lantern Kitchen",
+    "nameZh": "灯笼小厨",
+    "cuisine": "Vietnamese café",
+    "cuisineCountries": [
+      "VN"
+    ],
+    "district": "Yuexiu",
+    "priceLevel": "¥",
+    "halalCertified": false,
+    "image": "/images/lantern.webp"
+  },
+  {
+    "id": "diner",
+    "nameEn": "[Mock] Sunrise Diner",
+    "nameZh": "晨光餐厅",
+    "cuisine": "American diner",
+    "cuisineCountries": [
+      "US"
+    ],
+    "district": "Tianhe",
+    "priceLevel": "¥¥",
+    "halalCertified": false,
+    "image": "/images/diner.webp"
+  },
+  {
+    "id": "hearth",
+    "nameEn": "[Mock] Copper Hearth",
+    "nameZh": "铜炉餐厅",
+    "cuisine": "American grill",
+    "cuisineCountries": [
+      "US"
+    ],
+    "district": "Haizhu",
+    "priceLevel": "¥¥¥",
+    "halalCertified": false,
+    "image": "/images/hearth.webp"
+  }
+]

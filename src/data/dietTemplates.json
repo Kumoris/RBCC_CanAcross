@@ -1,0 +1,57 @@
+{
+  "halal": [
+    "pork",
+    "alcohol"
+  ],
+  "vegetarian": [
+    "meat",
+    "poultry",
+    "seafood",
+    "animal_fat",
+    "animal_stock",
+    "fish_sauce",
+    "oyster_sauce"
+  ],
+  "vegan": [
+    "meat",
+    "poultry",
+    "seafood",
+    "animal_fat",
+    "animal_stock",
+    "fish_sauce",
+    "oyster_sauce",
+    "egg",
+    "dairy",
+    "honey"
+  ],
+  "hindu_vegetarian": [
+    "meat",
+    "poultry",
+    "seafood",
+    "animal_fat",
+    "animal_stock",
+    "fish_sauce",
+    "oyster_sauce",
+    "egg",
+    "beef"
+  ],
+  "jain": [
+    "meat",
+    "poultry",
+    "seafood",
+    "animal_fat",
+    "animal_stock",
+    "fish_sauce",
+    "oyster_sauce",
+    "egg",
+    "dairy",
+    "honey",
+    "root_vegetable",
+    "onion",
+    "garlic",
+    "potato",
+    "carrot",
+    "ginger",
+    "radish"
+  ]
+}

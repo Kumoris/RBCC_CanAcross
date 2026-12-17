@@ -1,0 +1,683 @@
+[
+  {
+    "id": "rolls",
+    "restaurantId": "jade",
+    "nameEn": "Shrimp Rice Rolls",
+    "nameZh": "鲜虾肠粉",
+    "image": "/images/rolls.webp",
+    "ingredients": [
+      {
+        "ingredientId": "rice_flour",
+        "source": "merchant_confirmed"
+      },
+      {
+        "ingredientId": "shrimp",
+        "source": "merchant_confirmed"
+      },
+      {
+        "ingredientId": "soy_sauce",
+        "source": "merchant_confirmed"
+      },
+      {
+        "ingredientId": "water",
+        "source": "merchant_confirmed"
+      },
+      {
+        "ingredientId": "scallion",
+        "source": "merchant_confirmed"
+      },
+      {
+        "ingredientId": "sesame",
+        "source": "merchant_confirmed"
+      }
+    ],
+    "mayContain": [],
+    "isGuangzhouClassic": true,
+    "familiarComparisons": [
+      {
+        "country": "VN",
+        "text": "Like Vietnamese bánh cuốn — soft and silky"
+      },
+      {
+        "country": "MY",
+        "text": "Like Malaysian chee cheong fun"
+      }
+    ]
+  },
+  {
+    "id": "chicken",
+    "restaurantId": "palm",
+    "nameEn": "Soy Sauce Chicken",
+    "nameZh": "豉油鸡",
+    "image": "/images/chicken.webp",
+    "ingredients": [
+      {
+        "ingredientId": "chicken",
+        "source": "merchant_confirmed"
+      },
+      {
+        "ingredientId": "soy_sauce",
+        "source": "merchant_confirmed"
+      },
+      {
+        "ingredientId": "ginger",
+        "source": "merchant_confirmed"
+      },
+      {
+        "ingredientId": "scallion",
+        "source": "merchant_confirmed"
+      },
+      {
+        "ingredientId": "sugar",
+        "source": "merchant_confirmed"
+      },
+      {
+        "ingredientId": "spices",
+        "source": "merchant_confirmed"
+      },
+      {
+        "ingredientId": "peanut_oil",
+        "source": "merchant_confirmed"
+      },
+      {
+        "ingredientId": "bok_choy",
+        "source": "merchant_confirmed"
+      }
+    ],
+    "mayContain": [],
+    "isGuangzhouClassic": true
+  },
+  {
+    "id": "pudding",
+    "restaurantId": "willow",
+    "nameEn": "Double Skin Milk Pudding",
+    "nameZh": "双皮奶",
+    "image": "/images/pudding.webp",
+    "ingredients": [
+      {
+        "ingredientId": "milk",
+        "source": "merchant_confirmed"
+      },
+      {
+        "ingredientId": "egg",
+        "source": "merchant_confirmed"
+      },
+      {
+        "ingredientId": "sugar",
+        "source": "merchant_confirmed"
+      },
+      {
+        "ingredientId": "red_bean",
+        "source": "merchant_confirmed"
+      }
+    ],
+    "mayContain": [],
+    "isGuangzhouClassic": true,
+    "familiarComparisons": [
+      {
+        "country": "GB",
+        "text": "Like a soft baked custard"
+      },
+      {
+        "country": "VN",
+        "text": "Silky and smooth like bánh flan"
+      }
+    ]
+  },
+  {
+    "id": "har-gow",
+    "restaurantId": "lotus",
+    "nameEn": "Har Gow",
+    "nameZh": "虾饺",
+    "image": "/images/har-gow.webp",
+    "ingredients": [
+      {
+        "ingredientId": "shrimp",
+        "source": "merchant_confirmed"
+      },
+      {
+        "ingredientId": "wheat_starch",
+        "source": "merchant_confirmed"
+      },
+      {
+        "ingredientId": "water",
+        "source": "merchant_confirmed"
+      },
+      {
+        "ingredientId": "salt",
+        "source": "merchant_confirmed"
+      }
+    ],
+    "mayContain": [
+      {
+        "ingredientId": "lard",
+        "reason": "Pork fat is often added to the shrimp filling."
+      }
+    ],
+    "isGuangzhouClassic": true
+  },
+  {
+    "id": "tarts",
+    "restaurantId": "willow",
+    "nameEn": "Cantonese Egg Tarts",
+    "nameZh": "广式蛋挞",
+    "image": "/images/tarts.webp",
+    "ingredients": [
+      {
+        "ingredientId": "egg",
+        "source": "merchant_confirmed"
+      },
+      {
+        "ingredientId": "wheat_flour",
+        "source": "merchant_confirmed"
+      },
+      {
+        "ingredientId": "milk",
+        "source": "merchant_confirmed"
+      },
+      {
+        "ingredientId": "butter",
+        "source": "merchant_confirmed"
+      },
+      {
+        "ingredientId": "sugar",
+        "source": "merchant_confirmed"
+      }
+    ],
+    "mayContain": [],
+    "isGuangzhouClassic": true,
+    "familiarComparisons": [
+      {
+        "country": "GB",
+        "text": "Like a British custard tart"
+      },
+      {
+        "country": "US",
+        "text": "Like a miniature custard pie"
+      }
+    ]
+  },
+  {
+    "id": "edamame-chicken",
+    "restaurantId": "hearth",
+    "nameEn": "Classic Edamame Braised Chicken",
+    "nameZh": "经典毛豆烧鸡",
+    "image": "/images/edamame-chicken.webp",
+    "ingredients": [
+      {
+        "ingredientId": "chicken",
+        "source": "merchant_confirmed"
+      },
+      {
+        "ingredientId": "edamame",
+        "source": "merchant_confirmed"
+      },
+      {
+        "ingredientId": "rapeseed_oil",
+        "source": "merchant_confirmed"
+      },
+      {
+        "ingredientId": "lard",
+        "source": "merchant_confirmed"
+      },
+      {
+        "ingredientId": "ginger",
+        "source": "merchant_confirmed"
+      },
+      {
+        "ingredientId": "garlic",
+        "source": "merchant_confirmed"
+      },
+      {
+        "ingredientId": "chopped_chili",
+        "source": "merchant_confirmed"
+      },
+      {
+        "ingredientId": "pork_skin_jelly",
+        "source": "merchant_confirmed"
+      },
+      {
+        "ingredientId": "maodou_chicken_sauce",
+        "source": "merchant_confirmed"
+      }
+    ],
+    "mayContain": [],
+    "isGuangzhouClassic": false
+  },
+  {
+    "id": "gai-lan",
+    "restaurantId": "oak",
+    "nameEn": "Gai Lan in Oyster Sauce",
+    "nameZh": "蚝油芥兰",
+    "image": "/images/gai-lan.webp",
+    "ingredients": [
+      {
+        "ingredientId": "gai_lan",
+        "source": "merchant_confirmed"
+      },
+      {
+        "ingredientId": "garlic",
+        "source": "merchant_confirmed"
+      },
+      {
+        "ingredientId": "oyster_sauce",
+        "source": "brand_disclosed"
+      },
+      {
+        "ingredientId": "rapeseed_oil",
+        "source": "brand_disclosed"
+      }
+    ],
+    "mayContain": [],
+    "isGuangzhouClassic": true
+  },
+  {
+    "id": "fish",
+    "restaurantId": "lotus",
+    "nameEn": "Cantonese Steamed Fish",
+    "nameZh": "清蒸鲈鱼",
+    "image": "/images/fish.webp",
+    "ingredients": [
+      {
+        "ingredientId": "fish",
+        "source": "brand_disclosed"
+      },
+      {
+        "ingredientId": "ginger",
+        "source": "brand_disclosed"
+      },
+      {
+        "ingredientId": "scallion",
+        "source": "brand_disclosed"
+      },
+      {
+        "ingredientId": "soy_sauce",
+        "source": "brand_disclosed"
+      },
+      {
+        "ingredientId": "rapeseed_oil",
+        "source": "brand_disclosed"
+      },
+      {
+        "ingredientId": "chopped_chili",
+        "source": "brand_disclosed"
+      }
+    ],
+    "mayContain": [],
+    "isGuangzhouClassic": true
+  },
+  {
+    "id": "congee",
+    "restaurantId": "lantern",
+    "nameEn": "Pork & Peanut Congee",
+    "nameZh": "花生瘦肉粥",
+    "image": "/images/congee.webp",
+    "ingredients": [
+      {
+        "ingredientId": "rice",
+        "source": "brand_disclosed"
+      },
+      {
+        "ingredientId": "pork",
+        "source": "brand_disclosed"
+      },
+      {
+        "ingredientId": "water",
+        "source": "brand_disclosed"
+      },
+      {
+        "ingredientId": "peanut",
+        "source": "brand_disclosed"
+      },
+      {
+        "ingredientId": "ginger",
+        "source": "brand_disclosed"
+      },
+      {
+        "ingredientId": "scallion",
+        "source": "brand_disclosed"
+      },
+      {
+        "ingredientId": "salt",
+        "source": "brand_disclosed"
+      }
+    ],
+    "mayContain": [],
+    "isGuangzhouClassic": true,
+    "familiarComparisons": [
+      {
+        "country": "VN",
+        "text": "Like a bowl of Vietnamese cháo"
+      }
+    ]
+  },
+  {
+    "id": "sesame-balls",
+    "restaurantId": "jade",
+    "nameEn": "Sesame Balls",
+    "nameZh": "煎堆",
+    "image": "/images/sesame-balls.webp",
+    "ingredients": [
+      {
+        "ingredientId": "rice_flour",
+        "source": "brand_disclosed"
+      },
+      {
+        "ingredientId": "sesame",
+        "source": "brand_disclosed"
+      },
+      {
+        "ingredientId": "red_bean",
+        "source": "brand_disclosed"
+      },
+      {
+        "ingredientId": "sugar",
+        "source": "brand_disclosed"
+      },
+      {
+        "ingredientId": "rapeseed_oil",
+        "source": "brand_disclosed"
+      }
+    ],
+    "mayContain": [
+      {
+        "ingredientId": "peanut",
+        "reason": "The filling may include crushed peanuts."
+      }
+    ],
+    "isGuangzhouClassic": true,
+    "familiarComparisons": [
+      {
+        "country": "VN",
+        "text": "Like bánh cam with a crisp sesame crust"
+      }
+    ]
+  },
+  {
+    "id": "chow-fun",
+    "restaurantId": "hearth",
+    "nameEn": "Beef Chow Fun",
+    "nameZh": "干炒牛河",
+    "image": "/images/chow-fun.webp",
+    "ingredients": [
+      {
+        "ingredientId": "rice_noodles",
+        "source": "merchant_confirmed"
+      },
+      {
+        "ingredientId": "beef",
+        "source": "merchant_confirmed"
+      },
+      {
+        "ingredientId": "bean_sprouts",
+        "source": "merchant_confirmed"
+      },
+      {
+        "ingredientId": "scallion",
+        "source": "merchant_confirmed"
+      },
+      {
+        "ingredientId": "soy_sauce",
+        "source": "merchant_confirmed"
+      },
+      {
+        "ingredientId": "peanut_oil",
+        "source": "ai_inferred"
+      },
+      {
+        "ingredientId": "shaoxing_wine",
+        "source": "ai_inferred"
+      }
+    ],
+    "mayContain": [],
+    "isGuangzhouClassic": true
+  },
+  {
+    "id": "wonton",
+    "restaurantId": "lantern",
+    "nameEn": "Wonton Noodle Soup",
+    "nameZh": "云吞面",
+    "image": "/images/wonton.webp",
+    "ingredients": [
+      {
+        "ingredientId": "shrimp",
+        "source": "merchant_confirmed"
+      },
+      {
+        "ingredientId": "wheat_flour",
+        "source": "merchant_confirmed"
+      },
+      {
+        "ingredientId": "egg",
+        "source": "merchant_confirmed"
+      },
+      {
+        "ingredientId": "bok_choy",
+        "source": "merchant_confirmed"
+      },
+      {
+        "ingredientId": "water",
+        "source": "merchant_confirmed"
+      },
+      {
+        "ingredientId": "scallion",
+        "source": "merchant_confirmed"
+      },
+      {
+        "ingredientId": "fish_sauce",
+        "source": "ai_inferred"
+      }
+    ],
+    "mayContain": [
+      {
+        "ingredientId": "pork_bone_broth",
+        "reason": "The broth is often made with pork bones."
+      }
+    ],
+    "isGuangzhouClassic": true
+  },
+  {
+    "id": "douhua",
+    "restaurantId": "palm",
+    "nameEn": "Ginger Tofu Pudding",
+    "nameZh": "姜汁豆花",
+    "image": "/images/douhua.webp",
+    "ingredients": [
+      {
+        "ingredientId": "tofu",
+        "source": "brand_disclosed"
+      },
+      {
+        "ingredientId": "ginger",
+        "source": "brand_disclosed"
+      },
+      {
+        "ingredientId": "sugar",
+        "source": "brand_disclosed"
+      },
+      {
+        "ingredientId": "water",
+        "source": "brand_disclosed"
+      }
+    ],
+    "mayContain": [],
+    "isGuangzhouClassic": true,
+    "familiarComparisons": [
+      {
+        "country": "VN",
+        "text": "Like tàu hũ with sweet ginger syrup"
+      },
+      {
+        "country": "MY",
+        "text": "Like warm tau fu fah"
+      }
+    ]
+  },
+  {
+    "id": "turnip-cake",
+    "restaurantId": "oak",
+    "nameEn": "Pan-Fried Turnip Cake",
+    "nameZh": "香煎萝卜糕",
+    "image": "/images/turnip-cake.webp",
+    "ingredients": [
+      {
+        "ingredientId": "radish",
+        "source": "ai_inferred"
+      },
+      {
+        "ingredientId": "rice_flour",
+        "source": "ai_inferred"
+      },
+      {
+        "ingredientId": "pork",
+        "source": "ai_inferred"
+      },
+      {
+        "ingredientId": "dried_shrimp",
+        "source": "ai_inferred"
+      },
+      {
+        "ingredientId": "rapeseed_oil",
+        "source": "ai_inferred"
+      },
+      {
+        "ingredientId": "salt",
+        "source": "ai_inferred"
+      }
+    ],
+    "mayContain": [],
+    "isGuangzhouClassic": true
+  },
+  {
+    "id": "pork-buns",
+    "restaurantId": "jade",
+    "nameEn": "Char Siu Bao",
+    "nameZh": "叉烧包",
+    "image": "/images/pork-buns.webp",
+    "ingredients": [
+      {
+        "ingredientId": "wheat_flour",
+        "source": "brand_disclosed"
+      },
+      {
+        "ingredientId": "pork",
+        "source": "brand_disclosed"
+      },
+      {
+        "ingredientId": "honey",
+        "source": "brand_disclosed"
+      },
+      {
+        "ingredientId": "soy_sauce",
+        "source": "brand_disclosed"
+      },
+      {
+        "ingredientId": "water",
+        "source": "brand_disclosed"
+      }
+    ],
+    "mayContain": [],
+    "isGuangzhouClassic": true
+  },
+  {
+    "id": "bok-choy",
+    "restaurantId": "diner",
+    "nameEn": "Shiitake & Bok Choy",
+    "nameZh": "香菇小白菜",
+    "image": "/images/bok-choy.webp",
+    "ingredients": [
+      {
+        "ingredientId": "bok_choy",
+        "source": "brand_disclosed"
+      },
+      {
+        "ingredientId": "mushroom",
+        "source": "brand_disclosed"
+      },
+      {
+        "ingredientId": "garlic",
+        "source": "brand_disclosed"
+      },
+      {
+        "ingredientId": "soy_sauce",
+        "source": "brand_disclosed"
+      },
+      {
+        "ingredientId": "rapeseed_oil",
+        "source": "brand_disclosed"
+      }
+    ],
+    "mayContain": [],
+    "isGuangzhouClassic": false
+  },
+  {
+    "id": "mango",
+    "restaurantId": "diner",
+    "nameEn": "Mango Pomelo Sago",
+    "nameZh": "杨枝甘露",
+    "image": "/images/mango.webp",
+    "ingredients": [
+      {
+        "ingredientId": "mango",
+        "source": "ai_inferred"
+      },
+      {
+        "ingredientId": "pomelo",
+        "source": "ai_inferred"
+      },
+      {
+        "ingredientId": "sago",
+        "source": "ai_inferred"
+      },
+      {
+        "ingredientId": "coconut_milk",
+        "source": "ai_inferred"
+      },
+      {
+        "ingredientId": "sugar",
+        "source": "ai_inferred"
+      }
+    ],
+    "mayContain": [],
+    "isGuangzhouClassic": false
+  },
+  {
+    "id": "fried-rice",
+    "restaurantId": "lotus",
+    "nameEn": "XO Shrimp Fried Rice",
+    "nameZh": "XO酱虾仁炒饭",
+    "image": "/images/fried-rice.webp",
+    "ingredients": [
+      {
+        "ingredientId": "rice",
+        "source": "merchant_confirmed"
+      },
+      {
+        "ingredientId": "shrimp",
+        "source": "merchant_confirmed"
+      },
+      {
+        "ingredientId": "egg",
+        "source": "merchant_confirmed"
+      },
+      {
+        "ingredientId": "scallion",
+        "source": "merchant_confirmed"
+      },
+      {
+        "ingredientId": "xo_sauce",
+        "source": "ai_inferred"
+      },
+      {
+        "ingredientId": "chicken_powder",
+        "source": "ai_inferred"
+      },
+      {
+        "ingredientId": "peanut_oil",
+        "source": "ai_inferred"
+      }
+    ],
+    "mayContain": [],
+    "isGuangzhouClassic": false
+  }
+]
