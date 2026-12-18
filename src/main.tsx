@@ -136,26 +136,28 @@ function App() {
   return (
     <Suspense fallback={loading}>
       <Header {...picker} startSearch={visit.startSearch} />
-      {(editing || firstVisit) && <Onboarding initial={toGuide(state.profile).settings} zh={zh}
-        onCancel={editing ? () => setEditing(false) : undefined}
-        onComplete={settings => {
-          const imported = fromGuide({ version: 1, initialized: true, settings })
-          if (!imported) return false
-          state.save(buildProfile(state.profile.basicInfo, imported.answers))
-          setEditing(false)
-          return true
-        }} />}
+      {(editing || firstVisit) && <Suspense fallback={null}>
+        <Onboarding initial={toGuide(state.profile).settings} zh={zh}
+          onCancel={editing ? () => setEditing(false) : undefined}
+          onComplete={settings => {
+            const imported = fromGuide({ version: 1, initialized: true, settings })
+            if (!imported) return false
+            state.save(buildProfile(state.profile.basicInfo, imported.answers))
+            setEditing(false)
+            return true
+          }} />
+      </Suspense>}
       <main className="wrap">
         <EligibilityProvider userId={user.id} profile={activeProfile}>
           {!firstVisit && catalog === null && import.meta.env.VITE_CATALOG !== 'mock' && (pathname === '/' || pathname === '/search') &&
             <p role="status">{zh ? '广州目录暂不可用，当前展示模拟数据。' : 'Guangzhou catalog unavailable. Showing mock data.'}</p>}
-          {!firstVisit && catalog && <Activity mode={pathname === '/' ? 'visible' : 'hidden'}>
+          {catalog && <Activity mode={pathname === '/' ? 'visible' : 'hidden'}>
             <Greeting user={user} zh={zh} />
             <Results key={scope} user={user} zh={zh} tab={tab} setTab={setTab} taste={visit.taste}
               live={{ catalog, profile, filters: session.filters,
                 setFilters: update => setSession(prev => ({ ...prev, filters: update(prev.filters) })) }} />
           </Activity>}
-          {!firstVisit && <Routes>
+          {(!firstVisit || pathname === '/') && <Routes>
             <Route path="/" element={catalog ? <></> : catalog === undefined ? loading : <>
               <Greeting user={user} zh={zh} />
               <Results key={user.id} user={user} zh={zh} tab={tab} setTab={setTab} taste={visit.taste} discover={visit.discover} />
