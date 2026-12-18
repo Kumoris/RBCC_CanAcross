@@ -117,6 +117,7 @@ export function CatalogSearchResults({ catalog, restore, zh, userId, query, tab,
     {selected && <DishDetailSheet userId={userId} dishId={selected.dishId} profile={profile}
       extras={params.dishes.extras} overrideAllergens={params.dishes.overrideAllergens}
       radiusOverride={interpreted?.radiusKm} cuisines={params.dishes.cuisines}
+      nearbyVenueCount={selected.nearbyVenueCount}
       fallbackPhoto={selected.dishImage ?? undefined} zh={zh} browse={browse} showNearbyVenues close={() => select(undefined)} />}
   </>
 }

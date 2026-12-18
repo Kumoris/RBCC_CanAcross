@@ -109,6 +109,7 @@ export const CatalogDiscover = memo(function CatalogDiscover({ userId, active, z
     {selectedDish && (
       <DishDetailSheet userId={userId} cuisines={cuisines}
         dishId={selectedDish.dishId}
+        nearbyVenueCount={selectedDish.nearbyVenueCount}
         fallbackPhoto={selectedDish.dishImage ?? undefined}
         profile={profile}
         pausedNeeds={sharedFilters.pausedNeeds}
