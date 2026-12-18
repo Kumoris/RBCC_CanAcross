@@ -1,3 +1,6 @@
+import { manualFragment } from '../ai/manual.js'
+import type { Requirement } from '../ai/types'
+import { vegetarianRules } from '../ai/vocabulary.js'
 import religionFiltersRaw from '../data/religionFilters.json'
 import { ingredientTags, normalizeTag } from '../matching/ingredientRules'
 import { normalizeProfile } from '../matching/normalizeProfile'
@@ -12,6 +15,7 @@ type ReligionTabooItem = {
   descriptionZh?: string
   descriptionEn?: string
   ruleType: string
+  excludeTags?: string[]
   certificationRule?: {
     mode: string
     certifications: string[]
@@ -56,22 +60,56 @@ function foods(ids: string[], allergy = false) {
   return join([...items].flatMap(id => labels.get(id) ?? []), allergy)
 }
 
-const allergyPrompt = /过敏$|^allergic to | allergy$/i
 const permission = /^我?(能吃|可以吃|可以食用|可以喝|能喝|可以用|可以加|不过敏|没有过敏)|不过敏[。.!！]?$|^i (can (eat|drink|have)|am not allergic|have no allergies)\b/i
-const identity = /^(姓名|国籍|宗教|信仰|name|religion|nationality)\s*[：:]|^(我叫|我的名字是|my name is )|^(我是|我信仰|信奉)?(穆斯林|伊斯兰教|犹太教|佛教|印度教|基督教|天主教)(徒|信徒)?[。.！!]?$|^(i am |i['’]m )?(a )?(muslim|christian|jewish|hindu|buddhist|catholic|jew)[.!]?$/i
+const identity = /^(?:我来自|i(?: am|['’]m) from )|^(姓名|国籍|宗教|信仰|name|religion|nationality)\s*[：:]|^(我叫|我的名字是|my name is )|^(我是|我信仰|信奉)?(穆斯林|伊斯兰教|犹太教|佛教|印度教|基督教|天主教)(徒|信徒)?[。.！!]?$|^(i am |i['’]m )?(a )?(muslim|christian|jewish|hindu|buddhist|catholic|jew)[.!]?$/i
+
+// Standard foods use the same IDs and local sentences as preset answers.
+// A confirmed translation describes one requirement, never the entire draft:
+// a removed tag or an earlier translation must not reappear on staff copies.
+function cardInputs(profile: Profile) {
+  const r = profile.restaurantMatching
+  const named = new Map<string, Pair>()
+  const addDiet = (name: string, item?: Requirement) => {
+    const sentence = diets.get(name)
+    if (sentence) named.set(name, item?.edited ? pair(item.textZh, item.textEn) : sentence)
+  }
+  if (r.restrictions.includes('吃素')) addDiet('吃素')
+  addDiet(r.vegetarian || profile.answers?.veg || '')
+  const vegExtras = new Set([...(r.vegExtra ?? []), ...(profile.answers?.vegExtra ?? [])])
+  const editedVenues = new Map<string, Pair>()
+  const standard: Requirement[] = []
+  const notes: Requirement[] = []
+  for (const item of r.interpreted ?? []) {
+    const { canonicalId: id, type, requiresClarification } = item
+    if (!id || requiresClarification || type === 'conditional' || type === 'preference' || type === 'unresolved') {
+      notes.push(item)
+    } else if (type === 'vegetarian') {
+      const name = vegetarianRules.get(id)
+      if (name && id.endsWith('_venue')) {
+        vegExtras.add(name)
+        if (item.edited) editedVenues.set(name, pair(item.textZh, item.textEn))
+      } else if (name) addDiet(name, item)
+    } else {
+      standard.push(item)
+      if (item.edited) notes.push(item)
+    }
+  }
+  if (named.size > 1) named.delete('吃素')
+  if (named.has('纯素')) for (const name of named.keys()) if (name !== '纯素') named.delete(name)
+  // Named diets have their own sentences. Omit inferred groups here so that
+  // a vegetarian's explicit lard request survives the animal-fat grouping.
+  // Unmapped notes already have confirmed wording, so they must not also
+  // appear in the legacy "untranslated" fallback.
+  const c = normalizeProfile({ ...profile, restaurantMatching: {
+    ...r, interpreted: standard, vegetarian: named.size ? '' : r.vegetarian,
+    restrictions: r.restrictions.filter(value => value !== '吃素'),
+  } }, vocabulary)
+  return { c, named, vegExtras, editedVenues, standard, notes }
+}
 
 export function genericCard(profile: Profile): DietaryCard {
   const r = profile.restaurantMatching
-  const answers = profile.answers
-  const vegChoice = r.vegetarian || answers?.veg || ''
-  const vegExtras = [...new Set([...(r.vegExtra ?? []), ...(answers?.vegExtra ?? [])])]
-  const diet = diets.get(vegChoice) ?? (r.restrictions.includes('吃素') ? diets.get('吃素') : undefined)
-  // A named diet has its own sentence. Normalize the other explicit choices
-  // without the matching engine's inferred diet groups, so that e.g. a
-  // vegetarian's explicit lard request survives the animal-fat grouping.
-  const c = normalizeProfile(diet ? { ...profile, restaurantMatching: {
-    ...r, vegetarian: '', restrictions: r.restrictions.filter(value => value !== '吃素'),
-  } } : profile, vocabulary)
+  const { c, named, vegExtras, editedVenues, standard, notes } = cardInputs(profile)
   const notices: Pair[] = []
   const sections: CardSection[] = []
   function section(category: Category, title?: Pair) {
@@ -91,11 +129,12 @@ export function genericCard(profile: Profile): DietaryCard {
   if (allergens.has('milk')) {
     const custom = r.customRestrictions.flatMap(note => note.split(/[,，、;；\n]/)).map(item => item.trim())
     const dairyAllergy = r.allergens.some(a => a.status === 'confirmed' && normalizeTag(a.name) === 'dairy')
-      || custom.some(item => allergyPrompt.test(item) && normalizeTag(item
-        .replace(/^(?:allergic to |对)/i, '').replace(/(?:过敏| allergy)$/i, '')) === 'dairy')
+      || standard.some(item => item.type === 'allergy' && item.canonicalId === 'dairy')
+      || custom.some(item => manualFragment(item).allergy && normalizeTag(manualFragment(item).name) === 'dairy')
     if (!dairyAllergy) {
       allergens.delete('dairy')
       if (c.sources.dairy?.some(source => source === 'vegetarian' || source === 'diet')
+        || standard.some(item => item.type === 'restriction' && item.canonicalId === 'dairy')
         || custom.some(item => normalizeTag(item.replace(/^(?:不能使用|不吃|不要|避免|避开|不含|no |avoid )/i, '')) === 'dairy')) {
         exclusions.add('dairy')
       }
@@ -107,8 +146,8 @@ export function genericCard(profile: Profile): DietaryCard {
     exclusions.delete(id)
     notices.push(pair('部分食材暂时无法翻译，请在设置中核对。', 'Check the untranslated ingredients in Settings.'))
   }
-  const dietConflict = r.vegetarian === '非素食' && r.restrictions.includes('吃素')
-  let conflict = dietConflict
+  const dietConflict = r.vegetarian === '非素食' && named.size > 0
+  let conflict = dietConflict || named.size > 1
   if (c.uncertainAllergens) notices.push(pair('部分过敏原尚未确认。请先在设置中补充。', 'Confirm any unknown allergens in Settings before showing your card.'))
   for (const value of c.unresolvedRestrictions) {
     if (value === '不吃海鲜或部分水产') {
@@ -119,7 +158,7 @@ export function genericCard(profile: Profile): DietaryCard {
       || permission.test(value) || identity.test(value)) {
       conflict = true
     } else if (r.allergens.some(a => a.name === value && a.status === 'confirmed')
-      || (allergyPrompt.test(value) && !r.allergens.some(a => a.name === value))) {
+      || (manualFragment(value).allergy && !r.allergens.some(a => a.name === value))) {
       originalAllergies.add(value)
     } else if (!r.allergens.some(a => a.name === value)) {
       originalRestrictions.add(value)
@@ -131,16 +170,47 @@ export function genericCard(profile: Profile): DietaryCard {
   if (r.vegetarian === '自定义' && !r.vegAvoid.length) notices.push(pair(
     '请在设置中补充自定义素食范围。', 'Specify your custom vegetarian exclusions in Settings.'))
 
+  const allergyNotes: Pair[] = []
+  const restrictionNotes: Pair[] = []
+  const requests: Pair[] = []
+  const editedChecks = new Set<string>()
+  // Explicit edits below replace a template, never the underlying requirement.
+  const statedAllergens = new Set(allergens)
+  const statedExclusions = new Set(exclusions)
+  const seen = new Set<string>()
+  if (notes.some(item => item.requiresClarification && item.type !== 'preference')) {
+    notices.push(pair('部分要求仍需向餐厅核实。', 'Please check the unresolved requirements with the restaurant.'))
+  }
+  for (const item of notes) {
+    const { canonicalId: id, type, textZh, textEn } = item
+    // A separate preference or ordinary restriction never weakens an allergy.
+    if (id && (type === 'restriction' || type === 'preference') && statedAllergens.has(id)) continue
+    if (id && type === 'preference' && statedExclusions.has(id)) continue
+    const key = type + '\n' + textZh + '\n' + textEn
+    if (seen.has(key)) continue
+    seen.add(key)
+    // Only an explicit edit replaces the standard sentence. Pending conditions
+    // are additional details and must never hide an independent manual choice.
+    if (id && item.edited && !item.requiresClarification) {
+      if (type === 'allergy' && !allergens.delete(id)) continue
+      if (type === 'restriction' && !exclusions.delete(id)) continue
+      if (type === 'certification') editedChecks.add(id.toUpperCase() + '_CERTIFICATION')
+    }
+    const target = type === 'allergy' ? allergyNotes : type === 'preference' ? requests : restrictionNotes
+    target.push(pair(textZh, textEn))
+  }
+
   const opening = section('opening')
   opening('OPENING', pair('您好，我有以下饮食要求。', 'Hello, I have the following dietary requirements.'), 'template')
   opening('CONFIRM_BEFORE_ORDER', pair('麻烦您在点餐前帮我确认一下，谢谢！', 'Could you please help me confirm them before I order?'), 'template')
 
-  if (allergens.size || originalAllergies.size) {
+  if (allergens.size || originalAllergies.size || allergyNotes.length) {
     const allergy = section('allergies', pair('食物过敏', 'Food Allergies'))
     if (allergens.size) {
       const names = foods([...allergens], true)
       allergy('ALLERGENS', pair('我对' + names.textZh + '过敏。', 'I am allergic to ' + names.textEn + '.'), 'allergens', true)
     }
+    allergyNotes.forEach((line, i) => allergy('CONFIRMED_ALLERGY_' + i, line, 'interpreted', true))
     if (originalAllergies.size) {
       const raw = [...originalAllergies].join(' / ')
       allergy('CUSTOM_ALLERGENS', pair('过敏原原文「' + raw + '」（未翻译）。', 'Allergy in original wording (untranslated) “' + raw + '”.'), 'allergens', true)
@@ -152,7 +222,7 @@ export function genericCard(profile: Profile): DietaryCard {
   }
 
   // Dedicated Religious Dietary Restrictions section from structured religionTaboos
-  const selectedReligionTaboos = answers?.religionTaboos ?? []
+  const selectedReligionTaboos = profile.answers?.religionTaboos ?? []
   const religionExtraChecks: string[] = []
   if (selectedReligionTaboos.length > 0) {
     const grouped = new Map<string, { religionZh: string; religionEn: string; ingredientTaboos: ReligionTabooItem[]; specialTaboos: ReligionTabooItem[] }>()
@@ -164,8 +234,16 @@ export function genericCard(profile: Profile): DietaryCard {
         grp = { religionZh: meta.religionZh, religionEn: meta.religionEn, ingredientTaboos: [], specialTaboos: [] }
         grouped.set(meta.religionId, grp)
       }
-      if (meta.taboo.ruleType === 'ingredient_exclude') grp.ingredientTaboos.push(meta.taboo)
-      else grp.specialTaboos.push(meta.taboo)
+      if (meta.taboo.ruleType === 'ingredient_exclude') {
+        grp.ingredientTaboos.push(meta.taboo)
+        // Avoid restating individual foods already named in both descriptions.
+        // A broad filter tag alone is not proof the wording includes that food.
+        for (const id of meta.taboo.excludeTags ?? []) {
+          const label = labels.get(id)
+          if (label && meta.taboo.descriptionZh?.includes(label.textZh)
+            && meta.taboo.descriptionEn?.toLowerCase().includes(label.textEn.toLowerCase())) exclusions.delete(id)
+        }
+      } else grp.specialTaboos.push(meta.taboo)
     }
 
     if (grouped.size > 0) {
@@ -220,10 +298,10 @@ export function genericCard(profile: Profile): DietaryCard {
     // allergens always stay in the allergy section, including related foods.
     const ancestors = ingredientTags({ id, nameZh: '', nameEn: '', tags: [] })
     if ([...ancestors].some(parent => parent !== id && exclusions.has(parent))) continue
-    if (diet && ['meat', 'poultry', 'fish'].includes(id)) continue
-    if (id === 'egg' && ['纯素', '奶素'].includes(r.vegetarian)) continue
-    if (id === 'dairy' && ['纯素', '蛋素'].includes(r.vegetarian)) continue
-    if (id === 'honey' && r.vegetarian === '纯素') continue
+    if (named.size && ['meat', 'poultry', 'fish'].includes(id)) continue
+    if (id === 'egg' && (named.has('纯素') || named.has('奶素'))) continue
+    if (id === 'dairy' && (named.has('纯素') || named.has('蛋素'))) continue
+    if (id === 'honey' && named.has('纯素')) continue
     const target = c.sources[id]?.includes('vegetarian') ? veg : food
     target.push(id === 'seafood' && r.seaDetails.includes('所有水产及其制品') ? 'seafood_products' : id)
   }
@@ -231,11 +309,12 @@ export function genericCard(profile: Profile): DietaryCard {
     const names = foods(ids)
     return pair('我不食用' + names.textZh + '。', 'I do not eat ' + names.textEn + '.')
   }
-  if (food.length || alcohol || originalRestrictions.size) {
+  if (food.length || alcohol || originalRestrictions.size || restrictionNotes.length) {
     const restriction = section('restrictions', pair('饮食禁忌', 'Dietary Restrictions'))
     if (food.length) restriction('FOOD_EXCLUSIONS', exclusionLine(food), 'restrictions')
     if (alcohol) restriction('NO_ALCOHOL', pair('请不要在烹饪过程中加入酒精或料酒。',
       'Please do not use alcohol or cooking wine when preparing my food.'), 'restrictions')
+    restrictionNotes.forEach((line, i) => restriction('CONFIRMED_RESTRICTION_' + i, line, 'interpreted'))
     if (originalRestrictions.size) {
       // Keep punctuation when a whole note is untranslated. Never reinsert
       // other fragments that were resolved or flagged for private review.
@@ -247,16 +326,19 @@ export function genericCard(profile: Profile): DietaryCard {
         'Additional request in original wording (untranslated) “' + raw + '”.'), 'customRestrictions')
     }
   }
-  const avoidAlliumsExtra = vegExtras.includes('避开葱蒜等五辛') && !veg.includes('allium')
-  const vegVenueStatement = vegExtras.includes('必须是纯素餐厅')
+  const avoidAlliumsExtra = vegExtras.has('避开葱蒜等五辛') && !veg.includes('allium')
+  const editedVenue = editedVenues.get(vegExtras.has('必须是纯素餐厅') ? '必须是纯素餐厅' : '必须是全素食餐厅')
+  const vegVenueStatement = vegExtras.has('必须是纯素餐厅')
     ? pair('我只在整店纯素的餐厅用餐。', 'I only dine at vegan-only restaurants.')
-    : vegExtras.includes('必须是全素食餐厅')
+    : vegExtras.has('必须是全素食餐厅')
       ? pair('我只在整店素食的餐厅用餐。', 'I only dine at vegetarian-only restaurants.')
       : undefined
-  if (diet || veg.length || avoidAlliumsExtra || vegVenueStatement) {
+  if (named.size || veg.length || avoidAlliumsExtra || vegVenueStatement) {
     const vegetarian = section('vegetarian', pair('素食要求', 'Vegetarian & Vegan Requirements'))
-    if (diet) vegetarian('VEGETARIAN_DIET', dietConflict
-      ? pair('请不要加入肉类、鱼类和海鲜。', 'Please leave out meat, fish and seafood.') : diet, 'vegetarian')
+    for (const [name, sentence] of named) {
+      vegetarian('VEGETARIAN_DIET_' + name, dietConflict && name === '吃素'
+        ? pair('请不要加入肉类、鱼类和海鲜。', 'Please leave out meat, fish and seafood.') : sentence, 'vegetarian')
+    }
     if (veg.length) vegetarian('VEGETARIAN_EXCLUSIONS', exclusionLine(veg), 'vegetarian')
     if (avoidAlliumsExtra) {
       vegetarian(
@@ -265,16 +347,21 @@ export function genericCard(profile: Profile): DietaryCard {
         'vegetarian',
       )
     }
-    if (vegVenueStatement && !diet) {
-      vegetarian('VEGETARIAN_VENUE_PREF', vegVenueStatement, 'vegetarian')
+    if (vegVenueStatement && (editedVenue || !named.size)) {
+      vegetarian('VEGETARIAN_VENUE_PREF', editedVenue ?? vegVenueStatement, 'vegetarian')
     }
+  }
+
+  if (requests.length) {
+    const request = section('requests', pair('其他要求', 'Additional Requests'))
+    requests.forEach((line, i) => request('REQUEST_' + i, line, 'interpreted'))
   }
 
   // The matching engine can require whole-venue screening for a diet.
   // Ask staff about the whole venue only if the user explicitly chose it.
-  const checks = [...c.requiredCertifications.map(id => id.toUpperCase() + '_CERTIFICATION')]
-  if (vegExtras.includes('必须是纯素餐厅')) checks.push('VEGAN_VENUE')
-  else if (vegExtras.includes('必须是全素食餐厅')) checks.push('VEGETARIAN_VENUE')
+  const checks = c.requiredCertifications.map(id => id.toUpperCase() + '_CERTIFICATION').filter(id => !editedChecks.has(id))
+  if (vegExtras.has('必须是纯素餐厅')) checks.push('VEGAN_VENUE')
+  else if (vegExtras.has('必须是全素食餐厅')) checks.push('VEGETARIAN_VENUE')
   if (c.requiredChecks.includes('meat_dairy_separation')) checks.push('MEAT_DAIRY_SEPARATION')
   for (const cid of religionExtraChecks) {
     if (!checks.includes(cid) && questions[cid]) checks.push(cid)

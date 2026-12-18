@@ -1,4 +1,5 @@
 import { afterEach, expect, it, vi } from 'vitest'
+import { confirmDraft } from '../../ai/contract.js'
 import { buildProfile, fallbackInfo, normalizeAnswers } from '../../profile/document.js'
 import { exportCard } from '../exportCard'
 import { cardText, generateDietaryCard } from '../generateDietaryCard'
@@ -46,4 +47,27 @@ it('rejects a failed encoder so the UI can offer a fallback', async () => {
   recordCanvas(true)
   const card = generateDietaryCard(buildProfile(fallbackInfo, normalizeAnswers({ allergy: ['花生'] })))
   await expect(exportCard(card)).rejects.toThrow(/encode/)
+})
+
+it('exports the complete confirmed requests section even when the natural bitmap is too tall', async () => {
+  const originalText = 'Please serve each sauce in a separate dish.'
+  const textZh = '酱汁另放。\n'.repeat(220) + '谢谢您。'
+  const textEn = 'PleaseSeparate'.repeat(100) + 'EndOfRequest'
+  const dietaryInterpretation = confirmDraft({
+    schemaVersion: '1.0', detectedLanguage: 'en', translation: { zh: textZh, en: textEn },
+    requirements: [{ type: 'preference', canonicalId: null, edited: true, originalText, textZh, textEn, requiresClarification: false }],
+    clarifications: [], unresolvedRequirements: [],
+  }, originalText, 'dietary_requirements')
+  const card = generateDietaryCard(buildProfile(fallbackInfo, normalizeAnswers({
+    other: originalText, dietaryInterpretation,
+  })))
+  const { rows, canvas } = recordCanvas()
+  await exportCard(card)
+  expect(canvas.width).toBeLessThan(1200)
+  expect(canvas.encodedHeight).toBeLessThanOrEqual(16384)
+  const text = rows.map(row => row.text).join('')
+  expect(text).toContain('Additional Requests')
+  expect(text).toContain(textZh.replaceAll('\n', ''))
+  expect(text).toContain(textEn)
+  expect(text.replace(/\s/g, '')).toEqual(cardText(card).replace(/\s/g, ''))
 })

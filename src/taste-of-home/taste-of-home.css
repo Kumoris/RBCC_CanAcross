@@ -10,6 +10,57 @@
 }
 .taste-of-home .restaurant[data-status=BROWSE] footer { color: #536861; background: #f6f7f5; border-color: #e6ebe6; }
 .taste-of-home .restaurant footer svg { color: inherit; }
+.hometown-feed .restaurant footer svg { flex-shrink: 0; }
+.hometown-feed .taste-unverified { display: block; margin-top: 2px; }
+.hometown-feed .taste-unverified, .rd-item .taste-unverified {
+  font-size: 12px;
+  font-weight: 550;
+  color: #5f655f;
+}
+.taste-recipe-note {
+  display: flex;
+  align-items: flex-start;
+  gap: 7px;
+  margin-top: 10px;
+  font-size: 13px;
+  line-height: 1.45;
+  color: #3e534a;
+}
+.taste-recipe-note svg { margin-top: 2px; flex: none; }
+.taste-recipe-note strong { display: block; margin-top: 4px; color: #854109; }
+.hometown-feed .info { overflow-wrap: anywhere; }
+.taste-example {
+  position: absolute;
+  inset: auto auto 12px 12px;
+  max-width: calc(100% - 24px);
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  padding: 5px 10px;
+  border-radius: 16px;
+  background: #20160cbd;
+  color: white;
+  font-size: 12px;
+  font-weight: 600;
+}
+.hometown-feed .restaurant .photo { overflow: hidden; }
+.rd-sheet-image.taste-no-image { height: 56px; }
+.rd-sheet-image.taste-no-image button { top: 8px; }
+.hometown-feed .taste-region, .hometown-feed .taste-loading button, .hometown-feed .taste-more {
+  min-height: 44px;
+  color: var(--color-teal);
+  font-weight: 700;
+  padding-inline: 10px;
+}
+.hometown-feed .taste-loading { padding: 30px 0; text-align: center; color: #536861; }
+.hometown-feed .taste-more {
+  display: block;
+  margin: 22px auto 0;
+  padding-inline: 22px;
+  border: 1px solid var(--color-line);
+  border-radius: 24px;
+  background: white;
+}
 
 .venue-photo-badges {
   position: absolute;

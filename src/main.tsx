@@ -2,9 +2,11 @@ import { LandingEntry } from './landing/LandingEntry'
 import { fromGuide, toGuide } from './profile/guide'
 import { Activity, lazy, StrictMode, Suspense, useEffect, useMemo, useRef, useState } from 'react'
 import { createRoot } from 'react-dom/client'
-import { BrowserRouter, Link, NavLink, Route, Routes, useLocation, useNavigate } from 'react-router-dom'
+import { BrowserRouter, Link, Navigate, NavLink, Route, Routes, useLocation, useNavigate } from 'react-router-dom'
 import { ArrowLeft, ChevronDown, House, IdCard, Search, Settings } from 'lucide-react'
-import { Results, type Tab } from './Results'
+import { Results } from './Results'
+import { TasteOfHomeRoute } from './taste-of-home/TasteOfHomeRoute'
+import { TasteLayout } from './taste-of-home/TasteLayout'
 import { EligibilityProvider } from './eligibility/EligibilityProvider'
 import { users } from './lib/guide'
 import '@fontsource-variable/dm-sans'
@@ -33,7 +35,7 @@ const SearchPage = lazy(() => import('./search/SearchPage').then(m => ({ default
 function Header({ startSearch, ...props }: Parameters<typeof UserPicker>[0] & { startSearch: () => void }) {
   const { user, zh } = props
   const { pathname } = useLocation()
-  const home = pathname === '/'
+  const home = /^\/(?:discover|taste-of-home)?\/?$/.test(pathname)
   return (
     <header className={home ? 'discovery-header' : 'bg-white border-b border-line'}>
       <div className={home ? 'wrap discovery-header-content' : 'wrap header-content compact'}>
@@ -41,12 +43,13 @@ function Header({ startSearch, ...props }: Parameters<typeof UserPicker>[0] & { 
           <img src="/canacross-map.svg" alt="" />
           CanAcross
         </Link>
-        {home ? (
+        {home && (
           <Link className="discovery-search" to="/search" state={{ fromHome: true }} onClick={startSearch}>
             <span>{zh ? '搜索菜品、餐厅或描述你想吃的美食…' : "Search dishes, restaurants or describe what you'd like to eat..."}</span>
             <Search aria-hidden="true" />
           </Link>
-        ) : (
+        )}
+        {(!home || pathname.startsWith('/taste-of-home')) && (
           <label className="persona relative flex items-center justify-self-end">
             <img alt="" className="rounded-full" src={user.avatar} />
             <span className="font-bold">{user.name}</span>
@@ -76,8 +79,8 @@ function Greeting({ zh }: { zh: boolean }) {
 function App() {
   const state = useProfile()
   const navigate = useNavigate()
-  const { state: origin, pathname } = useLocation()
-  const home = pathname === '/'
+  const { state: origin, pathname: path } = useLocation()
+  const pathname = path.replace(/\/+$/, '') || '/'
   const [catalog, setCatalog] = useState<CatalogMeta | null>()
   useEffect(() => {
     if (import.meta.env.VITE_CATALOG === 'mock') return setCatalog(null)
@@ -88,14 +91,17 @@ function App() {
   const visit = useRestaurantVisit()
   const search = useRef<SearchVisit | null>(null)
   const { userId, change, onCard, clearTaste } = visit
-  // Let a first-time visitor open a shared restaurant URL in browse mode.
-  const [direct, setDirect] = useState(visit.onDetail || visit.fromDetails || visit.tasteHome)
+  const onDiscover = pathname === '/discover'
+  const onHome = onDiscover || pathname === '/taste-of-home'
+  const home = onHome || pathname === '/'
+  const homeActive = home || (visit.onDetail && !visit.fromSearch)
+  // Direct list and restaurant links support browsing before onboarding.
+  const [direct, setDirect] = useState(visit.onDetail || visit.fromDetails || onHome || pathname === '/nearby')
   useEffect(() => {
     if (state.sync !== 'loading' && !state.showGuide) setDirect(false)
     if (state.showGuide && !direct) clearTaste()
   }, [state.showGuide, state.sync, direct, clearTaste])
   const [demoLanguage, setDemoLanguage] = useState<boolean>()
-  const [tab, setTab] = useState<Tab>((visit.onDetail && !visit.fromDiscover && !visit.fromSearch) || visit.tasteHome || visit.fromDetails ? 'home' : 'discover')
   const mine = useMemo(() => myPersona(state.profile), [state.profile])
   const user = users.find(u => u.id === userId) ?? mine
   const zh = user === mine && !state.showGuide ? mine.language === 'zh-CN' : demoLanguage ?? mine.language === 'zh-CN'
@@ -139,19 +145,24 @@ function App() {
       </Suspense>}
       <main className={home ? 'wrap discovery-main' : 'wrap'}>
         <EligibilityProvider userId={user.id} profile={activeProfile}>
-          {!firstVisit && catalog === null && import.meta.env.VITE_CATALOG !== 'mock' && (pathname === '/' || pathname === '/search') &&
+          {!firstVisit && catalog === null && import.meta.env.VITE_CATALOG !== 'mock' && (pathname === '/discover' || pathname === '/search') &&
             <p role="status">{zh ? '广州目录暂不可用，当前展示模拟数据。' : 'Guangzhou catalog unavailable. Showing mock data.'}</p>}
-          {catalog && <Activity mode={home ? 'visible' : 'hidden'}>
-            <Greeting zh={zh} />
-            <Results key={scope} user={user} zh={zh} tab={tab} setTab={setTab} taste={visit.taste}
-              live={{ catalog, profile, filters: session.filters,
+          {home && <Greeting zh={zh} />}
+          {!firstVisit && catalog && <Activity mode={onDiscover ? 'visible' : 'hidden'}>
+            <Results key={scope} user={user} zh={zh}
+              live={{ catalog, profile, filters: session.filters, restore: visit.nearbyEntry,
                 setFilters: update => setSession(prev => ({ ...prev, filters: update(prev.filters) })) }} />
           </Activity>}
-          {(!firstVisit || pathname === '/') && <Routes>
-            <Route path="/" element={catalog ? <></> : catalog === undefined ? loading : <>
-              <Greeting zh={zh} />
-              <Results key={user.id} user={user} zh={zh} tab={tab} setTab={setTab} taste={visit.taste} discover={visit.discover} />
-            </>} />
+          {!firstVisit && <Routes>
+            <Route path="/" element={<Navigate replace to="/discover" />} />
+            <Route path="/nearby" element={<Navigate replace to="/discover#nearby" />} />
+            <Route path="/discover" element={catalog ? <></> : catalog === undefined ? loading :
+              <Results key={user.id} user={user} zh={zh} discover={visit.discover} />} />
+            <Route path="/taste-of-home" element={<TasteLayout zh={zh} />}>
+              <Route index element={<TasteOfHomeRoute key={scope} user={user} zh={zh} taste={visit.taste} />} />
+              <Route path="restaurants/:restaurantId" element={<RestaurantPage profile={profile} zh={zh}
+                userId={user.id} back={visit.back} switchLanguage={switchLanguage} />} />
+            </Route>
             <Route path="/dietary-card" element={<DietaryCardPage profile={profile} userId={user.id} zh={zh} />} />
             <Route path="/restaurants/:restaurantId" element={pathname.startsWith('/restaurants/GZ_')
               ? <CatalogVenuePage key={scope} profile={profile} zh={zh} userId={user.id} back={visit.back}
@@ -171,10 +182,10 @@ function App() {
           </Routes>}
         </EligibilityProvider>
       </main>
-      <nav aria-label="Main" className={'fixed inset-x-0 bottom-0 flex justify-center bg-white border-t border-line' + (home ? ' discovery-nav' : '')}>
-        <NavLink to="/" onClick={() => window.scrollTo(0, 0)}>
+      <nav aria-label={zh ? '主导航' : 'Main'} className={'fixed inset-x-0 bottom-0 flex justify-center bg-white border-t border-line' + (home ? ' discovery-nav' : '')}>
+        <Link to="/" className={homeActive ? 'active' : undefined} aria-current={homeActive ? 'page' : undefined} onClick={() => window.scrollTo(0, 0)}>
           <House />{zh ? '首页' : 'Home'}
-        </NavLink>
+        </Link>
         <NavLink to="/dietary-card" state={{ tasteUser: userId }}><IdCard />{zh ? '饮食卡' : 'Dietary Card'}</NavLink>
         <NavLink to="/settings" state={visit.onDetail ? { fromRestaurant: true } : onCard ? { fromDietaryCard: true } : null}>
           <Settings />{zh ? '设置' : 'Settings'}

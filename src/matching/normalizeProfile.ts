@@ -1,9 +1,11 @@
+import { manualFragment } from '../ai/manual.js'
+import { allowsId, vegetarianRules } from '../ai/vocabulary.js'
 import { normalizeKey } from './catalog'
 import templates from '../data/dietTemplates.json'
 import { resolveIngredient } from './ingredientRules'
 import type { CertificationId, Ingredient, MatchingCriteria, MatchingProfile } from './types'
 
-type Origin = 'diet' | 'vegetarian' | 'allergy' | 'custom' | 'cuisine' | 'kitchen'
+type Origin = 'diet' | 'vegetarian' | 'allergy' | 'custom' | 'cuisine' | 'kitchen' | 'interpreted'
 const certifications = new Map<string, CertificationId>([
   ['餐厅须有清真认证', 'halal'], ['清真认证', 'halal'], ['halal', 'halal'],
   ['餐厅须有犹太洁食认证', 'kosher'], ['kosher 认证', 'kosher'], ['kosher', 'kosher'],
@@ -72,9 +74,8 @@ export function normalizeProfile(profile: MatchingProfile, ingredients: readonly
     // Recognize only complete names following a few explicit phrases. Leave
     // unsupported prose intact for clarification, avoiding substring guesses.
     const value = raw.trim().toLowerCase()
-    const allergy = source === 'allergy' || /过敏$|^allergic to | allergy$/.test(value)
-    const name = value.replace(/^(?:不能使用|不吃|不要|避免|避开|不含|no |avoid |allergic to )/, '')
-      .replace(/^对(?=.+过敏$)/, '').replace(/(?:过敏| allergy)$/, '').trim()
+    const { name, allergy: explicit } = manualFragment(raw)
+    const allergy = source === 'allergy' || explicit
     const tags = selections.get(value) ?? selections.get(name)
     if (tags) return exclude(tags, source, allergy)
     const id = name && resolveIngredient(name, ingredients)
@@ -132,10 +133,30 @@ export function normalizeProfile(profile: MatchingProfile, ingredients: readonly
     for (const item of items) ingredient(item, 'custom')
   }
 
+  // The editor stores sources independently. Only the confirmed, validated
+  // projection enters the rule engine. Never tokenize its prose a second time.
+  for (const row of r.interpreted ?? []) {
+    if (row.type === 'preference') continue
+    const id = row.canonicalId
+    if (row.requiresClarification || !id || !allowsId(row.type, id)) {
+      pending(row.originalText, 'interpreted')
+      if (row.type === 'allergy') uncertainAllergens = true
+    } else if (row.type === 'certification' && (id === 'halal' || id === 'kosher')) {
+      certs.add(id)
+      record(id, 'interpreted')
+    } else if (row.type === 'vegetarian') {
+      requireVenue(id === 'vegan' || id === 'vegan_venue' ? 'vegan' : 'vegetarian', 'interpreted')
+      if (!id.endsWith('_venue')) exclude(diets.get(vegetarianRules.get(id)!) ?? vegetarian, 'interpreted')
+    } else {
+      const allergy = row.type === 'allergy'
+      exclude(allergy && id === 'milk' ? ['milk', 'dairy'] : [id], 'interpreted', allergy)
+    }
+  }
+
   // An allergen subsumes an ordinary exclusion but must retain every origin
   // and still trigger the cross-contact checks.
   const excluded = [...exclusions].filter(id => !allergens.has(id))
-  const answered = !!r.vegetarian || profile.answers.completed.some(id => ['diet', 'allergy', 'veg'].includes(id))
+  const answered = !!r.vegetarian || !!r.interpreted?.length || profile.answers.completed.some(id => ['diet', 'allergy', 'veg'].includes(id))
   return {
     mode: sources.size || uncertainAllergens ? 'restricted' : answered ? 'unrestricted' : 'browse',
     requiredCertifications: [...certs], requiredCuisines: [...cuisines], requiredVenueType: venue,
