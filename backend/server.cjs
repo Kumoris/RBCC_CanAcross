@@ -40,6 +40,8 @@ async function readJsonBody(req, maxBytes = 512 * 1024) {
 // One shared prototype slot + local Guangzhou real catalog & distance query engine.
 function createProfileServer(file = dataFile, catalogDir = process.env.CATALOG_DATA_DIR, aiOptions) {
   const interpret = createInterpretHandler({ readJsonBody, respond }, aiOptions)
+  const { searchTask } = require('./ai/searchIntent.mjs')
+  const interpretSearch = createInterpretHandler({ readJsonBody, respond }, aiOptions, searchTask)
   let pending = Promise.resolve()
   const store = new CatalogStore(catalogDir)
   const tasteCatalog = createTasteCatalogHandler(store)
@@ -60,6 +62,7 @@ function createProfileServer(file = dataFile, catalogDir = process.env.CATALOG_D
     const pathname = parsedUrl.pathname
 
     try {
+      if (pathname === '/api/v1/search/interpret') return await interpretSearch(req, res)
       if (req.url === '/api/v1/dietary/interpret') return await interpret(req, res)
       if (pathname === '/api/v1/taste-of-home/catalog' && req.method === 'GET') return await tasteCatalog(req, res)
 

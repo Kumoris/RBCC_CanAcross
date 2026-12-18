@@ -54,7 +54,7 @@ export function createProvider({ env = readEnvironment(), fetch = globalThis.fet
   const model = env.AI_MODEL?.trim() || 'deepseek-flash'
   return {
     timeout,
-    async complete(input, signal) {
+    async complete(input, signal, prompt = systemPrompt) {
       const response = await fetch(url, {
         method: 'POST', signal, redirect: 'error', cache: 'no-store',
         headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + key },
@@ -63,7 +63,7 @@ export function createProvider({ env = readEnvironment(), fetch = globalThis.fet
           ...(url.hostname === 'api.deepseek.com' ? { thinking: { type: 'disabled' } } : {}),
           response_format: { type: 'json_object' },
           messages: [
-            { role: 'system', content: systemPrompt },
+            { role: 'system', content: prompt },
             { role: 'user', content: JSON.stringify(input) },
           ],
         }),
