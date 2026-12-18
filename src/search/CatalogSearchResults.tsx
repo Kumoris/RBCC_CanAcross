@@ -5,31 +5,33 @@ import { useCatalogPage } from '../api/useCatalogPage'
 import { CatalogDishCard } from '../discover/CatalogDiscover'
 import { DishDetailSheet } from '../discover/DishDetailSheet'
 import { useEligibilitySession } from '../eligibility/EligibilityProvider'
-import { DistanceFilter } from '../location/DistanceFilter'
 import { useUserLocation } from '../location/LocationProvider'
 import { CatalogRestaurantCard } from '../taste-of-home/CatalogVenuesPage'
 import { catalogSearchParams } from './catalogSearch'
 import { InterpretedFilters } from './InterpretedFilters'
 import { clearFilters, type Tab } from './search'
-import { filterControls, SearchFilterBar } from './SearchFilters'
+import { filterControls, SearchFilterBar, SearchNavigation } from './SearchFilters'
 import type { ResultsProps, SearchVisit } from './SearchPage'
 
-export function CatalogSearchResults({ catalog, restore, zh, userId, query, tab, filters, change, asking, clearSearch, setTab }:
+export function CatalogSearchResults({ catalog, restore, zh, userId, query, tab, filters, change, dietary, radiusKm, alternate, setAlternate, clearSearch, setTab }:
   ResultsProps & { catalog: CatalogMeta; restore: SearchVisit | null }) {
   const { data, profile } = useEligibilitySession()
-  const { location, radiusKm, setRadiusKm } = useUserLocation()
+  const { location } = useUserLocation()
   const [selected, select] = useState<DishCardItem>()
   const { interpreted } = filters
   const controls = filterControls(data, zh, filters, change, catalog)
   const t = (en: string, cn: string) => zh ? cn : en
   const labels = { all: t('All', '全部'), dishes: t('Dishes', '菜品'), restaurants: t('Restaurants', '餐厅') }
   const params = useMemo(() => {
-    const search = catalogSearchParams(profile, query, filters)
-    const position = { lat: location.latWgs84, lon: location.lonWgs84, radiusKm: filters.interpreted?.radiusKm ?? radiusKm }
-    return { dishes: { ...search.dishes, ...position }, venues: { ...search.venues, ...position } }
-  }, [profile, query, filters, location, radiusKm])
-  const dishes = useCatalogPage(queryDishes, params.dishes, !asking, 180)
-  const venues = useCatalogPage(queryVenues, params.venues, !asking, 180)
+    const search = catalogSearchParams(profile, query, filters, dietary)
+    const position = { lat: location.latWgs84, lon: location.lonWgs84, radiusKm }
+    return {
+      dishes: { ...search.dishes, ...position, sortBy: alternate ? 'venue_count' : 'distance' },
+      venues: { ...search.venues, ...position, sortBy: alternate ? 'dish_count' : 'distance' },
+    } as const
+  }, [profile, query, filters, location, radiusKm, dietary, alternate])
+  const dishes = useCatalogPage(queryDishes, params.dishes)
+  const venues = useCatalogPage(queryVenues, params.venues)
   const food = dishes.data
   const places = venues.data
   const counts = { dishes: food?.pagination.total ?? 0, restaurants: places?.pagination.total ?? 0,
@@ -63,12 +65,12 @@ export function CatalogSearchResults({ catalog, restore, zh, userId, query, tab,
     const matches = (item: { status: string }) => (item.status === 'NEEDS_CONFIRMATION') === review
     if (!total || !rows.items.some(matches)) return null
     return <section className={'search-group ' + (isDish ? 'discover-page' : 'taste-of-home')}>
-      <div className="search-title">
+      {tab === 'all' && <div className="search-title">
         <h2>{labels[type]}</h2>
-        {tab === 'all' && counts[type] > 3 && <button onClick={() => { setTab(type); window.scrollTo(0, 0) }}>
+        {counts[type] > 3 && <button onClick={() => { setTab(type); window.scrollTo(0, 0) }}>
           {t('View all', '查看全部')}<ArrowRight size={16} />
         </button>}
-      </div>
+      </div>}
       <div className="cards grid sm:grid-cols-2 lg:grid-cols-3">
         {isDish ? food.items.filter(matches).slice(0, limit).map(item =>
           <CatalogDishCard key={item.dishId} item={item} zh={zh} browse={browse} open={() => select(item)} />)
@@ -81,21 +83,11 @@ export function CatalogSearchResults({ catalog, restore, zh, userId, query, tab,
 
   const next = tab === 'dishes' ? dishes : venues
   return <>
+    <SearchNavigation live {...{ zh, tab, setTab, alternate, setAlternate }} counts={loading || error ? undefined : counts} />
     {interpreted && <InterpretedFilters live zh={zh} controls={controls} filters={filters} change={change} clear={clearSearch} />}
-    <div className="tabs flex search-tabs" role="group" aria-label={t('Search results', '搜索结果')}>
-      {(['all', 'dishes', 'restaurants'] as Tab[]).map(id =>
-        <button key={id} aria-pressed={!asking && tab === id} onClick={() => setTab(id)}>
-          {labels[id]}{!asking && !loading && !error && ' (' + counts[id] + ')'}
-        </button>)}
-    </div>
-    <SearchFilterBar catalog={catalog} tab={tab} zh={zh} data={data} profile={profile} browse={browse}
+    <SearchFilterBar catalog={catalog} tab={tab} zh={zh} data={data}
       filters={filters} controls={controls} clear={() => change(clearFilters(filters, tab))} />
-    <DistanceFilter zh={zh} override={interpreted?.radiusKm} onOverride={value => {
-      if (interpreted?.radiusKm != null) change({ ...filters, interpreted: { ...interpreted, radiusKm: undefined } })
-      setRadiusKm(value)
-    }} />
-    <p className="scope">{zh ? location.labelZh : location.labelEn} · {t('Nearest first', '按距离排序')}</p>
-    {!asking && (error ? <p role="alert">{t('Search unavailable. Try again.', '搜索失败，请重试。')}</p>
+    {error ? <p role="alert">{t('Search unavailable. Try again.', '搜索失败，请重试。')}</p>
       : loading ? <p role="status">{t('Searching…', '搜索中…')}</p> : <>
         {!counts[tab] && <p className="empty-results" role="status">
           {t('No results. Try a wider radius or fewer filters.', '暂无结果，请扩大距离或减少筛选条件。')}
@@ -113,10 +105,12 @@ export function CatalogSearchResults({ catalog, restore, zh, userId, query, tab,
             {t('Load more', '加载更多')} ({next.data.items.length} / {counts[tab]})
           </button>
         </div>}
-      </>)}
+      </>}
     {selected && <DishDetailSheet userId={userId} dishId={selected.dishId} profile={profile}
       extras={params.dishes.extras} overrideAllergens={params.dishes.overrideAllergens}
-      radiusOverride={interpreted?.radiusKm} cuisines={params.dishes.cuisines}
+      pausedNeeds={params.dishes.pausedNeeds} religionTabooIds={params.dishes.religionTabooIds}
+      overrideVeg={params.dishes.overrideVeg} overrideVegExtra={params.dishes.overrideVegExtra}
+      radiusOverride={radiusKm} cuisines={params.dishes.cuisines}
       nearbyVenueCount={selected.nearbyVenueCount}
       fallbackPhoto={selected.dishImage ?? undefined} zh={zh} browse={browse} showNearbyVenues close={() => select(undefined)} />}
   </>

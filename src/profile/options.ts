@@ -1,4 +1,7 @@
 import { countries } from 'country-flag-icons'
+import { vocabulary } from '../ai/vocabulary.js'
+import type { Confirmed } from '../ai/types'
+import { normalizeTag } from '../matching/ingredientRules'
 import religionFiltersRaw from '../data/religionFilters.json'
 import { standardAllergens, type Answers } from './guide'
 
@@ -75,7 +78,7 @@ export function countryName(code: string, zh: boolean) {
   return code ? (zh ? chinese : english).of(code) ?? code : zh ? '未设置国家或地区' : 'Country not set'
 }
 
-export function summaries(a: Answers, zh: boolean) {
+function manualSummaries(a: Answers, zh: boolean) {
   const format = (items: string[]) => items.filter(Boolean).map(v => label(v, zh))
   const relLabels = (a.religionTaboos ?? []).map(id => {
     const item = religionTabooLabels.get(id)
@@ -93,26 +96,60 @@ export function summaries(a: Answers, zh: boolean) {
     return true
   })
   return {
-    diet: [...relLabels, ...format([...a.avoid, ...a.porkDetails, ...a.seaDetails]), a.other].filter(Boolean),
-    allergy: [...format(a.allergy), a.allergyUncertain ? zh ? '还不确定' : 'Not sure yet' : ''].filter(Boolean),
+    diet: [...relLabels, ...format([...a.avoid, ...a.porkDetails, ...a.seaDetails]), a.dietaryInterpretation ? '' : a.other].filter(Boolean),
+    allergy: [...format(a.allergy), a.allergyInterpretation ? '' : (a.customAllergy ?? ''),
+      a.allergyUncertain ? zh ? '还不确定' : 'Not sure yet' : ''].filter(Boolean),
     veg: format([a.veg, ...a.vegAvoid, ...a.vegExtra]),
     taste: [...new Set([...v2Taste, ...format([...a.familiar, ...a.flavor]), a.customFamiliar, ...format(modes)].filter(Boolean))],
   }
 }
 
+// The Settings rows identify the source field, so edits always reopen the correct note.
+export function summaries(a: Answers, zh: boolean) {
+  const s = manualSummaries(a, zh)
+  const notes = (input?: Confirmed) => input?.requirements.map(r => zh ? r.textZh : r.textEn) ?? []
+  return { ...s, diet: [...s.diet, ...notes(a.dietaryInterpretation)], allergy: [...s.allergy, ...notes(a.allergyInterpretation)] }
+}
+
+function confirmedTags(a: Answers, zh: boolean, hardOnly: boolean) {
+  const tags = { allergy: [] as string[], diet: [] as string[], veg: [] as string[], taste: [] as string[] }
+  const rows = [a.dietaryInterpretation, a.allergyInterpretation].flatMap(entry => entry?.requirements ?? [])
+  // Keep both editable sources, but give one allergy label priority over an avoidance tag.
+  const allergies = new Set(a.allergy.map(normalizeTag))
+  for (const row of rows) {
+    if (row.type !== 'allergy' || row.requiresClarification || !row.canonicalId || allergies.has(row.canonicalId)) continue
+    const food = vocabulary.find(v => v.id === row.canonicalId)
+    if (food) {
+      allergies.add(food.id)
+      tags.allergy.push(zh ? (hardOnly ? '过敏原 · ' + food.zh : food.zh + '过敏') : 'Allergy · ' + (dictionary[food.zh] ?? food.en))
+    }
+  }
+  for (const row of rows) {
+    if (hardOnly && row.type === 'preference') continue
+    if (!row.requiresClarification && row.canonicalId && allergies.has(row.canonicalId)) continue
+    const content = zh ? row.textZh : row.textEn
+    const kind = row.type === 'allergy' ? 'allergy' : row.type === 'vegetarian' ? 'veg'
+      : row.type === 'preference' ? 'taste' : 'diet'
+    tags[kind].push(row.requiresClarification ? (zh ? '待核实 · ' : 'To check · ') + content : content)
+  }
+  return tags
+}
+
 export function dietaryLabels(a: Answers, zh: boolean) {
-  const s = summaries(a, zh)
+  const s = manualSummaries(a, zh)
   return [...new Set([...s.diet, ...(a.veg === '非素食' ? [] : s.veg),
-    ...s.allergy.map(item => zh ? '过敏原 · ' + item : 'Allergy · ' + item)])]
+    ...s.allergy.map(item => zh ? '过敏原 · ' + item : 'Allergy · ' + item), ...Object.values(confirmedTags(a, zh, true)).flat()])]
 }
 
 export function preferenceTags(a: Answers, zh: boolean) {
-  const s = summaries(a, zh)
+  const s = manualSummaries(a, zh)
+  const confirmed = confirmedTags(a, zh, false)
   const allergies = a.allergy.map(item => zh ? item + '过敏' : 'Allergy · ' + label(item, false))
+  if (a.customAllergy && !a.allergyInterpretation) allergies.push((zh ? '过敏原 · ' : 'Allergy · ') + a.customAllergy)
   if (a.allergyUncertain) allergies.push(zh ? '过敏原待确认' : 'Allergens uncertain')
   const veg = a.veg === '非素食' ? [] : s.veg
   // Keep the source category even when labels overlap across different answers.
-  const group = (kind: keyof typeof s, items: string[]) => [...new Set(items)].map(text => ({ kind, text }))
+  const group = (kind: keyof typeof s, items: string[]) => [...new Set([...items, ...confirmed[kind]])].map(text => ({ kind, text }))
   const dietTags = group('diet', s.diet)
   const allergyTags = group('allergy', allergies)
   const vegTags = group('veg', veg)

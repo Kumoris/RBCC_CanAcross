@@ -45,6 +45,17 @@ describe('Local search', () => {
     expect(session(data)('tea').restaurants.matches).toHaveLength(2)
   })
 
+  it('applies distance and nearest ordering to plain keywords without changing the match status', () => {
+    const profile = buildProfile(fallbackInfo, normalizeAnswers({ completed: ['diet'] }))
+    const result = checkEligibility(profile, { data: mockCatalog })
+    const ingredients = new Map(mockCatalog.ingredients.map(item => [item.id, item]))
+    const near = searchCatalog(result, ingredients, 'a', noFilters, { radiusKm: 1, nearest: true })
+    expect(near.restaurants.matches.map(r => r.restaurantId)).toEqual(['diner', 'palm'])
+    expect(near.dishes.matches.length).toBeGreaterThan(0)
+    expect(near.dishes.matches.every(row => ['diner', 'palm'].includes(row.restaurantId))).toBe(true)
+    expect(near.dishes.matches.every(row => row.status === 'MATCHED')).toBe(true)
+  })
+
   it('resolves ingredient names including compound recipes and oils without indexing IDs', () => {
     expect(ids('coconut milk')).toContain('saffron-sago')
     expect(ids('椰奶')).toContain('saffron-sago')

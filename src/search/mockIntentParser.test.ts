@@ -40,9 +40,19 @@ describe('Demo interpretation', () => {
   })
 
   it('recognizes every suggestion and returns independent data for repeated searches', async () => {
-    for (const query of examples.flat()) expect(await parseSearchIntent(query)).not.toBeNull()
-    const first = await parseSearchIntent(examples[0][0])
+    for (const zh of [true, false]) {
+      const location = zh ? '广州南站' : 'South Station'
+      const suggestions = examples(location, zh)
+      for (const query of suggestions) expect(await parseSearchIntent(query, location)).not.toBeNull()
+      expect(await parseSearchIntent(suggestions[1], location)).toEqual({
+        intent: 'restaurants', cuisines: ['pure_vegetarian_venue'],
+      })
+      expect(await parseSearchIntent(suggestions[1], 'another location')).toBeNull()
+      expect(await parseSearchIntent(suggestions[3])).toMatchObject({ radiusKm: 3 })
+    }
+    const [light] = examples('South Station', false)
+    const first = await parseSearchIntent(light)
     first!.extras!.pop()
-    expect((await parseSearchIntent(examples[0][0]))?.extras).toEqual(['pork'])
+    expect((await parseSearchIntent(light))?.extras).toEqual(['pork'])
   })
 })

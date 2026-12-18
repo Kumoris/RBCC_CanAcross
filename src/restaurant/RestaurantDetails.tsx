@@ -1,9 +1,11 @@
-import { useEffect, useRef } from 'react'
+import { useEffect, useMemo, useRef } from 'react'
 import { Link, useLocation, useParams } from 'react-router-dom'
-import { ArrowLeft, ChevronRight, CircleHelp, Clock, Info, Languages, MapPin, Phone, ShieldCheck, ShieldX, Store } from 'lucide-react'
-import type { MatchingResult, RestaurantResult } from '../matching'
+import { ArrowLeft, BookOpen, ChevronRight, CircleHelp, Clock, Info, Languages, MapPin, Phone, ShieldCheck, ShieldX, Store } from 'lucide-react'
+import { isRecipeMatch, forStaff } from '../taste-of-home/recipePreview'
+import { RecipeMatchNotice } from '../taste-of-home/RecipeMatchNotice'
+import type { Ingredient, MatchingResult, RestaurantResult } from '../matching'
 import { communicationData, type CommunicationSlot } from './communication'
-import { findRestaurant, Photo, ReasonList, reasons, restaurantName, venueMeta } from './presentation'
+import { findRestaurant, VenuePhoto, ReasonList, reasons, restaurantName, venueMeta } from './presentation'
 import { RestaurantFacts } from './RestaurantFacts'
 import { RestaurantLocation } from './RestaurantLocation'
 import { RestaurantMenu } from './RestaurantMenu'
@@ -11,6 +13,7 @@ import './restaurant.css'
 
 type Props = {
   result: MatchingResult
+  ingredients?: Ingredient[]
   userId: string
   day: string
   zh: boolean
@@ -22,9 +25,10 @@ type Props = {
 function MatchSummary({ venue, result, zh, userId }: Pick<Props, 'result' | 'zh' | 'userId'> & { venue: RestaurantResult }) {
   const { mode } = result.criteria
   const status = mode === 'browse' ? 'BROWSE' : venue.status
-  const Icon = { MATCHED: ShieldCheck, NEEDS_CONFIRMATION: CircleHelp, EXCLUDED: ShieldX, BROWSE: Info }[status]
+  const recipe = isRecipeMatch(venue)
+  const Icon = { MATCHED: recipe ? BookOpen : ShieldCheck, NEEDS_CONFIRMATION: CircleHelp, EXCLUDED: ShieldX, BROWSE: Info }[status]
   const title = {
-    MATCHED: zh ? '符合当前饮食要求' : 'Matches your preferences',
+    MATCHED: recipe ? zh ? '有符合条件的菜品' : 'Matching dishes available' : zh ? '符合当前饮食要求' : 'Matches your preferences',
     NEEDS_CONFIRMATION: zh ? '部分信息需要核实' : 'Confirmation needed',
     EXCLUDED: zh ? '存在饮食要求冲突' : 'Dietary conflicts found',
     BROWSE: zh ? '当前仅供浏览，尚未核对您的饮食要求。' : 'Browsing only. Your dietary requirements haven’t been checked.',
@@ -33,6 +37,7 @@ function MatchSummary({ venue, result, zh, userId }: Pick<Props, 'result' | 'zh'
     <h2><Icon size={22} />{title}</h2>
     {mode === 'unrestricted' && <p>{zh ? '您未设置特殊饮食限制。' : 'No dietary restrictions selected.'}</p>}
     {mode !== 'browse' && <ReasonList checks={reasons(venue, zh)} zh={zh} count={venue.matchedDishCount} />}
+    <RecipeMatchNotice item={venue} zh={zh} />
     <Link to="/settings" state={{ fromRestaurant: true }} onClick={() => window.scrollTo(0, 0)}>
       {userId === 'mine' ? zh ? '修改饮食偏好' : 'Edit dietary preferences'
         : zh ? '查看演示用户偏好' : 'View demo preferences'}<ChevronRight size={16} />
@@ -40,7 +45,8 @@ function MatchSummary({ venue, result, zh, userId }: Pick<Props, 'result' | 'zh'
   </section>
 }
 
-export function RestaurantDetails({ result, userId, day, zh, back, switchLanguage, communicationSlot }: Props) {
+export function RestaurantDetails({ result, userId, day, zh, back, switchLanguage, communicationSlot, ingredients }: Props) {
+  const dictionary = useMemo(() => ingredients && new Map(ingredients.map(row => [row.id, row])), [ingredients])
   const { restaurantId } = useParams()
   const venue = findRestaurant(result, restaurantId)
   const r = venue?.restaurant
@@ -72,7 +78,7 @@ export function RestaurantDetails({ result, userId, day, zh, back, switchLanguag
   const menuKey = JSON.stringify([r.id, userId, result.criteria.mode, venue.dishes.map(item => [item.dishId, item.status])])
   return <article className="rd-page">
     <div className="rd-hero">
-      <Photo src={r.image} />
+      <VenuePhoto item={venue} zh={zh} />
       <button className="rd-back" onClick={back} aria-label={backText}><ArrowLeft size={22} /></button>
       {language}
     </div>
@@ -92,9 +98,9 @@ export function RestaurantDetails({ result, userId, day, zh, back, switchLanguag
       <RestaurantFacts restaurant={r} zh={zh} day={day} />
       <RestaurantLocation restaurant={r} zh={zh} />
     </div>
-    <RestaurantMenu key={menuKey} venue={venue} criteria={result.criteria} zh={zh} communicationSlot={communicationSlot} />
+    <RestaurantMenu key={menuKey} venue={venue} criteria={result.criteria} zh={zh} communicationSlot={communicationSlot} dictionary={dictionary} />
     <div className="rd-actions">
-      {communicationSlot?.(communicationData(venue, result.criteria))}
+      {communicationSlot?.(communicationData(forStaff(venue), result.criteria))}
       <button onClick={back}><ArrowLeft size={17} />{backText}</button>
     </div>
   </article>

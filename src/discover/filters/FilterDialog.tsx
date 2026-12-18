@@ -9,6 +9,7 @@ import { RADIUS_OPTIONS_KM, useUserLocation } from '../../location/LocationProvi
 import type { Profile } from '../../profile/guide'
 import { Preview, type PreviewScope } from './Preview'
 import { filterChoices, hasPreferences, resetPreferences, toggleReligion, type Choice, type SectionId, type Selection } from './model'
+import { extraOptions } from '../discoverFilters'
 import { sections } from './sections'
 
 const icons = new Map<string, LucideIcon>([
@@ -28,6 +29,7 @@ export type FilterContext = {
 }
 
 type Props = FilterContext & {
+  dietaryOnly?: 'catalog' | 'fixture'
   initial: Selection
   start: SectionId
   close: () => void
@@ -67,7 +69,9 @@ function PanelSection({ id, zh, children }: { id: SectionId; zh: boolean; childr
   </section>
 }
 
-export function FilterDialog({ initial, start, close, apply, profile, zh, spec, cuisineIds, venues }: Props) {
+export function FilterDialog({ initial, start, close, apply, profile, zh, spec, cuisineIds, venues, dietaryOnly }: Props) {
+  const visible = dietaryOnly ? sections.filter(s => s.id === 'diet' || s.id === 'allergies') : sections
+  const fixture = dietaryOnly === 'fixture'
   const [draft, change] = useState(initial)
   const [active, setActive] = useState<SectionId>(start)
   const dialog = useRef<HTMLDialogElement>(null)
@@ -91,9 +95,9 @@ export function FilterDialog({ initial, start, close, apply, profile, zh, spec, 
   function trackSection() {
     const scroll = pane.current!
     const atEnd = scroll.scrollTop + scroll.clientHeight >= scroll.scrollHeight - 2
-    const current = [...sections].reverse().find(({ id }) =>
+    const current = [...visible].reverse().find(({ id }) =>
       scroll.querySelector<HTMLElement>(`[data-section="${id}"]`)!.offsetTop <= scroll.scrollTop + 36)
-    setActive(atEnd ? 'distance' : current?.id ?? 'diet')
+    setActive(atEnd ? visible[visible.length - 1].id : current?.id ?? 'diet')
   }
   useLayoutEffect(() => {
     const node = dialog.current!
@@ -129,14 +133,14 @@ export function FilterDialog({ initial, start, close, apply, profile, zh, spec, 
     }}>
     <div className="fit-head">
       <div>
-        <h2 id="fit-title">{zh ? '筛选' : 'Filters'}</h2>
-        <p>{zh ? '定制你的饮食偏好。' : 'Customize your food preferences.'}</p>
+        <h2 id="fit-title">{dietaryOnly ? (zh ? '我的饮食需求' : 'My dietary needs') : (zh ? '筛选' : 'Filters')}</h2>
+        <p>{dietaryOnly ? (zh ? '仅对本次搜索生效。' : 'Changes apply only to this search.') : (zh ? '定制你的饮食偏好。' : 'Customize your food preferences.')}</p>
       </div>
       <button aria-label={zh ? '关闭筛选' : 'Close filters'} onClick={close}><X size={21} /></button>
     </div>
     <div className="fit-body">
       <div className="fit-index" ref={sidebar} role="navigation" aria-label={zh ? '筛选分类' : 'Filter sections'}>
-        {sections.map(({ en, cn, id, Icon }) => {
+        {visible.map(({ en, cn, id, Icon }) => {
           const count = options.applied.filter(o => o.section === id).length
           return <div key={id}>
             {groups[id] && <p>{groups[id]}</p>}
@@ -152,14 +156,14 @@ export function FilterDialog({ initial, start, close, apply, profile, zh, spec, 
       <div className="fit-pane" ref={pane} onScroll={trackSection}>
         <PanelSection id="diet" zh={zh}>
           <ChoiceGrid items={options.saved} variant="check" change={change} title={zh ? '档案中的要求' : 'From your profile'} />
-          <ChoiceGrid items={presets} variant="card" change={change} title={zh ? '宗教饮食预设' : 'Religious presets'}>
+          {!fixture && <ChoiceGrid items={presets} variant="card" change={change} title={zh ? '宗教饮食预设' : 'Religious presets'}>
             <p className="fit-hint"><Info size={16} />{zh ? '选择一项预设后可逐条调整。配料限制不代表已获得认证。'
               : 'Choose a preset to edit its rules. Ingredient exclusions don’t imply certification.'}</p>
-          </ChoiceGrid>
-          <ChoiceGrid items={options.rules} variant="check" change={change} title={zh ? '饮食限制与认证' : 'Restrictions & certification'} />
+          </ChoiceGrid>}
+          {!fixture && <ChoiceGrid items={options.rules} variant="check" change={change} title={zh ? '饮食限制与认证' : 'Restrictions & certification'} />}
           <ChoiceGrid items={options.veg} variant="vegetarian" change={change} title={zh ? '素食类型' : 'Vegetarian diets'} />
           <ChoiceGrid items={options.vegExtra} variant="check" change={change} title={zh ? '额外要求' : 'Additional requirements'} />
-          <ChoiceGrid items={options.extras} variant="check" change={change} title={zh ? '避开的食材及部位' : 'Ingredients & cuts to avoid'} />
+          <ChoiceGrid items={fixture ? options.extras.filter(o => extraOptions.some(id => id === o.id)) : options.extras} variant="check" change={change} title={zh ? '避开的食材及部位' : 'Ingredients & cuts to avoid'} />
         </PanelSection>
         <PanelSection id="allergies" zh={zh}>
           <p className="fit-hint"><Info size={15} />{zh ? '过敏原信息不完整的菜品会标记为待核实。'
@@ -167,6 +171,7 @@ export function FilterDialog({ initial, start, close, apply, profile, zh, spec, 
           <ChoiceGrid items={options.allergies} variant="allergen" change={change} />
           <ChoiceGrid items={options.uncertain} variant="check" change={change} />
         </PanelSection>
+        {!dietaryOnly && <>
         <PanelSection id="taste" zh={zh}>
           <ChoiceGrid items={options.intensity} variant="light" change={change} title={zh ? '口味轻重' : 'Intensity'} />
           <ChoiceGrid items={options.flavors} variant="light" change={change} title={zh ? '风味偏好' : 'Flavors'} />
@@ -186,15 +191,16 @@ export function FilterDialog({ initial, start, close, apply, profile, zh, spec, 
             selected: draft.radiusKm === km, next: { ...draft, radiusKm: km },
           }))} variant="segment" change={change} />
         </PanelSection>
+        </>}
       </div>
     </div>
     <div className="fit-foot">
-      <button className="fit-reset" disabled={!hasPreferences(draft)} onClick={() => change(resetPreferences(draft))}>{zh ? '重置偏好' : 'Reset preferences'}</button>
+      {!dietaryOnly && <button className="fit-reset" disabled={!hasPreferences(draft)} onClick={() => change(resetPreferences(draft))}>{zh ? '重置偏好' : 'Reset preferences'}</button>}
       <button className="fit-restore" onClick={() => change(options.cleared)}>
         {zh ? '恢复我的档案' : 'Restore my profile'}
       </button>
-      <Preview draft={draft} venues={venues} profile={profile} zh={zh} />
-      <button className="fit-primary" onClick={() => apply(draft)}>{zh ? '查看结果' : 'Show results'}<ArrowRight size={18} /></button>
+      {!dietaryOnly && <Preview draft={draft} venues={venues} profile={profile} zh={zh} />}
+      <button className="fit-primary" onClick={() => apply(draft)}>{dietaryOnly ? (zh ? '应用' : 'Apply') : (zh ? '查看结果' : 'Show results')}<ArrowRight size={18} /></button>
     </div>
   </dialog>
 }

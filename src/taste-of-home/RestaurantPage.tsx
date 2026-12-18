@@ -1,7 +1,7 @@
 import { ContextCard } from '../dietary-card/DietaryCardPage'
 import type { Profile } from '../profile/guide'
 import { RestaurantDetails } from '../restaurant/RestaurantDetails'
-import { useEligibility } from '../eligibility/EligibilityProvider'
+import { TasteData } from './TasteLayout'
 
 type Props = {
   profile: Profile
@@ -12,7 +12,8 @@ type Props = {
 }
 
 export function RestaurantPage({ profile, ...props }: Props) {
-  const { result, day } = useEligibility()
-  return <RestaurantDetails {...props} result={result} day={day}
-    communicationSlot={context => <ContextCard context={context} profile={profile} zh={props.zh} userId={props.userId} />} />
+  return <TasteData>{({ result, day, ingredients }) =>
+    <RestaurantDetails {...props} result={result} day={day} ingredients={ingredients}
+      communicationSlot={context => <ContextCard context={context} profile={profile} zh={props.zh} userId={props.userId} />} />
+  }</TasteData>
 }

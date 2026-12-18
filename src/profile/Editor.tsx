@@ -1,9 +1,11 @@
+import { editableAllergies } from './guide'
 import { useEffect, useRef, useState } from 'react'
 import { Camera, Check, Info, X } from 'lucide-react'
 import type { FlavorPreferenceId, IntensityId, ReligionDefinition, ReligionFiltersSpec, SpicinessId } from '../api/catalogApi'
 import religionFiltersRaw from '../data/religionFilters.json'
 import { avatars, buildProfile, normalizeAnswers, sections, strings } from './document.js'
-import { standardAllergens, type Profile } from './guide'
+import type { Profile } from './guide'
+import { DietaryAnalysis } from '../ai/DietaryAnalysis'
 import { countryList, countryName, label, options } from './options'
 
 const religionSpec = religionFiltersRaw as ReligionFiltersSpec
@@ -36,7 +38,7 @@ export type Section = typeof sections[number]
 export type Panel = Section | 'basic' | 'reset'
 export const titles = (zh: boolean) => ({
   basic: zh ? '编辑个人资料' : 'Edit profile',
-  diet: zh ? '宗教信仰' : 'Religion',
+  diet: zh ? '饮食要求与信仰' : 'Dietary requirements & religion',
   veg: zh ? '素食' : 'Vegetarian',
   allergy: zh ? '过敏原' : 'Allergies',
   taste: zh ? '个人偏好' : 'Preferences',
@@ -61,9 +63,9 @@ type Props = { panel: Panel; profile: Profile; close: () => void; save: (p: Prof
 export function Editor({ panel, profile, close, save }: Props) {
   const dialog = useRef<HTMLDialogElement>(null)
   const [info, changeInfo] = useState(profile.basicInfo)
-  const [a, set] = useState(profile.answers)
+  const [a, set] = useState(() => panel === 'allergy' ? editableAllergies(profile.answers) : profile.answers)
   const [selectedRelId, setSelectedRelId] = useState<string | null>(() => inferRel(profile.answers.religionTaboos ?? []))
-  const [otherAllergens, setOther] = useState(a.allergy.filter(name => !standardAllergens.includes(name)).join(', '))
+  const [reviewing, setReviewing] = useState(false)
   const [reading, setReading] = useState(false)
   const [invalidImage, setInvalidImage] = useState(false)
   const zh = info.language === 'zh-CN'
@@ -76,11 +78,9 @@ export function Editor({ panel, profile, close, save }: Props) {
   }, [])
 
   function commit() {
+    if (reviewing) return
     if (reset) return save(null)
     const answers = { ...a }
-    if (panel === 'allergy') {
-      answers.allergy = strings([...a.allergy.filter(v => standardAllergens.includes(v)), ...otherAllergens.split(/[,，、;；\n]/)])
-    }
     if (panel !== 'basic') answers.completed = strings([...a.completed, panel])
     save(buildProfile(info, answers))
   }
@@ -228,22 +228,28 @@ export function Editor({ panel, profile, close, save }: Props) {
             {a.avoid.includes('不吃猪肉') && picks('porkDetails', t('Pork ingredients', '猪来源成分'))}
             {a.avoid.includes('不吃海鲜或部分水产') && picks('seaDetails', t('Seafood to avoid', '水产范围'))}
             <label className="profile-field">{t('Other requirements', '其他要求')}
-              <textarea rows={2} value={a.other} onChange={e => set({ ...a, other: e.target.value })} />
+              <textarea rows={2} data-custom-input="other" value={a.other}
+                placeholder={t('e.g. Please put the sauce on the side.', '如：请将酱汁单独盛放。')}
+                onChange={e => set({ ...a, other: e.target.value, dietaryInterpretation: undefined })} />
             </label>
+            <DietaryAnalysis zh={zh} inputType="dietary_requirements" text={a.other} value={a.dietaryInterpretation}
+              onConfirm={dietaryInterpretation => set({ ...a, dietaryInterpretation })} onBusy={setReviewing} />
           </>
         })()}
         {panel === 'allergy' && <>
           {picks('allergy', t('Common allergens (tap again to clear)', '常见过敏原（可多选，再次点击取消）'))}
           <label className="profile-field">{t('Other allergens', '其他过敏原')}
-            <textarea value={otherAllergens} rows={2} placeholder={t('Separate names with commas', '多个名称可用逗号分隔')}
-              onChange={e => setOther(e.target.value)} />
+            <textarea data-custom-input="custom" value={a.customAllergy ?? ''} rows={2}
+              placeholder={t('e.g. Mango, buckwheat', '如：芒果、荞麦')}
+              onChange={e => set({ ...a, customAllergy: e.target.value, allergyInterpretation: undefined })} />
           </label>
+          <DietaryAnalysis zh={zh} inputType="allergens" text={a.customAllergy ?? ''} value={a.allergyInterpretation}
+            onConfirm={allergyInterpretation => set({ ...a, allergyInterpretation })} onBusy={setReviewing} />
           <label className="profile-check"><input type="checkbox" checked={a.allergyUncertain}
             onChange={e => set({ ...a, allergyUncertain: e.target.checked })} />{t('Not sure yet', '还不确定')}</label>
-          {(a.allergy.length > 0 || otherAllergens.trim() || a.allergyUncertain) && (
+          {(a.allergy.length > 0 || a.customAllergy?.trim() || a.allergyUncertain) && (
             <button type="button" className="clear-filters" onClick={() => {
-              setOther('')
-              set(normalizeAnswers({ ...a, allergy: [], allergyUncertain: false }))
+              set(normalizeAnswers({ ...a, allergy: [], customAllergy: '', allergyInterpretation: undefined, allergyUncertain: false }))
             }}>{t('Clear all allergies', '全部取消选择')}</button>
           )}
         </>}
@@ -366,7 +372,7 @@ export function Editor({ panel, profile, close, save }: Props) {
       </div>
       <div className="edit-actions">
         <button type="button" onClick={close}>{t('Cancel', '取消')}</button>
-        <button className={reset ? 'danger' : ''} disabled={reading} type="submit">
+        <button className={reset ? 'danger' : ''} disabled={reading || reviewing} type="submit">
           {reset ? t('Reset', '确认重置') : t('Save changes', '保存修改')}
         </button>
       </div>

@@ -4,6 +4,8 @@ import type { FlavorPreferenceId, IntensityId, ReligionDefinition, ReligionFilte
 import religionFiltersRaw from '../data/religionFilters.json'
 import { standardAllergens } from '../profile/guide'
 import { label } from '../profile/options'
+import { DietaryAnalysis } from '../ai/DietaryAnalysis'
+import type { Confirmed } from '../ai/types'
 import type { Settings } from './settings.js'
 import { Chip, PreferenceSection } from './PreferenceSection'
 import './modal.css'
@@ -55,8 +57,19 @@ function parseStrings(val: unknown): string[] {
   return Array.isArray(val) ? val.filter((x): x is string => typeof x === 'string' && x.trim().length > 0) : []
 }
 
-function splitAllergens(value: string) {
-  return value.split(/[,，、;；\n]/).map(name => name.trim()).filter(Boolean)
+// Keep each custom source separate from presets. Reopening an unedited
+// multi-line note must preserve the exact text its confirmation belongs to.
+function noteChoices(value: unknown, confirmed: unknown) {
+  if (typeof value !== 'string' || !value) return []
+  const lines = confirmed ? [value] : value.split('\n').map(line => line.trim()).filter(Boolean)
+  return [...new Set(lines)].map(text => ({ text, selected: true }))
+}
+
+type Notes = ReturnType<typeof noteChoices>
+function addNote(items: Notes, text: string) {
+  return items.some(item => item.text === text)
+    ? items.map(item => item.text === text ? { text, selected: true } : item)
+    : [...items, { text, selected: true }]
 }
 
 function OtherOption({ zh, inputLabel, placeholder, onAdd }: {
@@ -111,13 +124,15 @@ export function Onboarding({ initial, zh = false, onComplete, onCancel }: Props)
   const [selectedReligionId, setSelectedReligionId] = useState<string | null>(() =>
     inferReligionFromTaboos(parseStrings(initial.religionTaboos))
   )
-  // One line per custom rule keeps the existing free-text profile format.
-  const [customRules, setCustomRules] = useState(() => {
-    const lines = typeof initial.other === 'string' ? initial.other.split('\n') : []
-    return [...new Set(lines.map(line => line.trim()).filter(Boolean))].map(text => ({ text, selected: true }))
-  })
+  const [customRules, setCustomRules] = useState(() => noteChoices(initial.other, initial.dietaryInterpretation))
   const selectedRules = customRules.filter(rule => rule.selected)
   const ruleCount = religionTaboos.length + selectedRules.length
+
+  const [dietaryInterpretation, setDietary] = useState(initial.dietaryInterpretation as Confirmed | undefined)
+  const [allergyInterpretation, setAllergy] = useState(initial.allergyInterpretation as Confirmed | undefined)
+  const [reviewingDiet, setReviewingDiet] = useState(false)
+  const [reviewingAllergy, setReviewingAllergy] = useState(false)
+  const otherNote = selectedRules.map(rule => rule.text).join('\n')
 
   // 2. Allergies
   const [selectedAllergens, setSelectedAllergens] = useState<string[]>(() => {
@@ -125,12 +140,11 @@ export function Onboarding({ initial, zh = false, onComplete, onCancel }: Props)
     const selected = a && typeof a === 'object' && !Array.isArray(a)
       ? Object.entries(a).filter(([, status]) => status === 1).map(([name]) => name)
       : parseStrings(a)
-    const custom = typeof initial.custom === 'string' ? splitAllergens(initial.custom) : []
-    return [...new Set([...selected, ...custom])]
+    return [...new Set(selected)]
   })
-  // Keep deselected custom chips available until the questionnaire is closed.
-  const [allergenOptions, setAllergenOptions] = useState(() => [...new Set([...standardAllergens, ...selectedAllergens])])
+  const [customAllergens, setCustomAllergens] = useState(() => noteChoices(initial.custom, initial.allergyInterpretation))
   const [allergyUncertain, setAllergyUncertain] = useState<boolean>(() => initial.allergyUncertain === true)
+  const custom = customAllergens.filter(item => item.selected).map(item => item.text).join('\n')
 
   // 3. Vegetarian
   const [veg, setVeg] = useState<string>(() => (typeof initial.veg === 'string' ? initial.veg : ''))
@@ -186,39 +200,27 @@ export function Onboarding({ initial, zh = false, onComplete, onCancel }: Props)
   }
 
   function addCustomRule(text: string) {
-    setCustomRules(rules => rules.some(rule => rule.text === text)
-      ? rules.map(rule => rule.text === text ? { text, selected: true } : rule)
-      : [...rules, { text, selected: true }])
+    if (!selectedRules.some(rule => rule.text === text)) setDietary(undefined)
+    setCustomRules(rules => addNote(rules, text))
   }
 
   function clearRules() {
+    setDietary(undefined)
     setReligionTaboos([])
     setCustomRules(rules => rules.map(rule => ({ ...rule, selected: false })))
   }
 
   function addAllergens(text: string) {
-    const options = new Set(allergenOptions)
-    const selected = new Set(selectedAllergens)
-    for (const name of splitAllergens(text)) {
-      const key = name.toLowerCase()
-      const existing = [...options].find(item => item.toLowerCase() === key ||
-        (standardAllergens.includes(item) && label(item, false).toLowerCase() === key))
-      const item = existing ?? name
-      options.add(item)
-      selected.add(item)
-    }
-    setAllergenOptions([...options])
-    setSelectedAllergens([...selected])
+    if (!customAllergens.some(item => item.text === text && item.selected)) setAllergy(undefined)
+    setCustomAllergens(items => addNote(items, text))
   }
 
   function submitAll() {
-    const otherNote = selectedRules.map(rule => rule.text).join('\n')
-    const customNames = selectedAllergens.filter(item => !standardAllergens.includes(item))
     const allergyObj = Object.fromEntries(selectedAllergens.map(item => [item, 1]))
 
     const nextDone = { ...done }
     if (ruleCount) nextDone.diet = 'answered'
-    if (selectedAllergens.length || allergyUncertain) nextDone.allergy = 'answered'
+    if (selectedAllergens.length || custom || allergyUncertain) nextDone.allergy = 'answered'
     if (veg) nextDone.veg = 'answered'
     if (tasteIntensity || tasteFlavors.length || tasteSpiciness) nextDone.taste = 'answered'
 
@@ -230,8 +232,11 @@ export function Onboarding({ initial, zh = false, onComplete, onCancel }: Props)
       other: otherNote,
       allergy: allergyObj,
       allergyUncertain,
-      custom: customNames.join('、'),
-      customSelected: customNames.length > 0,
+      custom,
+      customAllergy: custom,
+      customSelected: Boolean(custom),
+      dietaryInterpretation,
+      allergyInterpretation,
       otherSelected: Boolean(otherNote),
       veg,
       vegAvoid: veg === '自定义' ? vegAvoid : [],
@@ -293,9 +298,11 @@ export function Onboarding({ initial, zh = false, onComplete, onCancel }: Props)
                 ))}
                 {customRules.map(rule => (
                   <label key={rule.text}>
-                    <input type="checkbox" checked={rule.selected} onChange={() =>
+                    <input type="checkbox" checked={rule.selected} onChange={() => {
+                      setDietary(undefined)
                       setCustomRules(rules => rules.map(item => item.text === rule.text
-                        ? { ...item, selected: !item.selected } : item))} />
+                        ? { ...item, selected: !item.selected } : item))
+                    }} />
                     <span>{rule.text}</span>
                   </label>
                 ))}
@@ -304,19 +311,30 @@ export function Onboarding({ initial, zh = false, onComplete, onCancel }: Props)
               </details>
             )}
           </PreferenceSection>
+          <DietaryAnalysis inputType="dietary_requirements" text={otherNote} zh={zh}
+            value={dietaryInterpretation} onConfirm={setDietary} onBusy={setReviewingDiet} />
 
           <PreferenceSection id="allergy" title={zh ? '食物过敏' : 'Food Allergies'} icon={ShieldAlert} zh={zh} limit={4}
-            choices={allergenOptions.map(item => ({
-              id: 'allergen:' + item, text: standardAllergens.includes(item) ? label(item, zh) : item,
+            choices={standardAllergens.map(item => ({
+              id: 'allergen:' + item, text: label(item, zh),
               selected: selectedAllergens.includes(item),
               toggle: () => toggleListItem(setSelectedAllergens, item),
-            })).concat({
+            })).concat(customAllergens.map(item => ({
+              id: 'custom:' + item.text, text: item.text, selected: item.selected,
+              toggle: () => {
+                setAllergy(undefined)
+                setCustomAllergens(items => items.map(option => option === item
+                  ? { ...option, selected: !option.selected } : option))
+              },
+            })), {
               id: 'uncertain', text: zh ? '还不确定过敏原' : 'Not sure yet',
               selected: allergyUncertain, toggle: () => setAllergyUncertain(prev => !prev),
             })}>
             <OtherOption zh={zh} onAdd={addAllergens} inputLabel={zh ? '其他过敏原' : 'Other allergens'}
               placeholder={zh ? '如：芒果、荞麦' : 'e.g. Mango, buckwheat'} />
           </PreferenceSection>
+          <DietaryAnalysis inputType="allergens" text={custom} zh={zh}
+            value={allergyInterpretation} onConfirm={setAllergy} onBusy={setReviewingAllergy} />
 
           <PreferenceSection id="veg" title={zh ? '素食偏好' : 'Plant-based Diet'} icon={Leaf} zh={zh} limit={3}
             summary={vegExtra.map(item => label(item, zh)).join(' · ')}
@@ -375,7 +393,7 @@ export function Onboarding({ initial, zh = false, onComplete, onCancel }: Props)
           <button type="button" className="onb-skip" onClick={dismiss}>
             {onCancel ? (zh ? '取消' : 'Cancel') : (zh ? '暂时跳过' : 'Skip for now')}
           </button>
-          <button type="button" className="onb-submit" onClick={submitAll}>
+          <button type="button" className="onb-submit" disabled={reviewingDiet || reviewingAllergy} onClick={submitAll}>
             {onCancel ? (zh ? '保存修改' : 'Save changes') : (zh ? '探索美食' : 'Explore dishes')}
             <ArrowRight size={19} aria-hidden="true" />
           </button>

@@ -4,6 +4,8 @@ const path = require('node:path')
 const { randomUUID } = require('node:crypto')
 const { parseProfile } = require('../src/profile/document.js')
 const { CatalogStore } = require('./catalogStore.cjs')
+const { createTasteCatalogHandler } = require('./tasteCatalog.cjs')
+const { createInterpretHandler } = require('./ai/dietaryParser.mjs')
 
 const dataFile = path.join(__dirname, 'data', 'current-profile.json')
 
@@ -36,9 +38,11 @@ async function readJsonBody(req, maxBytes = 512 * 1024) {
 }
 
 // One shared prototype slot + local Guangzhou real catalog & distance query engine.
-function createProfileServer(file = dataFile, catalogDir = process.env.CATALOG_DATA_DIR) {
+function createProfileServer(file = dataFile, catalogDir = process.env.CATALOG_DATA_DIR, aiOptions) {
+  const interpret = createInterpretHandler({ readJsonBody, respond }, aiOptions)
   let pending = Promise.resolve()
   const store = new CatalogStore(catalogDir)
+  const tasteCatalog = createTasteCatalogHandler(store)
   // Pre-warm catalog in the background so first request is instant.
   store.ensureLoaded().catch(err => {
     console.error('[catalog] Failed to load Guangzhou catalog:', err.message)
@@ -56,6 +60,9 @@ function createProfileServer(file = dataFile, catalogDir = process.env.CATALOG_D
     const pathname = parsedUrl.pathname
 
     try {
+      if (req.url === '/api/v1/dietary/interpret') return await interpret(req, res)
+      if (pathname === '/api/v1/taste-of-home/catalog' && req.method === 'GET') return await tasteCatalog(req, res)
+
       // ---- 1. Profile CRUD (/api/v1/profile) ----
       if (pathname === '/api/v1/profile') {
         if (req.method === 'GET') {
@@ -153,7 +160,7 @@ function createProfileServer(file = dataFile, catalogDir = process.env.CATALOG_D
 module.exports = { createProfileServer }
 if (require.main === module) {
   const port = Number(process.env.PROFILE_PORT || 3010)
-  createProfileServer().listen(port, '127.0.0.1', () => {
+  createProfileServer(process.env.PROFILE_FILE).listen(port, '127.0.0.1', () => {
     console.log('Beyond the Menu API listening on http://127.0.0.1:' + port)
   })
 }

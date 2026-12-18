@@ -1,7 +1,8 @@
 import { useState } from 'react'
 import { Check, CircleAlert, CircleHelp, Info, Store, Utensils } from 'lucide-react'
-import type { Decision, DishResult, MatchingResult, MatchReason, MatchStatus, Restaurant } from '../matching'
+import type { Decision, DishResult, MatchingResult, MatchReason, MatchStatus, Restaurant, RestaurantResult } from '../matching'
 import { cuisineName } from '../matching/catalog'
+import { displayConflicts } from './recipeEvidence'
 
 export function findRestaurant(result: MatchingResult, id: string | undefined) {
   for (const group of [result.matchedRestaurants, result.pendingRestaurants, result.excludedRestaurants]) {
@@ -15,15 +16,20 @@ export function restaurantName(r: Restaurant, zh: boolean) {
   return zh ? r.nameZh || en : en || r.nameZh
 }
 
-const districts = new Map([['Tianhe', '天河区'], ['Yuexiu', '越秀区'], ['Liwan', '荔湾区'], ['Haizhu', '海珠区']])
+const districts = new Map([['Tianhe', '天河区'], ['Yuexiu', '越秀区'], ['Liwan', '荔湾区'], ['Haizhu', '海珠区'],
+  ['Panyu', '番禺区'], ['Baiyun', '白云区'], ['Nansha', '南沙区'], ['Huangpu', '黄埔区'],
+  ['Huadu', '花都区'], ['Conghua', '从化区'], ['Zengcheng', '增城区']])
+const districtEnglish = new Map([...districts].map(([en, cn]) => [cn, en]))
 export function districtName(r: Restaurant, zh: boolean) {
+  if (!zh && r.district && r.evidence === 'gz_venue') return districtEnglish.get(r.district) ?? r.district
   return zh && r.district ? districts.get(r.district) ?? r.district : r.district
 }
 
 export function venueMeta(r: Restaurant, zh: boolean) {
   const tags = r.cuisineTags?.map(id => cuisineName(id, zh)).join(zh ? '、' : ', ')
   const cuisine = zh ? tags || r.cuisine : r.cuisine || tags
-  return [cuisine, districtName(r, zh), r.priceLevel].filter(Boolean)
+  const price = r.priceLevel ?? (r.priceRmb && r.priceRmb > 0 ? '¥' + Math.round(r.priceRmb) + (zh ? '/人' : '/person') : undefined)
+  return [cuisine, districtName(r, zh), price].filter(Boolean)
 }
 
 export function Photo({ src, food = false }: { src?: string; food?: boolean }) {
@@ -32,6 +38,22 @@ export function Photo({ src, food = false }: { src?: string; food?: boolean }) {
   return src && failed !== src
     ? <img src={src} alt="" loading="lazy" referrerPolicy="no-referrer" onError={() => setFailed(src)} />
     : <span aria-hidden="true" className="rd-fallback"><Icon size={38} strokeWidth={1.4} /></span>
+}
+
+// Fall back only to an image linked to this menu. An excluded dish must not
+// become a promoted cover, even if it is the only photograph available.
+export function VenuePhoto({ item, zh }: { item: RestaurantResult; zh: boolean }) {
+  const [failed, setFailed] = useState<string>()
+  const { image, evidence } = item.restaurant
+  if (evidence !== 'gz_venue') return <Photo src={image} />
+  if (image && failed !== image) return <img src={image} alt="" loading="lazy" referrerPolicy="no-referrer"
+    onError={() => setFailed(image)} />
+  const example = item.dishes.find(d => d.status !== 'EXCLUDED' && d.dish.image)?.dish
+  if (!example) return <Photo />
+  return <>
+    <Photo src={example.image} food />
+    <span className="taste-example">{zh ? '菜品示意' : 'Dish example'} · {zh ? example.nameZh : example.nameEn}</span>
+  </>
 }
 
 export type DisplayStatus = MatchStatus | 'BROWSE'
@@ -45,7 +67,7 @@ export const statusName = (s: DisplayStatus, zh: boolean) => ({
 
 export function reasons(decision: Decision, zh: boolean) {
   const unique = new Map<string, MatchReason>()
-  for (const r of [...decision.conflicts, ...decision.pendingChecks, ...decision.matchedRules]) {
+  for (const r of [...displayConflicts(decision.conflicts), ...decision.pendingChecks, ...decision.matchedRules]) {
     const text = reasonText(r, zh)
     if (!unique.has(text)) unique.set(text, r)
   }
@@ -68,7 +90,7 @@ export function reasonText(reason: MatchReason, zh: boolean, count?: number) {
 }
 
 export function dishReason(item: DishResult) {
-  return item.conflicts[0] ?? item.pendingChecks[0] ??
+  return displayConflicts(item.conflicts)[0] ?? item.pendingChecks[0] ??
     item.matchedRules.find(r => r.ruleId === 'INGREDIENTS_CHECKED') ?? item.matchedRules[0]
 }
 

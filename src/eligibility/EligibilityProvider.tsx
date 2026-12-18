@@ -21,8 +21,7 @@ export function useEligibilitySession() {
   return session
 }
 
-export function useEligibility() {
-  const session = useEligibilitySession()
+export function useGuangzhouDay() {
   const [day, setDay] = useState(today)
   useEffect(() => {
     const refresh = () => setDay(today())
@@ -34,6 +33,12 @@ export function useEligibility() {
       document.removeEventListener('visibilitychange', refresh)
     }
   }, [day])
+  return day
+}
+
+export function useEligibility() {
+  const session = useEligibilitySession()
+  const day = useGuangzhouDay()
   return { result: session.select({ ...session, asOf: day }), profile: session.profile,
     data: session.data, dataVersion: session.dataVersion, day }
 }

@@ -8,6 +8,7 @@ export type TasteList = {
   key: string
   scroll: number
   restaurantId?: string
+  allRegions?: boolean
   review: boolean
   cuisines: string[]
   userId: string
@@ -30,32 +31,36 @@ export type DiscoverVisit = {
 }
 
 export function useRestaurantVisit() {
-  const detail = useMatch('/restaurants/:restaurantId')
+  const general = useMatch('/restaurants/:restaurantId')
+  const taste = useMatch('/taste-of-home/restaurants/:restaurantId')
+  const detail = taste ?? general
   const onCard = !!useMatch('/dietary-card')
   const location = useLocation()
   const navigate = useNavigate()
   const entry: TasteList | undefined = detail ? location.state?.tasteList : undefined
-  const [list, remember] = useState(entry)
+  const catalogDetail = general?.params.restaurantId?.startsWith('GZ_')
+  const tasteEntry = catalogDetail ? undefined : entry
+  const [list, remember] = useState(tasteEntry)
   const [discover, rememberDiscover] = useState<DiscoverList>()
-  const tasteReview = useRef(false)
   const controls = useRef<DiscoverControls | null>(null)
   const fromSearch = !!detail && location.state?.fromSearch === true
   const fromDiscover = !!detail && location.state?.fromDiscover === true
   const activeUser = location.state?.tasteUser ?? entry?.userId ?? 'mine'
   const [userId, setUser] = useState<string>(activeUser)
-  const [cuisines, setCuisines] = useState<string[]>(location.state?.tasteUser ? [] : entry?.cuisines ?? [])
+  const [cuisines, setCuisines] = useState<string[]>(location.state?.tasteUser ? [] : tasteEntry?.cuisines ?? [])
+  const [allRegions, setAllRegions] = useState(!!tasteEntry?.allRegions && !location.state?.tasteUser)
   // Home links create a new history key. Restore the search origin once on
   // return, while restaurant visits still belong to their exact list entry.
-  const returning = location.pathname === '/' && discover?.userId === userId && !discover.dishId
+  const returning = location.pathname === '/discover' && discover?.userId === userId && !discover.dishId
   useLayoutEffect(() => {
-    if (location.pathname === '/') {
+    if (location.pathname === '/discover') {
       rememberDiscover(prev => prev?.dishId ? prev : undefined)
-      remember(prev => prev?.restaurantId ? prev : undefined)
     }
   }, [location.pathname])
   const clearTaste = useCallback(() => {
     remember(undefined)
     setCuisines([])
+    setAllRegions(false)
   }, [])
   function change(id: string) {
     clearTaste()
@@ -65,17 +70,21 @@ export function useRestaurantVisit() {
 
   // Retain a changed demo selection on reload without replacing the return snapshot.
   useLayoutEffect(() => {
-    if ((detail || onCard) && userId !== activeUser) {
-      navigate(location.pathname, { replace: true, state: { ...location.state, tasteUser: userId } })
+    if ((detail || onCard || location.pathname === '/taste-of-home' || location.pathname === '/discover') && userId !== activeUser) {
+      navigate(location.pathname + location.search + location.hash, { replace: true, state: { ...location.state, tasteUser: userId } })
     }
   }, [detail, onCard, userId, activeUser, location, navigate])
 
   useLayoutEffect(() => {
     if (detail && !location.state?.tasteUser) {
-      remember(entry)
+      if (tasteEntry && tasteEntry.userId === userId) {
+        remember(tasteEntry)
+        setAllRegions(!!tasteEntry.allRegions)
+        setCuisines(tasteEntry.cuisines)
+      }
       rememberDiscover(undefined)
     }
-  }, [detail, entry, location.state?.tasteUser])
+  }, [detail, tasteEntry, location.state?.tasteUser, userId])
   // Opening and dismissing a communication card keeps the same restaurant.
   useLayoutEffect(() => {
     if (detail) window.scrollTo(0, 0)
@@ -83,15 +92,15 @@ export function useRestaurantVisit() {
 
   function back() {
     if (entry || fromDiscover || fromSearch) navigate(-1)
-    else navigate('/', { replace: true, state: { tasteHome: true } })
+    else navigate(catalogDetail ? '/discover#nearby' : '/taste-of-home', { replace: true, state: { tasteUser: userId } })
   }
 
   return {
     onDetail: !!detail, onCard, back, backToRestaurant: () => navigate(-1),
     userId, change, clearTaste,
     fromDiscover, fromSearch,
+    nearbyEntry: catalogDetail && entry?.userId === userId ? entry : undefined,
     startSearch() {
-      remember({ key: location.key, userId, cuisines, review: tasteReview.current, scroll: window.scrollY })
       if (controls.current) rememberDiscover({
         ...controls.current, key: location.key, userId, scroll: window.scrollY,
       })
@@ -104,17 +113,17 @@ export function useRestaurantVisit() {
         rememberDiscover(next)
       },
     },
-    taste: { cuisines, setCuisines, tasteReview, returnTo: returning || location.key === list?.key ? list : undefined },
+    taste: { cuisines, setCuisines, allRegions, setAllRegions, returnTo: location.key === list?.key ? list : undefined },
     fromDetails: location.state?.fromRestaurant === true,
-    tasteHome: location.state?.tasteHome === true,
   }
 }
 
 export function useOpenRestaurant(id: string, userId: string, cuisines: string[], review: boolean,
-  rememberDiscover?: (list: TasteList) => void) {
+  rememberDiscover?: (list: TasteList) => void, allRegions?: boolean) {
   const { key, pathname } = useLocation()
   const navigate = useNavigate()
-  const href = '/restaurants/' + encodeURIComponent(id)
+  const taste = /^\/taste-of-home\/?$/.test(pathname) && id.startsWith('GZ_')
+  const href = (taste ? '/taste-of-home' : '') + '/restaurants/' + encodeURIComponent(id)
   function onClick(event: MouseEvent<HTMLAnchorElement>) {
     if (event.defaultPrevented || event.button || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return
     event.preventDefault()
@@ -123,6 +132,7 @@ export function useOpenRestaurant(id: string, userId: string, cuisines: string[]
       return
     }
     const tasteList: TasteList = { key, scroll: window.scrollY, restaurantId: id, review, cuisines, userId }
+    if (taste && allRegions) tasteList.allRegions = true
     if (rememberDiscover) {
       rememberDiscover(tasteList)
       navigate(href, { state: { fromDiscover: true, tasteUser: userId } })
@@ -134,10 +144,13 @@ export function useOpenRestaurant(id: string, userId: string, cuisines: string[]
 }
 
 export function useListReview(snapshot?: TasteList) {
-  const [review, setReview] = useState(snapshot?.review ?? false)
+  const [review, setReview] = useState(snapshot?.review)
   useLayoutEffect(() => {
-    if (!snapshot) return
-    const target = Array.from(document.querySelectorAll<HTMLAnchorElement>('a.restaurant'))
+    if (!snapshot) {
+      window.scrollTo(0, 0)
+      return
+    }
+    const target = Array.from(document.querySelectorAll<HTMLAnchorElement>('.hometown-feed a.restaurant'))
       .find(link => link.dataset.venue === snapshot.restaurantId)
     target?.focus({ preventScroll: true })
     window.scrollTo(0, snapshot.scroll)

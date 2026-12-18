@@ -1,13 +1,14 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useId, useRef, useState } from 'react'
 import { ChevronDown, LocateFixed, MapPin, RotateCcw } from 'lucide-react'
 import { CANTON_TOWER_LOCATION, useUserLocation } from './location/LocationProvider'
 
-export function LocationButton({ zh = false }: { zh?: boolean }) {
+export function LocationButton({ zh = false, onClose }: { zh?: boolean; onClose?: () => void }) {
   const { location, setDeviceLocation, setManualLocation, resetToCantonTower } = useUserLocation()
   const [draftLabel, setDraftLabel] = useState('')
   const [draftCoords, setDraftCoords] = useState<{ lat: number; lon: number } | null>(null)
   const [status, setStatus] = useState('')
   const [pending, setPending] = useState(false)
+  const headingId = useId()
   const dialog = useRef<HTMLDialogElement>(null)
   const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined)
   const request = useRef(0)
@@ -64,13 +65,13 @@ export function LocationButton({ zh = false }: { zh?: boolean }) {
       onPointerCancel={() => clearTimeout(timer.current)}
       onClick={event => { if (!held.current || event.detail === 0) open(); held.current = false }}>
       <MapPin size={16} aria-hidden="true" />
-      <span>{displayLabel}</span>
+      <span>{onClose ? (zh ? '切换位置' : 'Change location') : displayLabel}</span>
       {location.source === 'demo_default' && <span className="location-badge">{zh ? '演示坐标' : 'Demo'}</span>}
       <ChevronDown size={14} aria-hidden="true" />
     </button>
 
-    <dialog className="location-editor" ref={dialog} aria-labelledby="location-heading"
-      onClose={() => { request.current++; setPending(false) }}>
+    <dialog className="location-editor" ref={dialog} aria-labelledby={headingId}
+      onClose={() => { request.current++; setPending(false); onClose?.() }}>
       <form onSubmit={event => {
         event.preventDefault()
         const nextLabel = draftLabel.trim()
@@ -93,7 +94,7 @@ export function LocationButton({ zh = false }: { zh?: boolean }) {
         }
         dialog.current?.close()
       }}>
-        <h2 id="location-heading">{zh ? '当前定位基准' : 'Your anchor location'}</h2>
+        <h2 id={headingId}>{zh ? '当前定位基准' : 'Your anchor location'}</h2>
         <p className="location-note">
           {zh
             ? `当前演示默认定位为「广州塔」(${CANTON_TOWER_LOCATION.latWgs84.toFixed(4)}°N, ${CANTON_TOWER_LOCATION.lonWgs84.toFixed(4)}°E)。可读取本机位置。修改显示名称不会改变坐标。`

@@ -1,6 +1,7 @@
 const fs = require('node:fs')
 const path = require('node:path')
 const readline = require('node:readline')
+const { catalogNotes, catalogTags, specificNames, specificStatus } = require('./ai/catalogRules.mjs')
 
 const CANTON_TOWER = {
   latWgs84: 23.10647,
@@ -180,7 +181,9 @@ function parseCriteria(profile, options = {}, religionTaboosById = null) {
   const requiredChecks = []
   const excludedTags = new Set()
   const allergenKeys = new Map() // core14_key -> { key, tags, zh, en }
-  const customUnresolved = answers.other && !paused.has('custom:' + answers.other) ? [answers.other] : []
+  const customUnresolved = []
+  const customTags = new Set()
+  let checkContact = false
 
   const addCert = c => {
     if (paused.has('cert:' + c)) return
@@ -305,6 +308,38 @@ function parseCriteria(profile, options = {}, religionTaboosById = null) {
     }
   }
 
+  // A saved custom source is independent of the session checkbox overrides.
+  for (const row of catalogNotes(answers, paused)) {
+    if (row.type === 'preference') continue
+    if (row.type === 'allergy') checkContact = true
+    const id = row.canonicalId
+    if (!id || row.requiresClarification) {
+      customUnresolved.push(row.originalText)
+    } else if (row.type === 'certification') {
+      if (!requiredCertifications.includes(id)) requiredCertifications.push(id)
+    } else if (row.type === 'vegetarian') {
+      if (id.endsWith('_venue')) {
+        if (requiredVenueType !== 'vegan') requiredVenueType = id === 'vegan_venue' ? 'vegan' : 'vegetarian'
+      } else {
+        VEG_BASE_TAGS.forEach(t => excludedTags.add(t))
+        if (id === 'vegan') VEGAN_EXTRA_TAGS.forEach(t => excludedTags.add(t))
+        if (id === 'lacto') excludedTags.add('egg')
+        if (id === 'ovo') excludedTags.add('dairy')
+      }
+    } else if (row.type === 'allergy' && Object.hasOwn(ALLERGEN_MAP, id)) {
+      const hit = ALLERGEN_MAP[id]
+      allergenKeys.set(hit.key, hit)
+    } else {
+      for (const tag of catalogTags(id)) {
+        customTags.add(tag)
+        excludedTags.add(tag)
+      }
+    }
+  }
+  for (const { tags } of allergenKeys.values()) {
+    for (const tag of tags) if (customTags.has(tag)) excludedTags.delete(tag)
+  }
+
   // Session extras from UnifiedFilterBar (meat/seafood + specialty parts/ingredients exclusions)
   for (const ex of extras) {
     if (ex === 'pork') PORK_ALL_TAGS.forEach(t => excludedTags.add(t))
@@ -390,7 +425,7 @@ function parseCriteria(profile, options = {}, religionTaboosById = null) {
     religionPairForbidRules,
     religionCertRules,
     allergyUncertain: allergyUncertain && !paused.has('allergen:uncertain'),
-    customUnresolved,
+    customUnresolved, customTags, checkContact,
   }
 }
 
@@ -566,6 +601,11 @@ class CatalogStore {
     const matchedRules = []
     const seen = new Set()
 
+    if (criteria.checkContact) {
+      pendingChecks.push(makeReason('CROSS_CONTACT_CHECK', 'kitchen', 'NEEDS_CONFIRMATION',
+        '共用油锅、厨具和备餐区的情况未核实，请与店员确认。',
+        'Please confirm whether fryers, utensils or preparation areas are shared.'))
+    }
     if (criteria.customUnresolved.length) {
       pendingChecks.push(makeReason('CUSTOM_UNRESOLVED', 'profile', 'NEEDS_CONFIRMATION',
         '有未能自动核对的自定义饮食要求，请向店员确认。', 'Custom dietary requirements need confirmation with staff.'))
@@ -615,8 +655,16 @@ class CatalogStore {
 
     // 2. Excluded ingredient tags (religion / veg / custom / session extras)
     for (const tag of criteria.excludedTags) {
-      const lbl = this.tagLabel(tag)
-      if (dish._confirmed.has(tag)) {
+      const custom = criteria.customTags?.has(tag)
+      const specific = custom && specificStatus(dish, tag)
+      const lbl = specificNames.get(tag) || this.tagLabel(tag)
+      if (custom && !specific && !this.tagLabels.has(tag)) {
+        if (!pendingChecks.some(r => r.ruleId === 'CUSTOM_UNRESOLVED')) {
+          pendingChecks.push(makeReason('CUSTOM_UNRESOLVED', 'profile', 'NEEDS_CONFIRMATION',
+            '菜谱缺少核对自定义要求所需的食材信息，请向店员确认。',
+            'This recipe lacks the ingredient detail needed to verify your request. Please check with staff.'))
+        }
+      } else if (dish._confirmed.has(tag) || specific === 'confirmed') {
         const k = 'ex_c_' + tag
         if (!seen.has(k)) {
           seen.add(k)
@@ -627,7 +675,14 @@ class CatalogStore {
             { ingredientId: tag, possible: false }
           ))
         }
-      } else if (dish._likely.has(tag)) {
+      } else if (custom && (specific === 'unknown' || (!specific && !dish._likely.has(tag) && !dish._absent.has(tag)))) {
+        pendingChecks.push(makeReason(
+          'EXCLUDE_' + tag.toUpperCase(), 'ingredient', 'NEEDS_CONFIRMATION',
+          `尚未确认是否含有${lbl.zh}，请向店员核实。`,
+          `Please check with staff whether this dish contains ${lbl.en}.`,
+          { ingredientId: tag, possible: true }
+        ))
+      } else if (dish._likely.has(tag) || specific === 'likely_hidden') {
         const k = 'ex_l_' + tag
         if (!seen.has(k)) {
           seen.add(k)

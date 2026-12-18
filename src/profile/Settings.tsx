@@ -65,7 +65,7 @@ export function SettingsPage({ editGuide, state, setDemoLanguage, fromCard, ...p
   return <div className="settings-view">
     <div className="settings-title">
       <h1>{t('Settings', '设置')}</h1>
-      <a href="/" className="ca-replay">{t('Return to the welcome page', '???????')} ?</a>
+      <a href="/" className="ca-replay">{t('Return to the welcome page', '返回欢迎页')} ↗</a>
       {mine && (failed
         ? <button className="sync error" onClick={retry}><CloudOff size={16} />{syncLabel}</button>
         : <span className="sync" role="status">{sync === 'saving' ? <LoaderCircle size={16} /> : <CircleCheck size={17} />}{syncLabel}</span>)}
@@ -109,7 +109,11 @@ export function SettingsPage({ editGuide, state, setDemoLanguage, fromCard, ...p
         <div className="preference-grid">
           {displaySections.map(key => {
             const Icon = icons[key]
-            const detail = summary[key].join(zh ? '、' : ', ')
+            const detail = summary[key].reduce((text, item) => {
+              if (!text) return item
+              if (/[。！？.!?]$/.test(text)) return text + (zh ? '' : ' ') + item
+              return text + (zh ? '、' : ', ') + item
+            }, '')
             return <button type="button" key={key} className="preference-card" disabled={!mine} onClick={() => open(key)}>
               <span className={'symbol ' + key}><Icon size={23} /></span>
               {mine && <ArrowUpRight aria-hidden="true" className="preference-arrow" size={20} />}

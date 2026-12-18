@@ -9,6 +9,7 @@ import * as engine from '../matching/matchingEngine'
 import { buildProfile, fallbackInfo, normalizeAnswers } from '../profile/document.js'
 import { myPersona } from '../profile/persona'
 import { RestaurantPage } from '../taste-of-home/RestaurantPage'
+import { TasteOfHomeRoute } from '../taste-of-home/TasteOfHomeRoute'
 import { tasteOfHome } from '../taste-of-home/restaurantResults'
 import * as checks from './check'
 import { EligibilityProvider } from './EligibilityProvider'
@@ -29,14 +30,14 @@ function monitor() {
 afterEach(() => vi.restoreAllMocks())
 
 describe('Shared eligibility session', () => {
-  it('measures the actual entry and engine for both tabs and the detail route under the same provider', () => {
+  it('shares one scan across the Taste of Home page, mock Discover and the detail route', () => {
     const count = monitor()
     const user = myPersona(profile)
-    const props = { user, zh: false, setTab() {}, taste: { cuisines: ['malaysian'], setCuisines() {} } }
+    const props = { user, zh: false }
     const html = renderToStaticMarkup(<MemoryRouter>
       <EligibilityProvider userId="mine" profile={profile}>
-        <Results tab="home" {...props} />
-        <Results tab="discover" {...props} />
+        <TasteOfHomeRoute {...props} taste={{ cuisines: ['malaysian'], setCuisines() {} }} />
+        <Results {...props} />
         <RestaurantPage profile={profile} userId="mine" zh back={() => {}} switchLanguage={() => {}} />
       </EligibilityProvider>
     </MemoryRouter>)

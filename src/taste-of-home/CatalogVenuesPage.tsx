@@ -136,7 +136,7 @@ export function CatalogVenuesPage({ user, profile, zh, cuisines, sharedFilters, 
   const showPending = !browse && review && pendingCount > 0
 
   return (
-    <section className="fit-results" aria-live="polite">
+    <section className="fit-results" aria-live="polite" aria-busy={loading}>
       {user.homeCountry && (
         <div className="venues-control-bar">
           <div className="region-toggle" role="group" aria-label={zh ? '菜系范围' : 'Cuisine scope'}>

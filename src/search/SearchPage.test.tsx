@@ -9,9 +9,9 @@ import { parseSearchIntent } from './mockIntentParser'
 import { intentFilters } from './searchIntent'
 import { noFilters, type Tab } from './search'
 
-function render(query: string, tab: Tab = 'all', zh = false, data = mockCatalog, browsing = false, filters = noFilters) {
+function render(query: string, tab: Tab = 'all', zh = false, data = mockCatalog, draft = query, filters = noFilters) {
   const profile = buildProfile(fallbackInfo, normalizeAnswers({ completed: ['diet'] }))
-  const current: SearchVisit = { key: 'search', userId: 'mine', query, tab, browsing, filters, scroll: 0 }
+  const current: SearchVisit = { key: 'search', userId: 'mine', query, tab, draft, radiusKm: null, filters, scroll: 0 }
   return renderToStaticMarkup(<MemoryRouter initialEntries={[{ pathname: '/search', key: 'search' }]}>
     <EligibilityProvider profile={profile} userId="mine" data={data}>
       <SearchPage zh={zh} userId="mine" visit={{ current }} />
@@ -20,39 +20,41 @@ function render(query: string, tab: Tab = 'all', zh = false, data = mockCatalog,
 }
 
 describe('Search page', () => {
-  it('offers voice input on an empty field and interpretation for typed text', () => {
-    expect(render('')).toContain('aria-label="Voice input"')
-    expect(render('', 'all', true)).toContain('aria-label="语音输入"')
-    expect(render('mango')).toContain('aria-label="Interpret search"')
-    expect(render('mango')).not.toContain('aria-label="Voice input"')
-  })
-
-  it('offers localized prompts instead of cards until a search or browse action', () => {
+  it('keeps suggestions editable and the voice control available before submission', () => {
     const en = render('')
     expect(en).toContain('Try asking')
-    expect(en).toContain('Search dishes, restaurants or describe what you want...')
-    expect(en).toContain('I want Japanese food within 5 km.')
-    expect(en).not.toMatch(/data-dish=|class="card restaurant"/)
-    expect(render('  ', 'all', true)).toContain('帮我找附近的素食餐厅。')
-    expect(render('mango')).not.toContain('Try asking')
+    expect(en).toContain('Search dishes, restaurants or describe what you’d like to eat')
+    expect(en).toContain('Vegetarian restaurants near Canton Tower')
+    expect(en).toContain('Japanese food within 3 km')
+    expect(en).toContain('aria-label="Voice input"')
+    expect(en).not.toContain('Clear search')
+    const zh = render('  ', 'all', true)
+    expect(zh).toContain('广州塔附近的素食餐厅')
+    expect(zh).toContain('aria-label="语音输入"')
+    const edited = render('', 'all', false, mockCatalog, 'mango')
+    expect(edited).toContain('value="mango"')
+    expect(edited).toContain('Clear search')
+    for (const page of [en, edited]) {
+      expect(page).toContain('My dietary needs')
+      expect(page).toContain('Try asking')
+      expect(page).not.toMatch(/data-dish=|class="card restaurant"|search-tabs|Sort results/)
+    }
   })
 
-  it('lists all dishes on explicit browse, with pending dishes separated and restaurants previewed', () => {
-    const [eligible, pending] = render('  ', 'all', false, mockCatalog, true).split('class="search-pending"')
-    const count = eligible.match(/data-dish=/g)!.length
-    expect(count).toBeGreaterThan(3)
-    expect(eligible).toContain('Dishes (' + count + ')')
-    expect(eligible.match(/class="card restaurant"/g)).toHaveLength(3)
-    expect(eligible).toContain('My Dietary Needs')
-    expect(eligible).not.toMatch(/View all dishes|NEEDS_CONFIRMATION|Shuffle|Surprise Me|Familiar Flavours|Category|District/)
-    expect(pending).not.toContain('data-status="MATCHED"')
-    expect(count + pending.match(/data-dish=/g)!.length).toBe(mockCatalog.dishes.length)
+  it('restores a submitted search independently of an unfinished edit', () => {
+    const html = render('mango', 'all', false, mockCatalog, 'different')
+    expect(html).toContain('value="different"')
+    expect(html).toContain('aria-label="Voice input"')
+    expect(html).toContain('My dietary needs')
+    expect(html).toContain('Nearest first')
+    expect(html).toContain('data-dish="saffron-sago"')
+    expect(html).not.toContain('Try asking')
   })
 
   it('restores a sentence with removable preferences while searching by the residual keyword', async () => {
     const query = 'I want a mango dessert.'
     const filters = intentFilters((await parseSearchIntent(query))!)
-    const html = render(query, 'dishes', false, mockCatalog, false, filters)
+    const html = render(query, 'dishes', false, mockCatalog, query, filters)
     expect(html).toContain('value="' + query + '"')
     expect(html).toContain('Interpreted preferences')
     expect(html).toContain('Remove Mango')
@@ -64,7 +66,7 @@ describe('Search page', () => {
   it('discloses both unapplied preferences alongside actual venue matches', async () => {
     const query = '帮我找一家现在营业的便宜粤菜馆。'
     const filters = intentFilters((await parseSearchIntent(query))!)
-    const html = render(query, 'restaurants', true, mockCatalog, false, filters)
+    const html = render(query, 'restaurants', true, mockCatalog, query, filters)
     expect(html).toContain('已识别的需求')
     expect(html).toContain('部分需求无法应用。 价格、现在营业')
     expect(html).toContain('移除粤菜')
@@ -73,8 +75,8 @@ describe('Search page', () => {
   })
 
   it('shows a catalog empty state without quoting an empty keyword', () => {
-    const html = render('', 'dishes', true, { ...mockCatalog, dishes: [] })
-    expect(html).toContain('暂无收录。')
+    const html = render('芒果', 'dishes', true, { ...mockCatalog, dishes: [] })
+    expect(html).toContain('未找到与“芒果”相关的结果。')
     expect(html).not.toContain('“”')
   })
 

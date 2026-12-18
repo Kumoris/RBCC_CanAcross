@@ -3,6 +3,8 @@ import { ChevronRight, ClipboardList } from 'lucide-react'
 import type { DishResult, MatchStatus } from '../matching'
 import { dishReason, Photo, reasonText, statusIcon, statusName } from './presentation'
 import { ingredientList, MenuItemDetails, type MenuProps } from './MenuItemDetails'
+import { recipeLabels } from './recipeEvidence'
+import { isRecipeMatch } from '../taste-of-home/recipePreview'
 
 export function RestaurantMenu(props: MenuProps) {
   const { venue, criteria, zh } = props
@@ -23,6 +25,9 @@ export function RestaurantMenu(props: MenuProps) {
   }
   return <section className="rd-menu" aria-labelledby="rd-menu-title">
     <h2 id="rd-menu-title">{zh ? '餐厅菜单' : 'Menu'}</h2>
+    {venue.restaurant.evidence === 'gz_venue' && <p className="rd-source">
+      {zh ? '以下为标准菜谱，未经门店核实。' : 'Standard recipes, not verified by the restaurant.'}
+    </p>}
     {!venue.dishes.length ? <p className="rd-empty"><ClipboardList size={19} />
       {zh ? '这家店的菜单尚未收录。' : 'This restaurant’s menu is not yet available.'}</p> : <>
       {!browse && <div className="rd-groups" role="group" aria-label={zh ? '按匹配状态查看菜品' : 'Filter dishes by match'}>
@@ -35,6 +40,8 @@ export function RestaurantMenu(props: MenuProps) {
         {!visible.length && <p className="rd-empty">{empty[group]}</p>}
         {visible.map(item => {
           const { dish } = item
+          const ingredients = dish.ingredientEvidence === 'gz_standard_recipe'
+            ? recipeLabels(dish.ingredients ?? [], props.dictionary) : dish.ingredients
           const status = browse ? 'BROWSE' : item.status
           const Icon = statusIcon[status]
           const check = dishReason(item)
@@ -44,9 +51,11 @@ export function RestaurantMenu(props: MenuProps) {
             <span className="rd-item-description">
               <strong>{zh ? dish.nameZh : dish.nameEn}{dish.price && <span>{dish.price}</span>}</strong>
               <span lang={zh ? 'en' : 'zh-CN'}>{zh ? dish.nameEn : dish.nameZh}</span>
-              {!!dish.ingredients?.length && <span>{ingredientList(dish.ingredients.slice(0, 3), zh)}</span>}
+              {!!ingredients?.length && <span>{ingredientList(ingredients.slice(0, 3), zh, props.dictionary)}</span>}
               {!browse && <span className="rd-item-reason"><Icon size={16} />
-                <span><b>{statusName(status, zh)}</b>{check && ' · ' + reasonText(check, zh)}</span>
+                <span><b>{statusName(status, zh)}</b>{isRecipeMatch(item)
+                  ? <span className="taste-unverified"> · {zh ? '未经门店核实' : 'Unverified by restaurant'}</span>
+                  : check && ' · ' + reasonText(check, zh)}</span>
               </span>}
             </span>
             <ChevronRight size={18} />

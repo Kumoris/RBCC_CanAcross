@@ -291,9 +291,8 @@ dialog.fit-dialog {
   color: var(--muted);
   text-align: right;
 }
-.fit-preview strong { font-weight: 650; color: var(--forest); }
-.fit-preview strong:last-child { color: var(--amber); }
-.fit-preview span { margin-inline: 3px; }
+.fit-preview strong { font-weight: 650; color: var(--forest); white-space: nowrap; }
+.fit-preview .fit-pending { color: var(--amber); }
 .fit-foot .fit-primary { min-height: 48px; gap: 14px; padding-inline: 22px; font-size: 15px; }
 
 .fit-result-row {
@@ -411,9 +410,8 @@ dialog.fit-dialog {
   .fit-foot .fit-primary { grid-area: show; font-size: 14px; padding-inline: 8px; }
   .fit-foot .fit-reset { grid-area: reset; background: var(--warm); min-height: 48px; }
   .fit-foot .fit-restore { grid-area: restore; justify-self: end; font-size: 12px; }
-  .fit-preview { grid-area: preview; text-align: left; white-space: nowrap; font-size: 12px; margin-left: 0; }
-  .fit-preview span { margin: 0; }
-  .fit-result-row { margin-top: 16px; gap: 0 5px; }
+  .fit-preview { grid-area: preview; text-align: left; font-size: 12px; margin-left: 0; }
+  .fit-result-row { margin-top: 16px; flex-wrap: wrap; gap: 0 5px; }
   .fit-tabs { gap: 14px; }
   .fit-tabs button, .fit-tabs > span { font-size: 14px; min-height: 46px; }
   .fit-sort { font-size: 13px; gap: 3px; }
