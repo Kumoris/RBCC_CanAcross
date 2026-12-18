@@ -277,10 +277,18 @@ export function filterChoices(current: Selection, profile: Profile, spec: Religi
   }
   const applied = (Object.keys(groups) as SectionId[]).flatMap(section =>
     groups[section].filter(opt => opt.selected).map(opt => ({ ...opt, section })))
-  // The toolbar clears only this visit. Profile-backed rules must be paused explicitly.
-  const cleared: Selection = {
-    radiusKm: current.radiusKm, cuisines: [],
-    filters: { ...EMPTY_SHARED_FILTERS, pausedNeeds: needs.map(need => need.id) },
-  }
-  return { cleared, saved, allergies, uncertain, religion, rules, veg, vegExtra, extras, intensity, flavors, spice, category, cuisine, applied }
+  // Clear visit-only changes without sending empty overrides for saved dietary needs.
+  const defaults = filtersFromProfile(profile, spec)
+  const cleared: Selection = { radiusKm: current.radiusKm, cuisines: [], filters: defaults }
+  const canClear = cuisines.length > 0 || (Object.keys(defaults) as (keyof SharedCatalogFilters)[]).some(key => {
+    const value = f[key]
+    const original = defaults[key]
+    if (Array.isArray(value) && Array.isArray(original)) {
+      // Re-selecting the same choices in a different order does not change the filter.
+      const selected = new Set<string>(value)
+      return selected.size !== original.length || original.some(id => !selected.has(id))
+    }
+    return value !== original
+  })
+  return { cleared, canClear, saved, allergies, uncertain, religion, rules, veg, vegExtra, extras, intensity, flavors, spice, category, cuisine, applied }
 }

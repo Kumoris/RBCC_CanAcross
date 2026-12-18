@@ -61,23 +61,28 @@ export function ContactFacts({ contact, zh }: { contact?: CrossContact; zh: bool
 
 type Props = { restaurant: Restaurant; zh: boolean; day: string }
 export function RestaurantFacts(props: Props) {
+  const { zh } = props
+  return <details className="rd-facts">
+    <summary><BadgeCheck size={20} />{zh ? '饮食认证与厨房信息' : 'Certifications & kitchen'}<ChevronDown size={18} /></summary>
+    <RestaurantFactRows {...props} />
+  </details>
+}
+
+export function RestaurantFactRows(props: Props) {
   const { restaurant: r, zh } = props
   const venue = { vegan: zh ? '整店纯素' : 'Vegan only', vegetarian: zh ? '整店素食' : 'Vegetarian only',
     regular: zh ? '普通餐厅' : 'Regular restaurant', unknown: zh ? '未知' : 'Unknown' }
   const check = { verified: zh ? '已核实' : 'Verified', not_met: zh ? '未满足' : 'Not met', unknown: zh ? '未知' : 'Unknown' }
-  return <details className="rd-facts">
-    <summary><BadgeCheck size={20} />{zh ? '饮食认证与厨房信息' : 'Certifications & kitchen'}<ChevronDown size={18} /></summary>
-    <div className="rd-facts-body">
-      <CertificationRow {...props} id="halal" />
-      <CertificationRow {...props} id="kosher" />
-      <div className="rd-fact"><span>{zh ? '整店类型' : 'Venue type'}</span><strong>{venue[r.venueDietType ?? 'unknown']}</strong></div>
-      {Object.entries(r.kitchenPractices?.checks ?? {}).map(([id, value]) => <div className="rd-fact" key={id}>
-        <span>{id === 'meat_dairy_separation' ? zh ? '肉奶分离' : 'Meat and dairy separation' : id.replaceAll('_', ' ')}</span>
-        <strong>{check[value]}</strong>
-      </div>)}
-      <h3>{zh ? '整店交叉接触记录' : 'Venue cross-contact records'}</h3>
-      <ContactFacts contact={r.kitchenPractices?.crossContact} zh={zh} />
-      {r.evidence && <p className="rd-source">{zh ? '门店资料' : 'Venue source'} · {sourceText(r.evidence, zh)}</p>}
-    </div>
-  </details>
+  return <div className="rd-facts-body">
+    <CertificationRow {...props} id="halal" />
+    <CertificationRow {...props} id="kosher" />
+    <div className="rd-fact"><span>{zh ? '整店类型' : 'Venue type'}</span><strong>{venue[r.venueDietType ?? 'unknown']}</strong></div>
+    {Object.entries(r.kitchenPractices?.checks ?? {}).map(([id, value]) => <div className="rd-fact" key={id}>
+      <span>{id === 'meat_dairy_separation' ? zh ? '肉奶分离' : 'Meat and dairy separation' : id.replaceAll('_', ' ')}</span>
+      <strong>{check[value]}</strong>
+    </div>)}
+    <h3>{zh ? '整店交叉接触记录' : 'Venue cross-contact records'}</h3>
+    <ContactFacts contact={r.kitchenPractices?.crossContact} zh={zh} />
+    {r.evidence && <p className="rd-source">{zh ? '门店资料' : 'Venue source'} · {sourceText(r.evidence, zh)}</p>}
+  </div>
 }

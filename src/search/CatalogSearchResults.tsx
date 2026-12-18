@@ -111,6 +111,7 @@ export function CatalogSearchResults({ catalog, restore, zh, userId, query, tab,
       pausedNeeds={params.dishes.pausedNeeds} religionTabooIds={params.dishes.religionTabooIds}
       overrideVeg={params.dishes.overrideVeg} overrideVegExtra={params.dishes.overrideVegExtra}
       radiusOverride={radiusKm} cuisines={params.dishes.cuisines}
+      nearbyVenueCount={selected.nearbyVenueCount}
       fallbackPhoto={selected.dishImage ?? undefined} zh={zh} browse={browse} showNearbyVenues close={() => select(undefined)} />}
   </>
 }

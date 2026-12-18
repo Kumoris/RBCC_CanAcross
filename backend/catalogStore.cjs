@@ -1539,7 +1539,8 @@ class CatalogStore {
     const lon = Number.isFinite(Number(body.lon)) ? Number(body.lon) : CANTON_TOWER.lonWgs84
     const radiusKm = body.radiusKm === null || body.radiusKm === undefined || body.radiusKm === '' ? null : Number(body.radiusKm)
     const radiusMeters = radiusKm && Number.isFinite(radiusKm) && radiusKm > 0 ? radiusKm * 1000 : null
-    const venueLimit = Math.min(50, Math.max(1, Number(body.venueLimit) || 20))
+    // A desktop dish card can request every serving venue counted by queryDishes.
+    const venueLimit = Math.min(this.venues.length, Math.max(1, Number(body.venueLimit) || 20))
 
     const criteria = parseCriteria(body.profile, {
       pausedNeeds: body.pausedNeeds,

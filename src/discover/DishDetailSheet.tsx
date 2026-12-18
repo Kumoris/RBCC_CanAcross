@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { lazy, Suspense, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from 'react'
 import { useLocation, useNavigate } from 'react-router-dom'
 import { AlertTriangle, Check, ChevronRight, CircleAlert, CircleHelp, Info, MapPin, ShieldAlert, Sparkles, Star, Store, Utensils, X } from 'lucide-react'
 import { fetchDishDetail, type DishDetailRecord, type DishDetailResponse, type VenueSummary } from '../api/catalogApi'
@@ -7,6 +7,16 @@ import type { Profile } from '../profile/guide'
 import { Photo } from '../restaurant/presentation'
 import type { ReactNode } from 'react'
 import '../restaurant/restaurant.css'
+import './desktop-dish.css'
+
+const DesktopDishDetails = lazy(() => import('./DesktopDishDetails'))
+
+const desktopQuery = '(min-width: 1024px)'
+function subscribeToDesktop(change: () => void) {
+  const query = window.matchMedia(desktopQuery)
+  query.addEventListener('change', change)
+  return () => query.removeEventListener('change', change)
+}
 
 type Props = {
   userId: string
@@ -29,6 +39,7 @@ type Props = {
   close: () => void
   /** Show nearby serving venues (used when opened from Discover food tab) */
   showNearbyVenues?: boolean
+  nearbyVenueCount?: number
   /** Optional Dietary Card button slot when opened from a venue menu */
   actionSlot?: ReactNode
 }
@@ -41,8 +52,10 @@ const STATUS_META = {
 } as const
 
 export function DishDetailSheet({
-  userId, cuisines, radiusOverride, dishId, preloadedDish, fallbackPhoto, profile, pausedNeeds, extras, religionTabooIds, overrideVeg, overrideVegExtra, overrideAllergens, zh, browse, close, showNearbyVenues = false, actionSlot,
+  userId, cuisines, radiusOverride, dishId, preloadedDish, fallbackPhoto, profile, pausedNeeds, extras, religionTabooIds, overrideVeg, overrideVegExtra, overrideAllergens, zh, browse, close, showNearbyVenues = false, nearbyVenueCount, actionSlot,
 }: Props) {
+  const desktop = useSyncExternalStore(subscribeToDesktop, () => window.matchMedia(desktopQuery).matches, () => false)
+  const venueLimit = desktop && nearbyVenueCount ? nearbyVenueCount : 20
   const dialog = useRef<HTMLDialogElement>(null)
   const navigate = useNavigate()
   const { location, radiusKm: defaultRadius } = useUserLocation()
@@ -78,7 +91,7 @@ export function DishDetailSheet({
       lat: location.latWgs84,
       lon: location.lonWgs84,
       radiusKm,
-      cuisines, venueLimit: 20,
+      cuisines, venueLimit,
     }, controller.signal)
       .then(res => {
         setDetail(res)
@@ -90,9 +103,34 @@ export function DishDetailSheet({
         setLoading(false)
       })
     return () => controller.abort()
-  }, [cuisines, dishId, preloadedDish, showNearbyVenues, profile, pausedNeeds, extras, religionTabooIds, overrideVeg, overrideVegExtra, overrideAllergens, location.latWgs84, location.lonWgs84, radiusKm])
+  }, [venueLimit, cuisines, dishId, preloadedDish, showNearbyVenues, profile, pausedNeeds, extras, religionTabooIds, overrideVeg, overrideVegExtra, overrideAllergens, location.latWgs84, location.lonWgs84, radiusKm])
 
   const dish = detail?.dish ?? preloadedDish
+
+  function openVenue(v: VenueSummary) {
+    close()
+    const state = pathname === '/search'
+      ? { fromSearch: true, searchKey: key, tasteUser: userId }
+      : { fromDiscover: true, discoverUser: userId, tasteUser: userId }
+    navigate('/restaurants/' + encodeURIComponent(v.venueId), { state })
+  }
+
+  if (desktop) return (
+    <dialog ref={dialog} className="dish-desktop" aria-modal="true" aria-labelledby="rd-dish-title"
+      onCancel={close} onClick={event => { if (event.target === dialog.current) close() }}>
+      <Suspense fallback={<div className="dish-top">
+        <p id="rd-dish-title" role="status">{zh ? '正在加载菜品详情…' : 'Loading dish details…'}</p>
+        <button className="dish-close" type="button" onClick={close} aria-label={zh ? '关闭' : 'Close'}>
+          <X size={21} aria-hidden="true" />
+        </button>
+      </div>}>
+        <DesktopDishDetails dish={dish} browse={browse} zh={zh} close={close} error={error}
+          photo={dish?.dishImage || (!preloadedDish ? fallbackPhoto : undefined)}
+          detail={showNearbyVenues ? detail : null} openVenue={openVenue} actionSlot={actionSlot} />
+      </Suspense>
+    </dialog>
+  )
+
   const verifiedDishPhoto = dish?.dishImage || (fallbackPhoto?.startsWith('/images/') ? fallbackPhoto : undefined)
   const displayPhoto = verifiedDishPhoto || fallbackPhoto || detail?.nearbyVenues?.[0]?.coverPhoto
   const isVenueFallbackPhoto = !verifiedDishPhoto && Boolean(displayPhoto)
@@ -102,14 +140,6 @@ export function DishDetailSheet({
   const confirmedFacts = (dish?.factEntries ?? []).filter(f => f.status === 'confirmed')
   const likelyFacts = (dish?.factEntries ?? []).filter(f => f.status === 'likely_hidden')
   const checks = dish ? [...dish.conflicts, ...dish.pendingChecks, ...dish.matchedRules] : []
-
-  function openVenue(v: VenueSummary) {
-    close()
-    const state = pathname === '/search'
-      ? { fromSearch: true, searchKey: key, tasteUser: userId }
-      : { fromDiscover: true, discoverUser: userId, tasteUser: userId }
-    navigate('/restaurants/' + encodeURIComponent(v.venueId), { state })
-  }
 
   return (
     <dialog

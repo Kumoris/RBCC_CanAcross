@@ -10,8 +10,12 @@ import { RestaurantFacts } from './RestaurantFacts'
 import { RestaurantLocation } from './RestaurantLocation'
 import { RestaurantMenu } from './RestaurantMenu'
 import './restaurant.css'
+import { useDesktopVenue } from '../taste-of-home/DesktopVenue'
+import { DesktopRestaurant } from './DesktopRestaurant'
+import type { Profile } from '../profile/guide'
 
 type Props = {
+  profile?: Profile
   result: MatchingResult
   ingredients?: Ingredient[]
   userId: string
@@ -45,7 +49,8 @@ function MatchSummary({ venue, result, zh, userId }: Pick<Props, 'result' | 'zh'
   </section>
 }
 
-export function RestaurantDetails({ result, userId, day, zh, back, switchLanguage, communicationSlot, ingredients }: Props) {
+export function RestaurantDetails({ profile, result, userId, day, zh, back, switchLanguage, communicationSlot, ingredients }: Props) {
+  const desktop = useDesktopVenue()
   const dictionary = useMemo(() => ingredients && new Map(ingredients.map(row => [row.id, row])), [ingredients])
   const { restaurantId } = useParams()
   const venue = findRestaurant(result, restaurantId)
@@ -76,7 +81,11 @@ export function RestaurantDetails({ result, userId, day, zh, back, switchLanguag
   const meta = venueMeta(r, zh)
   // Language changes must keep the reader on the selected group and dish.
   const menuKey = JSON.stringify([r.id, userId, result.criteria.mode, venue.dishes.map(item => [item.dishId, item.status])])
-  return <article className="rd-page">
+  const content = desktop ? (
+    <DesktopRestaurant key={menuKey} venue={venue} criteria={result.criteria} dictionary={dictionary}
+      profile={profile} userId={userId} day={day} zh={zh} back={back} backText={backText}
+      language={language} communicationSlot={communicationSlot} />
+  ) : <>
     <div className="rd-hero">
       <VenuePhoto item={venue} zh={zh} />
       <button className="rd-back" onClick={back} aria-label={backText}><ArrowLeft size={22} /></button>
@@ -99,6 +108,9 @@ export function RestaurantDetails({ result, userId, day, zh, back, switchLanguag
       <RestaurantLocation restaurant={r} zh={zh} />
     </div>
     <RestaurantMenu key={menuKey} venue={venue} criteria={result.criteria} zh={zh} communicationSlot={communicationSlot} dictionary={dictionary} />
+  </>
+  return <article className={desktop ? 'venue-desktop' : 'rd-page'}>
+    {content}
     <div className="rd-actions">
       {communicationSlot?.(communicationData(forStaff(venue), result.criteria))}
       <button onClick={back}><ArrowLeft size={17} />{backText}</button>

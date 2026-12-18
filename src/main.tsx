@@ -2,7 +2,7 @@ import { LandingEntry } from './landing/LandingEntry'
 import { fromGuide, toGuide } from './profile/guide'
 import { Activity, lazy, StrictMode, Suspense, useEffect, useMemo, useState } from 'react'
 import { createRoot } from 'react-dom/client'
-import { BrowserRouter, Link, Navigate, NavLink, Route, Routes, useLocation, useNavigate } from 'react-router-dom'
+import { BrowserRouter, Link, Navigate, NavLink, Route, Routes, useLocation, useMatch, useNavigate } from 'react-router-dom'
 import { ArrowLeft, ChevronDown, House, IdCard, Search, Settings } from 'lucide-react'
 import { Results } from './Results'
 import { TasteOfHomeRoute } from './taste-of-home/TasteOfHomeRoute'
@@ -36,6 +36,8 @@ function Header({ startSearch, ...props }: Parameters<typeof UserPicker>[0] & { 
   const { user, zh } = props
   const { pathname } = useLocation()
   const home = /^\/(?:discover|taste-of-home)?\/?$/.test(pathname)
+  const search = useMatch('/search')
+  const showProfile = home ? pathname.startsWith('/taste-of-home') : !search
   return (
     <header className={home ? 'discovery-header' : 'bg-white border-b border-line'}>
       <div className={home ? 'wrap discovery-header-content' : 'wrap header-content compact'}>
@@ -49,7 +51,7 @@ function Header({ startSearch, ...props }: Parameters<typeof UserPicker>[0] & { 
             <Search aria-hidden="true" />
           </Link>
         )}
-        {(!home || pathname.startsWith('/taste-of-home')) && (
+        {showProfile && (
           <label className="persona relative flex items-center justify-self-end">
             <img alt="" className="rounded-full" src={user.avatar} />
             <span className="font-bold">{user.name}</span>

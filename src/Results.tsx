@@ -1,6 +1,5 @@
 import { useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { useLocation } from 'react-router-dom'
-import { ChevronDown, ChevronUp } from 'lucide-react'
 import type { CatalogMeta } from './api/catalogApi'
 import { CuisineFilter } from './CuisineFilter'
 import { cuisineOptions } from './data/catalog'
@@ -35,7 +34,6 @@ export function Results(props: Props) {
   const [review, setReview] = useState(live?.restore?.review ?? false)
   const [cuisines, setCuisines] = useState<string[]>(live?.restore?.cuisines ?? [])
   const [panel, open] = useState<SectionId>()
-  const [expanded, setExpanded] = useState(false)
   const [homeCountryOnly, setHomeCountryOnly] = useState(false)
   const { radiusKm, setRadiusKm } = useUserLocation()
   const { key, hash } = useLocation()
@@ -68,7 +66,6 @@ export function Results(props: Props) {
   if (!live) return <FixtureResults {...props} />
   const { catalog, profile, filters, setFilters } = live
   const shared = { profile, zh, cuisines, sharedFilters: filters }
-  const Arrow = expanded ? ChevronUp : ChevronDown
   return <div className="home-feed guangzhou-feed">
     <HomeTabs active="discover" userId={user.id} zh={zh} />
     <UnifiedFilterBar zh={zh} spec={catalog.religionFilters ?? bundledReligionSpec}
@@ -81,16 +78,9 @@ export function Results(props: Props) {
         setCuisines(next.cuisines)
         if (next.radiusKm !== radiusKm) setRadiusKm(next.radiusKm)
       }} />
-    <section className="discover-page city-dishes" data-expanded={expanded} aria-labelledby="city-dishes-title">
-      <div className="city-heading">
-        <h2 id="city-dishes-title">{zh ? '附近菜品' : 'Nearby Dishes'}</h2>
-        <button aria-expanded={expanded} aria-controls="city-dishes" onClick={() => setExpanded(!expanded)}>
-          {expanded ? zh ? '收起' : 'Show less' : zh ? '展开全部' : 'View all dishes'} <Arrow size={17} />
-        </button>
-      </div>
-      <div id="city-dishes">
-        <CatalogDiscover {...shared} active userId={user.id} openFilters={open} />
-      </div>
+    <section className="discover-page city-dishes" aria-labelledby="city-dishes-title">
+      <h2 id="city-dishes-title">{zh ? '附近菜品' : 'Nearby Dishes'}</h2>
+      <CatalogDiscover {...shared} active userId={user.id} openFilters={open} />
     </section>
     <section id="nearby" ref={nearby} className="taste-of-home nearby-feed" aria-labelledby="nearby-title">
       <h2 id="nearby-title">{zh ? '附近餐厅' : 'Nearby Venues'}</h2>

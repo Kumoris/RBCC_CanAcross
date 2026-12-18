@@ -82,7 +82,7 @@ type Props = FilterContext & {
 
 export function UnifiedFilterBar({ applied, apply, panel, open, ...context }: Props) {
   const { zh, profile, spec, cuisineIds } = context
-  const { applied: tags, cleared } = filterChoices(applied, profile, spec, cuisineIds, zh)
+  const { applied: tags, cleared, canClear } = filterChoices(applied, profile, spec, cuisineIds, zh)
   const all = useRef<HTMLButtonElement>(null)
   const surface = useRef<HTMLElement>(null)
   function shortcut({ id, en, cn }: typeof sections[number]) {
@@ -130,9 +130,9 @@ export function UnifiedFilterBar({ applied, apply, panel, open, ...context }: Pr
         aria-label={(zh ? '移除' : 'Remove ') + (tag.chip ?? tag.text)} onClick={() => apply(tag.next)}>
         <span>{tag.chip ?? tag.text}</span><X size={14} />
       </button>)}
-      <button className="fit-clear" onClick={() => apply(cleared)}>
+      {canClear && <button className="fit-clear" onClick={() => apply(cleared)}>
         {zh ? '清除全部' : 'Clear all'}
-      </button>
+      </button>}
     </div>}
     {panel && <Suspense fallback={<span className="sr-only" role="status">{zh ? '正在打开筛选…' : 'Opening filters…'}</span>}>
       <FilterDialog {...context} initial={applied} start={panel} close={close} apply={showResults} />

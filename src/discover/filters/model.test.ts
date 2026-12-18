@@ -65,17 +65,33 @@ describe('Discover filter selections', () => {
     expect(profile).toEqual(snapshot)
   })
 
-  it('clears every chip for this visit while preserving distance and the original profile', () => {
+  it('clears temporary choices and restores every saved preference in the catalog request', () => {
     const snapshot = structuredClone(profile)
     const withExtras = controls(initial).extras[0].next
-    const withCategory = controls(withExtras).category[0].next
-    const next = controls(withCategory).cleared
-    expect(controls(next).applied).toEqual([])
-    expect(next.radiusKm).toBe(initial.radiusKm)
-    expect(next.filters.pausedNeeds).toEqual(expect.arrayContaining(['diet:不吃猪肉', 'allergyUncertain:']))
-    expect(next.filters.allergens).toEqual([])
+    const paused = controls(withExtras).saved.find(opt => opt.id === 'diet:不吃猪肉')!.next
+    const removed = controls(paused).allergies.find(opt => opt.id === '花生')!.next
+    const added = controls(removed).allergies.find(opt => opt.id === '鸡蛋')!.next
+    const draft = controls(added).category[0].next
+    const { cleared, canClear } = controls(resetPreferences(draft))
+    expect(canClear).toBe(true)
+    expect(controls(draft).cleared).toEqual(cleared)
+    expect(cleared).toEqual({ ...initial, cuisines: [] })
+    expect(controls(cleared).canClear).toBe(false)
+    expect(catalogParams(profile, CANTON_TOWER_LOCATION, cleared)).toMatchObject({
+      overrideAllergens: ['花生', '大豆', 'Kiwi'], pausedNeeds: [], extras: [],
+      overrideVeg: '蛋奶素', overrideVegExtra: ['避开葱蒜等五辛'], religionTabooIds: ['islam_no_alcohol'],
+      intensity: 'bold', flavorPreferences: ['sweet'], spiciness: 'spicy', radiusKm: 5,
+    })
     expect(profile).toEqual(snapshot)
-    expect(filtersFromProfile(profile)).toEqual(initial.filters)
+  })
+
+  it('still clears all temporary filters for visitors without saved preferences', () => {
+    const guest = blank()
+    const original = { filters: filtersFromProfile(guest), cuisines: [], radiusKm: null }
+    const draft = filterChoices(original, guest, spec, [], false).allergies[0].next
+    const choices = filterChoices(draft, guest, spec, [], false)
+    expect(choices.canClear).toBe(true)
+    expect(choices.cleared).toEqual(original)
   })
 
   it('sends the same dietary overrides, location and classifier values used by the list and preview', () => {

@@ -1,8 +1,8 @@
 import { useEffect, useRef, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import {
-  ArrowLeft, ArrowUpRight, BadgeCheck, Check, ChevronDown, ChevronRight, CircleAlert, CircleHelp,
-  ClipboardList, Clock, Copy, Info, Languages, MapPin, Phone, ShieldCheck, ShieldX, Star, Store,
+  ArrowLeft, BadgeCheck, ChevronDown, ChevronRight, CircleAlert, CircleHelp,
+  ClipboardList, Clock, Info, Languages, MapPin, Phone, ShieldCheck, ShieldX, Star, Store,
 } from 'lucide-react'
 import { fetchVenueDetail, type DishDetailRecord, type VenueDetailResponse } from '../api/catalogApi'
 import { ContextCard } from '../dietary-card/DietaryCardPage'
@@ -13,11 +13,13 @@ import type { Profile } from '../profile/guide'
 import { staffQuestions, type CommunicationData } from '../restaurant/communication'
 import { Photo, ReasonList, statusIcon, statusName } from '../restaurant/presentation'
 import '../restaurant/restaurant.css'
+import { CatalogLocationActions } from './CatalogLocationActions'
+import { DesktopVenue, useDesktopVenue } from './DesktopVenue'
 
 import type { SharedCatalogFilters } from '../UnifiedFilterBar'
 import type { catalogSearchNeeds } from '../search/catalogSearch'
 
-type Props = {
+export type CatalogVenueProps = {
   filters?: SharedCatalogFilters
   searchNeeds: ReturnType<typeof catalogSearchNeeds>
   profile: Profile
@@ -63,7 +65,41 @@ function certLabel(status: string | undefined, zh: boolean) {
   return zh ? '门头/品类线索（L2，需现场核证）' : 'Signage / Category Clue (L2, confirm on site)'
 }
 
-export function CatalogVenuePage({ filters, searchNeeds, profile, userId, zh, back, switchLanguage }: Props) {
+function certificationRows(venue: VenueDetailResponse['venue'], zh: boolean) {
+  const positiveCertRows: { key: string; label: string; value: string }[] = []
+  if (hasPositiveCert(venue.certifications?.halal_certified?.status)) {
+    positiveCertRows.push({
+      key: 'halal',
+      label: zh ? '清真认证' : 'Halal certification',
+      value: certLabel(venue.certifications?.halal_certified?.status, zh),
+    })
+  }
+  if (hasPositiveCert(venue.certifications?.kosher_certified?.status)) {
+    positiveCertRows.push({
+      key: 'kosher',
+      label: zh ? '犹太洁食认证' : 'Kosher certification',
+      value: certLabel(venue.certifications?.kosher_certified?.status, zh),
+    })
+  }
+  if (hasPositiveCert(venue.certifications?.pork_free_kitchen?.status)) {
+    positiveCertRows.push({
+      key: 'pork_free',
+      label: zh ? '无猪肉后厨' : 'Pork-free kitchen',
+      value: certLabel(venue.certifications?.pork_free_kitchen?.status, zh),
+    })
+  }
+  if (venue.isPureVegetarianVenue) {
+    positiveCertRows.push({
+      key: 'pure_veg',
+      label: zh ? '整店素食类型' : 'Venue diet type',
+      value: zh ? '素食专营馆（L2 线索）' : 'Vegetarian venue (L2 clue)',
+    })
+  }
+  return positiveCertRows
+}
+
+export function CatalogVenuePage({ filters, searchNeeds, profile, userId, zh, back, switchLanguage }: CatalogVenueProps) {
+  const desktop = useDesktopVenue()
   const { restaurantId } = useParams()
   const { location } = useUserLocation()
   const [detail, setDetail] = useState<VenueDetailResponse | null>(null)
@@ -71,7 +107,6 @@ export function CatalogVenuePage({ filters, searchNeeds, profile, userId, zh, ba
   const [notFound, setNotFound] = useState(false)
   const [group, setGroup] = useState<MatchStatus>('MATCHED')
   const [selectedDish, setSelectedDish] = useState<DishDetailRecord | null>(null)
-  const [copyState, setCopyState] = useState<'idle' | 'done' | 'failed'>('idle')
   const heading = useRef<HTMLHeadingElement>(null)
 
   useEffect(() => {
@@ -154,18 +189,6 @@ export function CatalogVenuePage({ filters, searchNeeds, profile, userId, zh, ba
   }[matchStatus]
 
   const allReasons = [...venue.conflicts, ...venue.pendingChecks, ...venue.matchedRules]
-  const amapUrl = `https://uri.amap.com/marker?position=${venue.lonGcj02},${venue.latGcj02}&name=${encodeURIComponent(venue.nameZh)}&coordinate=gaode&callnative=0`
-
-  async function copyAddress() {
-    if (!venue) return
-    try {
-      await navigator.clipboard.writeText(venue.address)
-      setCopyState('done')
-    } catch {
-      setCopyState('failed')
-    }
-  }
-
   const counts: Record<MatchStatus, number> = {
     MATCHED: venue.matchedDishCount,
     NEEDS_CONFIRMATION: venue.pendingDishCount,
@@ -173,8 +196,14 @@ export function CatalogVenuePage({ filters, searchNeeds, profile, userId, zh, ba
   }
   const visibleDishes = browse ? detail.dishes : detail.dishes.filter(d => d.status === group)
 
-  return (
-    <article className="rd-page">
+  const positiveCertRows = certificationRows(venue, zh)
+  const locationActions = <CatalogLocationActions venue={venue} zh={zh} desktop={desktop} />
+  const content = desktop ? (
+    <DesktopVenue key={venue.venueId} detail={detail} profile={profile} userId={userId} zh={zh}
+      filters={filters} searchNeeds={searchNeeds} back={back} languageButton={languageBtn}
+      locationActions={locationActions} certifications={positiveCertRows} onSelect={setSelectedDish} />
+  ) : (
+    <>
       <div className="rd-hero">
         <Photo src={venue.coverPhoto} />
         <button type="button" className="rd-back" onClick={back} aria-label={backText}>
@@ -242,36 +271,6 @@ export function CatalogVenuePage({ filters, searchNeeds, profile, userId, zh, ba
 
         {/* Certifications & Kitchen Environment Priors — only render positive certs/clues */}
         {(() => {
-          const positiveCertRows: { key: string; label: string; value: string }[] = []
-          if (hasPositiveCert(venue.certifications?.halal_certified?.status)) {
-            positiveCertRows.push({
-              key: 'halal',
-              label: zh ? '清真认证' : 'Halal certification',
-              value: certLabel(venue.certifications?.halal_certified?.status, zh),
-            })
-          }
-          if (hasPositiveCert(venue.certifications?.kosher_certified?.status)) {
-            positiveCertRows.push({
-              key: 'kosher',
-              label: zh ? '犹太洁食认证' : 'Kosher certification',
-              value: certLabel(venue.certifications?.kosher_certified?.status, zh),
-            })
-          }
-          if (hasPositiveCert(venue.certifications?.pork_free_kitchen?.status)) {
-            positiveCertRows.push({
-              key: 'pork_free',
-              label: zh ? '无猪肉后厨' : 'Pork-free kitchen',
-              value: certLabel(venue.certifications?.pork_free_kitchen?.status, zh),
-            })
-          }
-          if (venue.isPureVegetarianVenue) {
-            positiveCertRows.push({
-              key: 'pure_veg',
-              label: zh ? '整店素食类型' : 'Venue diet type',
-              value: zh ? '素食专营馆（L2 线索）' : 'Vegetarian venue (L2 clue)',
-            })
-          }
-
           if (positiveCertRows.length === 0 && venue.kitchenRiskPriors.length === 0) return null
 
           const summaryLabel = positiveCertRows.length > 0 && venue.kitchenRiskPriors.length > 0
@@ -320,18 +319,7 @@ export function CatalogVenuePage({ filters, searchNeeds, profile, userId, zh, ba
         <section className="rd-location">
           <h2><MapPin size={19} />{zh ? '餐厅位置与导航' : 'Location & directions'}</h2>
           <p>{venue.address}</p>
-          <div className="rd-location-actions">
-            <button type="button" onClick={copyAddress}>
-              {copyState === 'done' ? <Check size={16} /> : <Copy size={16} />}
-              <span role="status">
-                {copyState === 'done' ? (zh ? '已复制地址' : 'Copied') : (zh ? '复制中文地址' : 'Copy address')}
-              </span>
-            </button>
-            <a href={amapUrl} target="_blank" rel="noopener noreferrer">
-              {zh ? '高德地图坐标导航' : 'Open in Amap'}
-              <ArrowUpRight size={16} />
-            </a>
-          </div>
+          {locationActions}
         </section>
       </div>
 
@@ -408,7 +396,12 @@ export function CatalogVenuePage({ filters, searchNeeds, profile, userId, zh, ba
           </div>
         </>}
       </section>
+    </>
+  )
 
+  return (
+    <article className={desktop ? 'venue-desktop' : 'rd-page'}>
+      {content}
       <div className="rd-actions">
         <ContextCard
           context={buildCommunicationContext(detail)}

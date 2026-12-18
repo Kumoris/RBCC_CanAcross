@@ -150,6 +150,7 @@
   background: none;
 }
 .discovery-main .dish-location { font-size: 15px; font-weight: 500; }
+.discovery-main .nearby-feed .restaurant[data-status=BROWSE] footer { padding: 12px 14px; }
 .discovery-main .restaurant.card[data-status=NEEDS_CONFIRMATION] footer { color: var(--home-amber); background: none; }
 .discovery-main .load-more-btn {
   border: 1px solid var(--home-edge);
