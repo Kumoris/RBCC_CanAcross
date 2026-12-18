@@ -42,6 +42,8 @@ async function readJsonBody(req, maxBytes = 512 * 1024) {
 function createProfileServer(file = dataFile, catalogDir = process.env.CATALOG_DATA_DIR, aiOptions) {
   const interpret = createInterpretHandler({ readJsonBody, respond }, aiOptions)
   const { searchTask } = require('./ai/searchIntent.mjs')
+  const { chatTask } = require('./ai/searchChat.mjs')
+  const searchChat = createInterpretHandler({ readJsonBody, respond }, aiOptions, chatTask)
   const interpretSearch = createInterpretHandler({ readJsonBody, respond }, aiOptions, searchTask)
   let pending = Promise.resolve()
   const store = new CatalogStore(catalogDir)
@@ -63,6 +65,7 @@ function createProfileServer(file = dataFile, catalogDir = process.env.CATALOG_D
     const pathname = parsedUrl.pathname
 
     try {
+      if (pathname === '/api/v1/search/chat') return await searchChat(req, res)
       if (pathname === '/api/v1/search/interpret') return await interpretSearch(req, res)
       if (req.url === '/api/v1/dietary/interpret') return await interpret(req, res)
       if (pathname === '/api/v1/taste-of-home/catalog' && req.method === 'GET') return await tasteCatalog(req, res)

@@ -1,3 +1,4 @@
+import './ai-search/chat.css'
 import { LandingEntry } from './landing/LandingEntry'
 import { fromGuide, toGuide } from './profile/guide'
 import { Activity, lazy, StrictMode, Suspense, useEffect, useMemo, useState } from 'react'
@@ -46,10 +47,12 @@ function Header({ startSearch, ...props }: Parameters<typeof UserPicker>[0] & { 
           CanAcross
         </Link>
         {home && (
-          <Link className="discovery-search" to="/search" state={{ fromHome: true }} onClick={startSearch}>
-            <span>{zh ? '搜索菜品、餐厅或描述你想吃的美食…' : "Search dishes, restaurants or describe what you'd like to eat..."}</span>
+          <div className="ca-search-launch"><Link className="discovery-search" to="/search" state={{ fromHome: true }} onClick={startSearch}>
+            <span>{zh ? '搜索菜品或餐厅…' : "Search dishes or restaurants..."}</span>
             <Search aria-hidden="true" />
           </Link>
+            <Link className="ca-ai-toggle" to="/search?mode=ai" state={{ fromHome: true }} onClick={startSearch}>{zh ? 'AI模式' : 'AI mode'}</Link>
+          </div>
         )}
         {showProfile && (
           <label className="persona relative flex items-center justify-self-end">

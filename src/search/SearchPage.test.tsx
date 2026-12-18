@@ -22,21 +22,21 @@ function render(query: string, tab: Tab = 'all', zh = false, data = mockCatalog,
 describe('Search page', () => {
   it('keeps suggestions editable and the voice control available before submission', () => {
     const en = render('')
-    expect(en).toContain('Try asking')
-    expect(en).toContain('Search dishes, restaurants or describe what you’d like to eat')
-    expect(en).toContain('Vegetarian restaurants near Canton Tower')
-    expect(en).toContain('Japanese food within 3 km')
+    expect(en).toContain('Try searching')
+    expect(en).toContain('Search dishes or restaurants')
+    expect(en).toContain('AI mode')
+    expect(en).toContain('Shrimp dumplings')
     expect(en).toContain('aria-label="Voice input"')
     expect(en).not.toContain('Clear search')
     const zh = render('  ', 'all', true)
-    expect(zh).toContain('广州塔附近的素食餐厅')
+    expect(zh).toContain('AI模式')
     expect(zh).toContain('aria-label="语音输入"')
     const edited = render('', 'all', false, mockCatalog, 'mango')
     expect(edited).toContain('value="mango"')
     expect(edited).toContain('Clear search')
     for (const page of [en, edited]) {
       expect(page).toContain('My dietary needs')
-      expect(page).toContain('Try asking')
+      expect(page).toContain('Try searching')
       expect(page).not.toMatch(/data-dish=|class="card restaurant"|search-tabs|Sort results/)
     }
   })
@@ -48,7 +48,7 @@ describe('Search page', () => {
     expect(html).toContain('My dietary needs')
     expect(html).toContain('Nearest first')
     expect(html).toContain('data-dish="saffron-sago"')
-    expect(html).not.toContain('Try asking')
+    expect(html).not.toContain('Try searching')
   })
 
   it('restores a sentence with removable preferences while searching by the residual keyword', async () => {
@@ -60,7 +60,7 @@ describe('Search page', () => {
     expect(html).toContain('Remove Mango')
     expect(html).toContain('Remove Desserts &amp; Drinks')
     expect(html).toContain('data-dish="saffron-sago"')
-    expect(html).not.toContain('Try asking')
+    expect(html).not.toContain('Try searching')
   })
 
   it('discloses both unapplied preferences alongside actual venue matches', async () => {

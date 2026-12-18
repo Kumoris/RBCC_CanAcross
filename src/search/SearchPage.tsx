@@ -13,8 +13,8 @@ import { useUserLocation, type RadiusKm } from '../location/LocationProvider'
 import { useEligibility, useEligibilitySession } from '../eligibility/EligibilityProvider'
 import { RestaurantCard } from '../taste-of-home/RestaurantCard'
 import { InterpretedFilters } from './InterpretedFilters'
-import { examples, type ParsedSearchIntent } from './mockIntentParser'
-import { intentFilters, searchPlaceholder, searchProfile } from './searchIntent'
+import { SearchChat } from '../ai-search/SearchChat'
+import { searchPlaceholder, searchProfile } from './searchIntent'
 import { filterControls, PersistentFilters, SearchFilterBar, SearchNavigation } from './SearchFilters'
 import { clearFilters, noFilters, searchCatalog, summary, type DishHit, type SearchFilters, type Tab } from './search'
 import { useVoiceInput } from './useVoiceInput'
@@ -42,11 +42,11 @@ type Props = {
 }
 
 export function SearchPage({ catalog, zh, userId, visit, initialDietary }: Props) {
-  const { key, state } = useLocation()
+  const { key, state, search } = useLocation()
+  const aiMode = new URLSearchParams(search).get('mode') === 'ai'
   const navigate = useNavigate()
   const { profile } = useEligibilitySession()
   const saved = useUserLocation()
-  const location = zh ? saved.location.labelZh : saved.location.labelEn
   const [restore] = useState(() => visit.current?.key === key && visit.current.userId === userId ? visit.current : null)
   const [query, setQuery] = useState(restore?.query ?? '')
   const [draft, setDraft] = useState(restore?.draft ?? query)
@@ -56,17 +56,11 @@ export function SearchPage({ catalog, zh, userId, visit, initialDietary }: Props
   const [dietary, setDietary] = useState(() => restore?.dietary ?? initialDietary ?? filtersFromProfile(profile))
   const [radiusKm, setRadiusKm] = useState(restore?.radiusKm === undefined ? saved.radiusKm : restore.radiusKm)
   const input = useRef<HTMLInputElement>(null)
-  const request = useRef(0)
-  const pending = useRef<AbortController | null>(null)
   const t = (en: string, cn: string) => zh ? cn : en
   const voice = useVoiceInput(zh, text => { setDraft(text); void submit(text) }, setDraft)
   const voiceLabel = voice.listening ? t('Finish and search', '完成并搜索') : t('Voice input', '语音输入')
-  const failed = !filters.interpreted && /\b(allerg\w*|without|avoid|no|vegan|vegetarian|halal|kosher)\b|过敏|不吃|不要|忌口|素食|清真/i.test(query)
-
   function edit(value: string) {
     voice.cancel()
-    pending.current?.abort()
-    request.current++
     setDraft(value)
     if (!value.trim()) {
       setQuery('')
@@ -75,35 +69,17 @@ export function SearchPage({ catalog, zh, userId, visit, initialDietary }: Props
     }
   }
 
-  async function submit(value: string) {
+  function submit(value: string) {
     voice.cancel()
     if (!value.trim()) return input.current?.focus()
-    const id = ++request.current
-    pending.current?.abort()
-    const controller = new AbortController()
-    pending.current = controller
-    let parsed: (ParsedSearchIntent & { sortBy?: 'distance' }) | null = null
-    try {
-      const response = await fetch('/api/v1/search/interpret', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ text: value, locale: zh ? 'zh' : 'en' }),
-        signal: controller.signal,
-      })
-      if (response.ok) parsed = await response.json()
-    } catch {
-      // Use the existing keyword search when interpretation is unavailable.
-    } finally {
-      if (pending.current === controller) pending.current = null
-    }
-    if (id !== request.current) return
-    if (parsed?.sortBy === 'distance') setAlternate(false)
     setQuery(value.trim())
-    if (parsed || filters.interpreted) {
-      setTab(parsed?.intent ?? 'all')
-      change(parsed ? intentFilters(parsed, !!catalog) : noFilters)
-    }
+    if (filters.interpreted) { change(noFilters); setTab('all') }
     if (window.matchMedia('(pointer: coarse)').matches) input.current?.blur()
+  }
+
+  function switchMode(active: boolean) {
+    voice.cancel()
+    navigate(active ? '/search?mode=ai' : '/search', { replace: true, state, preventScrollReset: true })
   }
 
   function clearSearch() {
@@ -114,7 +90,6 @@ export function SearchPage({ catalog, zh, userId, visit, initialDietary }: Props
   useLayoutEffect(() => {
     if (!restore && window.matchMedia('(pointer: fine)').matches) input.current?.focus({ preventScroll: true })
     window.scrollTo(0, restore?.scroll ?? 0)
-    return () => { request.current++; pending.current?.abort() }
   }, [restore])
   // Keep only this history entry's search, without writing dietary choices to history.
   useLayoutEffect(() => {
@@ -126,6 +101,7 @@ export function SearchPage({ catalog, zh, userId, visit, initialDietary }: Props
   const props = { zh, userId, query, tab, filters, change, clearSearch, setTab, alternate, setAlternate,
     dietary, radiusKm: filters.interpreted?.radiusKm ?? radiusKm }
   return <div className="home-feed search-page">
+    {aiMode && <SearchChat zh={zh} dietary={dietary} radiusKm={radiusKm} leave={() => switchMode(false)} />}
     <h1 className="sr-only">{t('Search', '搜索')}</h1>
     <div className="search-entry" role="search">
       <button aria-label={t('Back', '返回')} onClick={() => state?.fromHome ? navigate(-1) : navigate('/', { replace: true })}>
@@ -151,6 +127,7 @@ export function SearchPage({ catalog, zh, userId, visit, initialDietary }: Props
           <Search size={20} /><span>{t('Search', '搜索')}</span>
         </button>
       </div>
+      <button className="ca-ai-toggle" aria-pressed="false" onClick={() => switchMode(true)}>{t('AI mode', 'AI模式')}</button>
     </div>
     <PersistentFilters catalog={catalog} profile={profile} zh={zh} dietary={dietary} setDietary={setDietary}
       radiusKm={props.radiusKm} setRadiusKm={value => {
@@ -160,13 +137,9 @@ export function SearchPage({ catalog, zh, userId, visit, initialDietary }: Props
         setRadiusKm(value)
       }} />
     {voice.message && <p className="intent-warning" role="status">{voice.message}</p>}
-    {failed && <p className="intent-warning" role="status">
-      {t("Couldn't interpret this request. Try a shorter keyword or one of the examples.", '未能识别该需求，请尝试更短的关键词或示例。')}
-      {' '}{t('No additional dietary requirements were applied.', '未应用额外的饮食要求。')}
-    </p>}
     {!query.trim() ? <section className="search-examples">
-      <h2>{t('Try asking', '试试这样问')}</h2>
-      {examples(location, zh).map(suggestion =>
+      <h2>{t('Try searching', '试试搜索')}</h2>
+      {(zh ? ['芒果', '虾饺', '肠粉'] : ['Mango', 'Shrimp dumplings', 'Rice rolls']).map(suggestion =>
         <button key={suggestion} onClick={() => { edit(suggestion); input.current?.focus() }}>
           <ArrowUpRight size={19} aria-hidden="true" />
           {suggestion}
