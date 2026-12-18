@@ -1594,4 +1594,4 @@ class CatalogStore {
   }
 }
 
-module.exports = { CatalogStore, CANTON_TOWER, CUISINE_META, haversineMeters, parseCriteria }
+module.exports = { ALLERGEN_MAP, CatalogStore, CANTON_TOWER, CUISINE_META, haversineMeters, parseCriteria }
