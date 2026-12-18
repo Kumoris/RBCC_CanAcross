@@ -58,8 +58,8 @@ export function SearchPage({ catalog, zh, userId, visit, initialDietary }: Props
   const input = useRef<HTMLInputElement>(null)
   const request = useRef(0)
   const t = (en: string, cn: string) => zh ? cn : en
-  const voice = useVoiceInput(zh, text => { setDraft(text); void submit(text) })
-  const voiceLabel = voice.listening ? t('Cancel voice input', '取消语音输入') : t('Voice input', '语音输入')
+  const voice = useVoiceInput(zh, text => { setDraft(text); void submit(text) }, setDraft)
+  const voiceLabel = voice.listening ? t('Finish and search', '完成并搜索') : t('Voice input', '语音输入')
   const failed = !filters.interpreted && /\b(allerg\w*|without|avoid|no|vegan|vegetarian|halal|kosher)\b|过敏|不吃|不要|忌口|素食|清真/i.test(query)
 
   function edit(value: string) {
