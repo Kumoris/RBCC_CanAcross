@@ -15,6 +15,10 @@ npm run dev
 
 Open the URL printed by Vite. The profile API starts automatically. Run `npm test` for matching, profile and dietary card tests. Run `npm run build` followed by `npm run preview` to try the production bundle with the same API. This prototype is for one person at a time. Use fictional data only.
 
+## Local two-window menu demo
+
+After installing dependencies, run `npm run dev:menu` to start the opt-in local demo. Open [Merchant menu](http://127.0.0.1:5173/landing/merchant.html#/menu) and [Rong Ji Dim Sum](http://127.0.0.1:5173/restaurants/GZ_M_RONGJI) in separate windows. Publish a saved dish to see the guest view and dietary checks update. The demo uses a separate local menu and profile file. It leaves the Guangzhou recommendation indexes unchanged. See the [bilingual demo walkthrough and checks](docs/local-menu.md).
+
 ## Guide and Settings
 
 The [CanAcross questionnaire](src/onboarding/Onboarding.tsx) runs inside this app. The profile adapter can also import initialized answers from an existing `canacross.settings.v1` browser record.

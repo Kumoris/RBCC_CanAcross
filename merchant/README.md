@@ -4,6 +4,8 @@
 
 ## 打开网站
 
+**商家与游客双窗口演示**　在仓库根目录运行 `npm run dev:menu`，打开[本店菜单](http://127.0.0.1:5173/landing/merchant.html#/menu)和[游客门店](http://127.0.0.1:5173/restaurants/GZ_M_RONGJI)。完整启动步骤、样例与验收记录见[双窗口演示说明](../docs/local-menu.md)。下文适用于单独运行商家端。
+
 从仓库根目录进入 `merchant/`。商家端使用独立的依赖、端口、存储和构建目录。用户端仍从仓库根目录启动。推荐使用 Node.js 22.12+ 和 npm。
 
 ```sh
@@ -49,7 +51,7 @@ npm run dev -- --strictPort
 
 - 「试用样例」读取预置照片、语音、台词与固定解析结果。追问依据字段状态和示例分支变化。样例不调用模型。中英文切换只改变界面和有双语版本的示例，保留商家输入原文。
 - 菜单内的「已入库」表示商家保存了这条记录。配料的确认状态单独计算。原型数据、认证和示例配方仅为展示。
-- 无账号、后台同步或游客端发布。照片、音频、草稿和语言保存在当前浏览器的 IndexedDB。离线文件与 localhost 数据分开，浏览器清理数据后无法恢复。建议单窗口操作，避免同时写入。
+- 独立版无需账号，照片、音频、草稿和语言保存在当前浏览器的 IndexedDB。离线文件与 localhost 数据分开，浏览器清理数据后无法恢复。双窗口模式由主站单独保存已发布版本。删除本机菜品、重置样例和清理浏览器均不会自动下架。请通过“游客可见”管理已发布菜单。
 
 ## 验收和交接
 
@@ -77,4 +79,4 @@ macOS 会自动查找标准安装路径下的 Chrome。其他环境可指定 `CH
 
 团队网站的商家入口使用 `../public/landing/merchant.html`。更新示例后，在 `merchant/` 运行 `npm run build` 和 `cp CanAcross-Merchant.html ../public/landing/merchant.html`。可将 `APP_URL` 设为本地网站的完整商家入口地址，再运行 `npm run test:store` 核对发布页。
 
-前端采用 React 19、TypeScript、Vite 和 Tailwind CSS。共用输入组件在 `src/Capture.tsx`，三组规则分别在 `dishReview.ts`、`menuRows.ts` 和 `storeFlow.ts`。模型输出由 `server/deepseek.ts` 和 `src/ai/` 校验，进入草稿后由商家审核。商家草稿是本地应用结构，尚未转换或同步到游客端的餐厅目录。
+前端采用 React 19、TypeScript、Vite 和 Tailwind CSS。共用输入组件在 `src/Capture.tsx`，三组规则分别在 `dishReview.ts`、`menuRows.ts` 和 `storeFlow.ts`。模型输出由 `server/deepseek.ts` 和 `src/ai/` 校验，进入草稿后由商家审核。本机双窗口模式下，`src/publish/` 只在商家确认发布后提交公开字段。
