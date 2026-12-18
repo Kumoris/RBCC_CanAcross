@@ -3,7 +3,7 @@ import { parseEnv } from 'node:util'
 import { systemPrompt } from './prompts.mjs'
 
 // Neither Vite's browser-facing env object nor its config needs the secret.
-function readEnvironment() {
+export function readEnvironment() {
   const settings = {}
   for (const file of ['.env', '.env.local']) {
     try {

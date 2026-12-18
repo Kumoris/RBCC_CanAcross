@@ -1,3 +1,4 @@
+const { attachSpeech } = require('./ai/speech.mjs')
 const http = require('node:http')
 const fs = require('node:fs/promises')
 const path = require('node:path')
@@ -54,7 +55,7 @@ function createProfileServer(file = dataFile, catalogDir = process.env.CATALOG_D
     return task
   }
 
-  return http.createServer(async (req, res) => {
+  const server = http.createServer(async (req, res) => {
     if (req.headers['sec-fetch-site'] === 'cross-site') return respond(res, 403, { error: 'Cross-site request' })
     const parsedUrl = new URL(req.url || '/', 'http://127.0.0.1')
     const pathname = parsedUrl.pathname
@@ -155,9 +156,10 @@ function createProfileServer(file = dataFile, catalogDir = process.env.CATALOG_D
       return respond(res, 500, { error: 'Server error' })
     }
   })
+  return attachSpeech(server)
 }
 
-module.exports = { createProfileServer }
+module.exports = { createProfileServer, attachSpeech }
 if (require.main === module) {
   const port = Number(process.env.PROFILE_PORT || 3010)
   createProfileServer(process.env.PROFILE_FILE).listen(port, '127.0.0.1', () => {
