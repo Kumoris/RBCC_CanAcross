@@ -7,6 +7,7 @@ import { ScanResults } from './ScanResults'
 import { samples } from './samples'
 import { localized, type Match, type ScanData, type ScanProps } from './scanTypes'
 import './scan.css'
+import './dishResult.css'
 
 const errors: Record<string, string> = {
   invalid_image: 'Choose a valid JPEG, PNG or WebP image. | 请使用有效的 JPEG、PNG 或 WebP 图片。',
@@ -104,18 +105,21 @@ function ScanFlow({ switchLanguage, sample, openSample, leaveSample, ...props }:
   }
 
   const message = localized(errors[error], zh)
-  return <div className={'lens' + (data ? ' lens-wide' : '')}>
-    <div className="lens-heading">
+  const food = data?.imageType === 'food'
+  const language = <button className="lens-lang" onClick={switchLanguage}><Languages size={17} />{zh ? 'EN' : '中文'}</button>
+  const newScan = <button onClick={reset}><ScanLine size={18} />{zh ? '重新扫描' : food ? 'New scan' : 'New Scan'}</button>
+  return <div className={'lens' + (food ? ' lens-dish' : data ? ' lens-wide' : '')}>
+    {!food && <div className="lens-heading">
       <h1>CanAcross <span>Lens</span></h1>
-      <button className="lens-lang" onClick={switchLanguage}><Languages size={17} />{zh ? 'EN' : '中文'}</button>
+      {language}
       {!data && <p>{zh ? '扫描菜单或菜品，了解配料、译名和饮食建议。'
         : 'Scan a menu or dish to explore ingredients, translations and dietary insights.'}</p>}
-    </div>
+    </div>}
     {photo && data ? <>
       <div className={sample ? 'lens-bar lens-sample-bar' : 'lens-bar'}>
         {sample && <button onClick={() => leaveSample()}><ArrowLeft size={18} />{zh ? '返回示例列表' : 'Back to samples'}</button>}
-        <span>{photo.blob ? 'DeepSeek Vision' : zh ? '示例模式 · 预设识别结果' : 'Sample Mode · Preloaded results'}</span>
-        <button onClick={reset}><ScanLine size={18} />{zh ? '重新扫描' : 'New Scan'}</button>
+        <span>{photo.blob ? 'DeepSeek Vision' : zh ? '示例模式 · 预设识别结果' : food ? 'Sample mode · Preloaded results' : 'Sample Mode · Preloaded results'}</span>
+        {food ? <div className="lens-tools">{language}{newScan}</div> : newScan}
       </div>
       <MatchedResults key={userId} {...props} url={photo.url} sample={!photo.blob} data={data} correct={correct} reset={reset} />
     </> : photo || phase ? <div className="lens-preview">

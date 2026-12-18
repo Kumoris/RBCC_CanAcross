@@ -87,7 +87,7 @@
 .lens-box { position: absolute; border-radius: 6px; border: 1px solid #cb63156e; background: #ff932607; }
 .lens-box:hover, .lens-box[data-focused=true] { background: #ffab3e40; outline: 2px solid #cf650e; }
 .lens-zoom { position: absolute; top: 12px; right: 12px; background: white; border-radius: 50%; width: 40px; justify-content: center; box-shadow: 0 3px 14px #3f251c25; }
-.lens-list, .lens-food { background: #fffefa; border: 1px solid var(--color-line); border-radius: 18px; overflow: hidden; }
+.lens-list { background: #fffefa; border: 1px solid var(--color-line); border-radius: 18px; overflow: hidden; }
 .lens-list h3 { color: #606936; padding: 13px 20px 0; }
 .lens-list > div + div { border-top: 1px solid var(--color-line); }
 .lens-row { text-align: left; display: grid; width: 100%; padding: 17px 20px; gap: 5px; }
@@ -99,17 +99,14 @@
 .lens-status[data-status=MATCHED] { background: #e8f2e1; color: #3c6531; }
 .lens-status[data-status=NEEDS_CONFIRMATION] { background: #fff0ca; color: #875007; }
 .lens-status[data-status=EXCLUDED] { background: #fbe7e2; color: #a73722; }
-.lens-food, .lens-sheet > div { padding: 24px; }
-.lens-edit, .lens-food form button { color: var(--color-orange-ink); font-size: 14px; font-weight: 720; }
-.lens-food form { display: flex; gap: 10px; margin-block: 12px; }
-.lens-food input { min-width: 0; flex: 1; padding: 9px; border-radius: 8px; border: 1px solid var(--color-line); }
-.lens-food p, .lens-sheet p { line-height: 1.55; margin-top: 5px; }
+.lens-sheet > div { padding: 24px; }
+.lens-sheet p { line-height: 1.55; margin-top: 5px; }
 .lens-why { margin-block: 16px; padding-block: 16px; border-block: 1px solid var(--color-line); }
 .lens-why h3 { margin-top: 10px; }
 .lens-why summary, .lens-ingredients summary { font-size: 14px; cursor: pointer; color: var(--color-orange-ink); margin-top: 6px; }
 .lens-ingredients { display: grid; gap: 14px; margin-bottom: 18px; }
 .lens-ingredients p { font-size: 15px; color: #665040; }
-.lens-food .lens-actions, .lens-sheet .lens-actions { margin-top: 20px; justify-content: start; }
+.lens-sheet .lens-actions { margin-top: 20px; justify-content: start; }
 .lens-sheet { width: min(100%, 540px); max-height: 90dvh; background: #fffefa; overscroll-behavior: contain; overflow-wrap: anywhere; }
 .lens-sheet > div > .lens-bar { position: sticky; top: 0; background: #fffefa; padding-block: 10px; color: var(--color-ink); }
 .lens-more { margin-top: 18px; }
@@ -152,7 +149,7 @@
   .lens-samples img { aspect-ratio: 1.13; border-radius: 12px; }
   .lens-sample-title h2 { font-size: 21px; }
   .lens-sample-title small { font-size: 12px; }
-  .lens-food, .lens-sheet > div { padding: 17px; }
+  .lens-sheet > div { padding: 17px; }
 }
 @media (max-width: 360px) {
   .lens-lang svg { display: none; }

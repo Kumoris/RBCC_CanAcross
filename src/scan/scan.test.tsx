@@ -1,9 +1,11 @@
 import { renderToStaticMarkup } from 'react-dom/server'
+import { MemoryRouter } from 'react-router-dom'
 import { describe, it, expect, afterEach, vi } from 'vitest'
 import { buildProfile, fallbackInfo, normalizeAnswers } from '../profile/document.js'
 import { analyze, matchDishes } from '../api/scanApi'
 import { cardText } from '../dietary-card/generateDietaryCard'
 import { Analysis, staffCard } from './ScanDishSheet'
+import { ScanResults } from './ScanResults'
 import { samples } from './samples'
 import type { Match } from './scanTypes'
 
@@ -42,5 +44,50 @@ describe('Lens presentation and client boundaries', () => {
   it('signals unsupported images without entering the matching stage', async () => {
     vi.stubGlobal('fetch', async () => Response.json({ imageType: 'unsupported', dishes: [] }))
     await expect(analyze(new Blob(), new AbortController().signal)).rejects.toThrow('unsupported')
+  })
+})
+
+describe('Dish scan results', () => {
+  function result(changes: Partial<Match>, diner = profile, zh = false) {
+    return renderToStaticMarkup(<MemoryRouter>
+      <ScanResults data={samples[2].data} url={samples[2].image} matches={[{ ...match, ...changes }]}
+        sample correct={vi.fn()} profile={diner} zh={zh} userId="mine" />
+    </MemoryRouter>)
+  }
+  const pending = (ingredientId: string) => ({
+    ingredientId, ruleId: 'EXCLUDE_' + ingredientId.toUpperCase(), ruleType: 'ingredient' as const,
+    status: 'NEEDS_CONFIRMATION' as const, messageEn: 'Please verify.', messageZh: '请核实。',
+  })
+
+  it('keeps conflicts ahead of pending foods and asks only about pending ingredients', () => {
+    const html = result({
+      status: 'EXCLUDED',
+      conflicts: [{ ...pending('beef'), status: 'EXCLUDED', messageEn: 'Standard recipe contains beef.' }],
+      pending: ['eggs', 'peanuts', 'peanut_oil', 'pork', 'alcohol', 'cooking_wine'].map(pending),
+    })
+    expect(html).toMatch(/Dietary conflict detected.*Standard recipe contains beef.*Check with the restaurant.*Ask the staff.*Ingredients/)
+    expect(html).toContain('请问这道菜里有鸡蛋吗？')
+    expect(html).toContain('Does this dish contain peanuts or peanut oil?')
+    expect(html).toContain('请问这道菜含有猪肉或猪油吗？')
+    expect(html).toContain('Is cooking wine or any other alcohol used in this dish?')
+    expect(html.match(/Copy Chinese question/g)).toHaveLength(4)
+    expect(html).not.toMatch(/过敏|allergic|Does this dish contain beef|Private name/)
+  })
+
+  it('preserves pending risks even without a recipe and separates photo and hidden evidence', () => {
+    const html = result({ pending: [pending('peanuts')] })
+    expect(html).toMatch(/Insufficient information.*Peanuts.*请问这道菜含有花生或花生油吗？/)
+    expect(html).toMatch(/aria-expanded="true"[^>]*>.*Visible in the photo.*Rice noodles.*aria-expanded="false".*Possible hidden ingredients.*Peanut oil/)
+    expect(html).not.toMatch(/Common in this recipe|More ingredients|No known conflicts|Why this matters to you/)
+    expect(result({ status: 'NEEDS_CONFIRMATION', pending: [pending('eggs')] }, profile, true))
+      .toMatch(/请向餐厅确认.*询问店员.*Does this dish contain egg.*图片中可见/)
+  })
+
+  it('only presents a clear check for a profile with restrictions', () => {
+    expect(result({ status: 'MATCHED' })).toMatch(/No known conflicts.*Based on the available ingredient information/)
+    const blank = buildProfile(fallbackInfo, normalizeAnswers({ completed: ['diet'] }))
+    const html = result({ status: 'MATCHED' }, blank)
+    expect(html).toContain('No dietary restrictions set')
+    expect(html).not.toMatch(/No known conflicts|Ask the staff/)
   })
 })

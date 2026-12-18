@@ -70,10 +70,14 @@ export function Analysis(props: DishProps) {
         {otherChecks.map((r, i) => <p key={i}>{zh ? r.messageZh : r.messageEn}</p>)}</details>}
     </div>
     <Ingredients {...props} />
-    <p className="lens-source">{zh ? '信息来源' : 'Source'} · {dish.corrected ? zh ? '手动修正' : 'Edited name' : props.sample ? zh ? '预设示例' : 'Preloaded sample' : zh ? '图片识别' : 'Image analysis'}
+    <ScanSource {...props} />
+  </>
+}
+
+export function ScanSource({ dish, match: { recipe }, sample, zh }: DishProps) {
+  return <p className="lens-source">{zh ? '信息来源' : 'Source'} · {dish.corrected ? zh ? '手动修正' : 'Edited name' : sample ? zh ? '预设示例' : 'Preloaded sample' : zh ? '图片识别' : 'Image analysis'}
       {recipe && <> · {zh ? '广州标准菜谱' : 'Guangzhou standard recipe'} ({recipe.nameZh})</>}
       <br />{zh ? '实际配方、用油及交叉接触均未经餐厅核实。' : 'The restaurant’s recipe, cooking oil and cross-contact have not been verified.'}</p>
-  </>
 }
 
 export function staffCard({ dish, match, profile }: DishProps & Pick<ScanProps, 'profile'>) {
@@ -99,7 +103,7 @@ export function staffCard({ dish, match, profile }: DishProps & Pick<ScanProps, 
 }
 
 export function ScanDishSheet(props: ScanProps & DishProps & {
-  close: () => void; alternatives: DishProps[]; select: (item: DishProps) => void
+  menu: boolean; close: () => void; alternatives: DishProps[]; select: (item: DishProps) => void
 }) {
   const { match, zh, close, alternatives, select } = props
   const dialog = useRef<HTMLDialogElement>(null)
@@ -115,7 +119,7 @@ export function ScanDishSheet(props: ScanProps & DishProps & {
     <div>
       <div className="lens-bar"><h2 id="lens-title">{dishTitle(props)}</h2>
         <button onClick={close} aria-label={zh ? '关闭' : 'Close'}><X /></button></div>
-      <Analysis {...props} />
+      {props.menu ? <Analysis {...props} /> : <ScanSource {...props} />}
       <div className="lens-actions">
         <button className="lens-primary" onClick={() => setPanel('staff')}><MessageSquareText />{zh ? '给店员看' : 'Show to Staff'}</button>
         <button onClick={() => setPanel('detail')}>{zh ? '查看菜品详情' : 'View Dish Details'}</button>
