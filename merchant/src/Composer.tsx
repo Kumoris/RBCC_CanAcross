@@ -14,7 +14,7 @@ type Props = {
   raw:string
   setRaw:Dispatch<SetStateAction<string>>
   reply:(result:AssistantReply,text:string)=>void
-  manual:(mode:Mode,kind?:Kind,shortcut?:()=>void)=>void
+  manual:(mode:Mode,kind?:Kind)=>void
 }
 
 export function Composer({t,raw,setRaw,reply,manual}:Props) {
@@ -124,13 +124,21 @@ export function Composer({t,raw,setRaw,reply,manual}:Props) {
           if (image) readImage(image)
         }}/>
         <button type="button" aria-haspopup="dialog" disabled={loading||reading||recording}
-          onClick={()=>manual('photo',kind,aiEnabled?()=>file.current?.click():undefined)}>
+          title={aiEnabled?t('按住 Shift 点击，直接从本地选图','Shift-click to choose an image directly'):undefined}
+          onClick={event=>{
+            if (aiEnabled&&event.shiftKey) file.current?.click()
+            else manual('photo')
+          }}>
           <Camera size={19}/>{t('上传图片','Upload image')}
         </button>
         <button type="button" disabled={loading||reading||voice.state==='stopping'} aria-pressed={recording}
-          aria-haspopup={recording?undefined:'dialog'} onClick={()=>{
+          title={!recording&&aiEnabled&&voice.supported?t('按住 Shift 点击，直接语音转文字','Shift-click to dictate directly'):undefined}
+          aria-haspopup={recording?undefined:'dialog'} onClick={event=>{
             if (recording) return voice.toggle()
-            manual('audio',kind,aiEnabled&&voice.supported?()=>{clear();voice.toggle()}:undefined)
+            if (aiEnabled&&voice.supported&&event.shiftKey) {
+              clear()
+              voice.toggle()
+            } else manual('audio')
           }}>
           {recording?<Square size={16} fill="currentColor"/>:<Mic size={19}/>}
           {voice.state==='stopping'?t('识别中…','Transcribing…'):recording?t('录音中 · 停止','Stop recording'):t('语音输入','Voice input')}

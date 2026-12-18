@@ -2,7 +2,7 @@ import { aiEnabled } from './ai/enabled'
 import {media} from './media'
 import { useRef, useState } from 'react'
 import {Link,useNavigate} from 'react-router-dom'
-import {SquarePlus, Upload, Mic, MessageSquareText, ArrowUpRight, ArrowRight, Sparkles, Store as StoreIcon, ChevronRight, ChevronLeft, Image, ClipboardCheck, Clock3, Utensils, Scan, BookOpenText, X, CheckCheck, FilePenLine} from 'lucide-react'
+import {SquarePlus, Upload, MessageSquareText, ArrowUpRight, ArrowRight, Sparkles, Store as StoreIcon, ChevronRight, ChevronLeft, Image, ClipboardCheck, Clock3, Utensils, Scan, BookOpenText, X, CheckCheck, FilePenLine} from 'lucide-react'
 import {chooseTask, hasBatch, nameOf, pendingCount, pendingInfo,type Data} from './data'
 import {uid,type Dish,type Kind,type Mode,type T} from './model'
 import {useAnalysis} from './ai/Analysis'
@@ -16,29 +16,16 @@ export function Thumb({dish}:{dish:Dish}) {
   const src=dish.input.photo||dish.image
   return src?<img src={media(src)} alt=""/>:<div className="no-image"><Image size={26}/></div>
 }
-export function Quick({t,open,compact=false,mode}:{t:T;compact?:boolean;mode?:Mode;open:(kind:Kind)=>void}){
+export function Quick({t,open,compact=false}:{t:T;compact?:boolean;open:(kind:Kind)=>void}){
   if(compact) return <div className="quick">
     <button className="q-dish" data-task="dish" onClick={()=>open('dish')}><SquarePlus/>{t('添加菜品','Add dish')}</button>
     <button className="q-menu" data-task="menu" onClick={()=>open('menu')}><Upload/>{t('批量导入','Bulk import')}</button>
     <button className="q-store" data-task="store" onClick={()=>open('store')}><StoreIcon/>{t('编辑门店资料','Edit store details')}</button>
   </div>
-  const hints=mode==='audio' ? {
-    dish:t('录下菜名、价格和配料','Record the name, price and ingredients'),
-    menu:t('录下多道菜的名称和价格','Record dish names and prices'),
-    store:t('录下门店介绍和营业时间','Record store details and hours'),
-  } : mode==='photo' ? {
-    dish:t('拍摄菜品，核对食材与配料','Photograph a dish to review ingredients'),
-    menu:t('拍摄菜单，核对菜名和价格','Photograph a menu to check names and prices'),
-    store:t('拍摄门头或营业时间告示','Photograph a storefront or hours sign'),
-  } : {
-    dish:t('拍照分析食材与配料','Review ingredients'),
-    menu:t('批量整理菜名与价格','Check names and prices'),
-    store:aiEnabled ? t('与 AI 对话，边聊边填','Fill in details with AI') : t('逐步补充门店信息','Guided store details'),
-  }
   const items=[
-    [Scan,'dish',t('添加菜品','Add dish'),hints.dish],
-    [BookOpenText,'menu',t('导入菜单','Import menu'),hints.menu],
-    [StoreIcon,'store',t('完善门店','Set up store'),hints.store]
+    [Scan,'dish',t('添加菜品','Add dish'),t('拍照分析食材与配料','Review ingredients')],
+    [BookOpenText,'menu',t('导入菜单','Import menu'),t('批量整理菜名与价格','Check names and prices')],
+    [StoreIcon,'store',t('完善门店','Set up store'),aiEnabled ? t('与 AI 对话，边聊边填','Fill in details with AI') : t('逐步补充门店信息','Guided store details')]
   ] as const
   return <div className="quick">{items.map(([Icon,key,name,hint])=><button key={key} data-task={key} className={'qcard panel q-'+key} onClick={()=>open(key)}>
     <span className="q-icon"><Icon size={29} strokeWidth={1.8}/>{key==='dish'&&<Utensils size={15} strokeWidth={2.3}/>}</span>
@@ -53,7 +40,7 @@ export function Dashboard({data,t,start,setData,notice,chatId,desktop}:View & {
   const navigate=useNavigate()
   const chat=aiEnabled ? data.conversations?.find(c=>c.id===chatId) : undefined
   const [raw,setRaw]=useState('')
-  const [{mode,kind,shortcut},setRequest]=useState<{mode:Mode;kind?:Kind;shortcut?:()=>void}>({mode:'text'})
+  const [request,setRequest]=useState<Mode>('text')
   const dialog=useRef<HTMLDialogElement>(null)
   const [slide,setSlide]=useState(0)
   const count=data.dishes.length
@@ -67,9 +54,8 @@ export function Dashboard({data,t,start,setData,notice,chatId,desktop}:View & {
     if(!chat)navigate('/?chat='+id)
   }
   const ai=useAnalysis(t,assistantPath,parseAssistant,(result,source)=>reply(result,source.text!))
-  function ask(mode:Mode,kind?:Kind,shortcut?:()=>void){
-    if(mode==='text'&&kind) return start(kind,mode,raw.trim())
-    setRequest({mode,kind,shortcut})
+  function ask(mode:Mode){
+    setRequest(mode)
     dialog.current?.showModal()
   }
   function closeChat(){
@@ -77,7 +63,6 @@ export function Dashboard({data,t,start,setData,notice,chatId,desktop}:View & {
     if(chatId)navigate('/',{replace:true})
   }
   const manualText=raw.trim()||(chat?.draft.kind==='clarify'?chat.turns.at(-1)?.text:'')||''
-  const recommended=kind||(manualText&&chooseTask(manualText))
   // Saved dishes are already ordered newest first. Only the small-screen carousel rotates.
   const cards = desktop ? data.dishes.slice(0,4)
     : Array.from({length:Math.min(count,2)}, (_,i)=>data.dishes[(slide+i)%count])
@@ -93,7 +78,7 @@ export function Dashboard({data,t,start,setData,notice,chatId,desktop}:View & {
           <h1>{nameOf(data.store,t)}</h1>
           <Link to="/review">{t(`${tasks} 项待确认`,`${tasks} to review`)}<ChevronRight size={16}/></Link>
         </div>
-        <Composer {...{t,raw,setRaw,reply}} manual={ask}/>
+        <Composer {...{t,raw,setRaw,reply}} manual={(mode,kind)=>kind?start(kind,mode,raw.trim()):ask(mode)}/>
       </div>
     </section>
     <Quick compact={desktop} t={t} open={kind=>start(kind)}/>
@@ -121,17 +106,9 @@ export function Dashboard({data,t,start,setData,notice,chatId,desktop}:View & {
     </>}
     <dialog ref={dialog} className="chooser" aria-labelledby="task-title" onClick={e=>{if(e.target===e.currentTarget)dialog.current?.close()}}>
       <div><button className="x-btn" aria-label={t('关闭','Close')} onClick={()=>dialog.current?.close()}><X size={20}/></button>
-        <h2 id="task-title">{mode==='audio'?t('语音录入','Voice input'):mode==='photo'?t('拍照录入','Photo input'):t('选择录入任务','Choose a task')}</h2>
-        {shortcut&&<button className="chooser-shortcut" onClick={()=>{dialog.current?.close();shortcut()}}>
-          {mode==='audio'?<><Mic size={18}/>{t('语音转文字','Dictate text')}</>:<><Upload size={18}/>{t('从本地选图','Choose an image')}</>}
-        </button>}
-        <p className="muted">
-          {mode==='audio'?t('选择任务后，可以录音、回放或试用样例。','Choose a task to record, play back audio or try a sample.'):
-           mode==='photo'?t('选择任务后，可以打开相机拍照或试用样例。','Choose a task to open the camera or try a sample.'):
-           !manualText&&t('选好任务后，可以使用自己的素材或试用模拟样例。','Choose a task, then use your own materials or try a preset demo.')}
-          {manualText&&t('已输入的文字会带入选中的任务。',' Your note will carry over to the selected task.')}
-        </p>
-        <div className={recommended?'recommend-'+recommended:''}><Quick t={t} mode={mode} open={selected=>{dialog.current?.close();start(selected,mode,manualText)}}/></div>
+        <h2 id="task-title">{request==='audio'?t('语音录入','Voice input'):request==='photo'?t('拍照录入','Photo input'):t('选择录入任务','Choose a task')}</h2>
+        <p className="muted">{manualText?t('文字会带入选中的任务，您可以继续补充和核对。','Your note will be added to the task for you to review.'):t('选好任务后，可以使用自己的素材或试用模拟样例。','Choose a task, then use your own materials or try a preset demo.')}</p>
+        <div className={manualText?'recommend-'+chooseTask(manualText):''}><Quick t={t} open={kind=>{dialog.current?.close();start(kind,request,manualText)}}/></div>
       </div>
     </dialog>
   </>

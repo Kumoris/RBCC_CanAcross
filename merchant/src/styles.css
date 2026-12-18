@@ -111,17 +111,29 @@ main.shell {padding-block:20px 54px}
 .recents span,.dish-name b {flex-shrink:0;max-width:48%;color:var(--price);font-weight:740;overflow-wrap:anywhere}
 .all-dishes {margin-top:18px;justify-content:center;gap:7px;border-top:1px solid var(--ca-edge);border-radius:0;padding-top:16px}
 .empty {flex-direction:column;padding:48px 18px;text-align:center;gap:16px;color:var(--ca-muted)}
-.chooser {background:white;border-radius:24px;margin:auto;width:min(90vw,510px);color:var(--ca-ink)}
+/* Keep the original task chooser palette independent of the dashboard. */
+.chooser {
+  --ca-ink:#402b20; --ca-muted:#806e60; --ca-edge:#ecdfce; --shade:0 3px 9px #75360006;
+  background:white; border-radius:24px; margin:auto; width:min(90vw,510px);
+  color:var(--ca-ink); font-family:var(--font-sans); line-height:1.5;
+}
 .chooser::backdrop {background:#32190566;backdrop-filter:blur(3px)}
 .chooser>div {padding:28px}
 .chooser .muted {margin:10px 0 20px;font-size:14px}
 .chooser .quick {grid-template-columns:1fr;gap:12px;margin:0}
 .chooser .qcard {padding:14px}
-.chooser .q-icon {width:52px;height:52px}
+.chooser .q-icon {width:52px;height:52px;color:#cc5c09;background:#ffedd9}
+.chooser .q-menu .q-icon {color:#467736;background:#e9f4e0}
+.chooser .q-store .q-icon {color:#ac7417;background:#fff3cf}
+.chooser .quick-arrow {color:#9f8671}
+.chooser .qcard:hover {border-color:#edc193;box-shadow:0 8px 23px #995c1410}
+.chooser .qcard:hover .quick-arrow {color:#c15a10}
+.chooser :focus-visible {outline-color:#ef953e}
 .chooser .qcard strong {font-size:16px}
 .chooser .qcard small {font-size:13px}
-.chooser .x-btn {float:right;margin:-9px -8px 0 10px}
-.recommend-dish .q-dish,.recommend-menu .q-menu,.recommend-store .q-store {border-color:var(--ca-olive);background:var(--ca-tint)}
+.chooser .x-btn {float:right;margin:-9px -8px 0 10px;color:#6f5c4e}
+.chooser .x-btn:hover {background:#fff3df;color:#a7490c}
+.recommend-dish .q-dish,.recommend-menu .q-menu,.recommend-store .q-store {border-color:#f28c28;background:#fffaf2}
 
 .page-title,.row-actions,.batch-link,.batch-link a,.menu-tools,.segments,.search-box,.dish-bottom,.store-identity,.settings>div:not(.section-head),.settings>button,.toast,.storage-alert {display:flex;align-items:center;gap:12px}
 .page-title,.batch-link {justify-content:space-between;margin-bottom:24px}
