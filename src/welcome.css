@@ -1,59 +1,151 @@
-:root {
-  --welcome-type: "Trebuchet MS", "Avenir Next", Arial, sans-serif;
-  --welcome-glow: color-mix(in srgb, var(--color-mango) 48%, var(--color-cream));
+body:has(.discovery-header) {
+  --home-paper: #fffcf8;
+  --home-olive: #405827;
+  --home-hover: #344920;
+  --home-tint: #eff3e5;
+  --home-highlight: #e3ebd5;
+  --home-ink: #30291f;
+  --home-muted: #716b61;
+  --home-edge: #eae5dc;
+  --home-chip: #f4f1e8;
+  --home-amber: #a65d29;
+  --home-radius: 20px;
+  --control-radius: 12px;
+  --home-gap: 16px;
+  --nav-height: 80px;
+  background: var(--home-paper);
 }
-
-.tea-welcome {
-  --card-inset: clamp(8px, 2vw, 28px);
-  margin-inline: var(--card-inset);
+.discovery-header-content, .discovery-main { width: min(1296px, 90%); color: var(--home-ink); }
+.discovery-header-content {
   display: grid;
-  grid-template-columns: minmax(0, 56fr) minmax(0, 44fr);
-  border-radius: 22px;
-  overflow: visible;
-  margin-top: clamp(24px, 5.25vw, 64px);
-  background: linear-gradient(110deg, var(--color-mango) 35%, var(--welcome-glow) 50%, var(--color-cream) 84%);
-  color: var(--color-ink);
+  grid-template-columns: 1fr min(600px, 53%) 1fr;
+  min-height: 84px;
+  align-items: center;
+}
+.discovery-header .brand {
+  justify-self: start;
+  min-height: 44px;
+  font: 750 clamp(21px, 2.1vw, 30px)/1 var(--font-sans);
+  color: var(--home-olive);
+  letter-spacing: -.025em;
+}
+.discovery-header .brand img { width: clamp(40px, 4vw, 58px); margin-left: -5px; }
+.discovery-search {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  height: 48px;
+  padding: 4px 5px 4px 20px;
+  border: 1px solid var(--home-edge);
+  border-radius: 32px;
+  background: #f8f5ef;
+  color: var(--home-muted);
+  font-size: 15px;
+  min-width: 0;
+}
+.discovery-search span, .tea-location span { white-space: nowrap; text-overflow: ellipsis; overflow: hidden; }
+.discovery-search svg {
+  flex: none;
+  width: 36px;
+  height: 36px;
+  padding: 8px;
+  color: white;
+  border-radius: 50%;
+  background: var(--home-olive);
+}
+.discovery-search:hover svg { background: var(--home-hover); }
+.discovery-search:hover, .tea-location:hover { border-color: var(--home-olive); }
+.discovery-main { padding-block: 20px calc(var(--nav-height) + 48px + env(safe-area-inset-bottom)); }
+.tea-welcome {
+  position: relative;
+  display: flex;
+  align-items: center;
+  min-height: 160px;
+  overflow: clip;
+  border-radius: var(--home-radius);
+  background: #fff5e8;
 }
 .tea-photo {
-  position: relative;
-  min-width: 0;
-  min-height: clamp(200px, 23vw, 280px);
-  overflow: clip;
-  border-radius: inherit;
-  border-top-right-radius: 0;
-  border-bottom-right-radius: 0;
-  mask-image: linear-gradient(to right, #000 74%, rgb(0 0 0 / .94) 80%, rgb(0 0 0 / .5) 90%, transparent);
-}
-.tea-photo img {
   position: absolute;
-  inset: 0;
-  width: 100%;
+  right: 0;
   height: 100%;
-  object-fit: cover;
+  width: 53%;
+  mask-image: linear-gradient(to right, transparent, black 10%);
 }
-.tea-restaurant { object-position: 73% 55%; }
-.tea-scene {
-  object-position: 46% 48%;
-  mask-image: linear-gradient(to bottom right, #000 44%, rgb(0 0 0 / .9) 47%, rgb(0 0 0 / .1) 53%, transparent 56%);
-}
-.tea-copy {
-  min-width: 0;
-  container-type: inline-size;
-  align-self: start;
-  padding: 0 24px 24px 8px;
-}
+.tea-copy { position: relative; padding: 16px 0 16px 3%; max-width: 47%; }
 .tea-copy h1 {
-  font: 800 clamp(20px, 19cqi, 112px)/1 var(--welcome-type);
-  color: var(--color-orange-ink);
-  margin-top: -.46em;
-  min-width: 0;
-  overflow-wrap: break-word;
-  text-wrap: balance;
+  font: 800 clamp(28px, 2.8vw, 40px)/1.15 var(--font-sans);
+  color: var(--home-ink);
+  letter-spacing: .09em;
 }
-.tea-intro { margin: 8px 0 16px; max-width: 44ch; font-size: 14px; line-height: 1.45; }
-.tea-location { display: flex; align-items: center; gap: 4px; margin-bottom: 8px; font-size: 14px; }
-.tea-location svg { flex: none; color: var(--color-tomato); }
-.tea-location { max-width: 100%; min-height: 36px; padding: 4px 8px; border: 1px solid var(--color-line); border-radius: 10px; background: var(--color-cream); text-align: left; overflow-wrap: anywhere; user-select: none; }
+.tea-intro { margin: 5px 0 12px; color: var(--home-ink); font-size: clamp(15px, 1.25vw, 17px); line-height: 1.4; }
+.tea-location {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  max-width: 100%;
+  min-height: 36px;
+  padding: 6px 12px;
+  background: #fffcf8ed;
+  border: 1px solid #e6dbca;
+  border-radius: 10px;
+  font-size: 14px;
+  font-weight: 600;
+  user-select: none;
+}
+.tea-location svg { flex: none; color: var(--home-olive); }
+.tea-location .location-badge { display: none; }
+
+.discovery-main .toolbar { margin-top: 8px; border-color: var(--home-edge); }
+.discovery-main .tabs { gap: clamp(16px, 4vw, 40px); }
+.discovery-main .tabs button {
+  font-size: clamp(14px, 4vw, 18px);
+  font-weight: 450;
+  height: 62px;
+  color: var(--home-muted);
+  letter-spacing: 0;
+}
+.discovery-main .tabs button[aria-pressed=true] { font-weight: 700; color: var(--home-olive); }
+.discovery-main .tabs button:hover { color: var(--home-hover); }
+.discovery-main .tabs button[aria-pressed=true]::after { height: 2px; background: var(--home-olive); }
+.discovery-nav { border-color: var(--home-edge); z-index: 5; box-shadow: none; }
+.discovery-nav a { height: var(--nav-height); color: #544e46; gap: 5px; font-size: 13px; font-weight: 500; }
+.discovery-nav a.active, .discovery-nav a:hover { color: var(--home-olive); }
+.discovery-nav a svg { stroke-width: 1.8; }
+.discovery-nav a.active svg { stroke-width: 2.2; }
+.discovery-main :is(button, a, [role=button]):not(dialog *), .discovery-search {
+  scroll-margin-bottom: calc(var(--nav-height) + 16px + env(safe-area-inset-bottom));
+}
+:is(.discovery-header, .discovery-main, .discovery-nav) :focus-visible { outline-color: var(--home-olive); }
+
+@media (max-width: 1090px) {
+  .discovery-header-content { grid-template-columns: 1fr 56% 1fr; }
+  .discovery-search { font-size: 14px; }
+}
+@media (max-width: 900px) {
+  .discovery-header-content { grid-template-columns: auto minmax(0, 1fr); gap: 24px; min-height: 80px; }
+  .tea-location { min-height: 44px; }
+  .tea-copy { max-width: 52%; }
+  .tea-copy h1 { font-size: clamp(22px, 3.35vw, 28px); letter-spacing: .055em; }
+  .tea-photo { width: 48%; object-fit: cover; object-position: 66% center; }
+  .discovery-main { padding-top: 8px; }
+  .discovery-header-content, .discovery-main { width: 92%; }
+}
+@media (max-width: 639px) {
+  .discovery-header-content { grid-template-columns: minmax(0, 1fr); gap: 4px; padding-block: 6px 8px; }
+  .discovery-header .brand { font-size: 21px; }
+  .discovery-header .brand img { width: 38px; }
+  .discovery-search { height: 46px; padding-left: 14px; }
+  .tea-welcome { min-height: 174px; }
+  .tea-copy { padding: 16px 0 16px 5%; max-width: 60%; }
+  .tea-copy h1 { font-size: clamp(21px, 5.6vw, 28px); text-wrap: balance; letter-spacing: .04em; }
+  .tea-intro { font-size: 14px; margin: 8px 0 12px; text-wrap: pretty; }
+  .tea-photo { object-position: 24% center; mask-image: linear-gradient(to right, transparent 4%, black 54%); }
+  .tea-location { font-size: 13px; gap: 5px; padding-inline: 9px; }
+  .discovery-main .tabs button { height: 50px; }
+  .discovery-nav a { max-width: 140px; }
+}
 .location-editor { margin: auto; width: min(360px, 92%); padding: 24px; border-radius: 18px; }
 .location-editor form, .location-editor label { display: grid; gap: 10px; }
 .location-editor input, .location-editor button { padding: 9px 12px; border: 1px solid var(--color-line); border-radius: 8px; }
@@ -62,19 +154,3 @@
 .location-actions { display: flex; justify-content: flex-end; gap: 8px; }
 .location-actions [type=submit] { background: var(--color-tangerine); }
 .location-editor :disabled { opacity: .55; }
-.tea-copy .profile { flex-wrap: wrap; }
-
-@media (max-width: 600px) {
-  .tea-welcome { grid-template-columns: minmax(0, 52fr) minmax(0, 48fr); border-radius: 16px; }
-  .tea-photo { min-height: 0; }
-  .tea-copy { padding: 0 8px 16px 4px; }
-  .tea-intro { font-size: 14px; margin: 8px 0 12px; }
-  .tea-location { font-size: 12px; padding-inline: 5px; gap: 3px; }
-  .tea-location .location-badge { padding-inline: 4px; font-size: 10px; }
-  .tea-copy .profile > span { height: auto; min-height: 24px; }
-}
-
-@container (max-width: 145px) {
-  .tea-location { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; }
-  .tea-location .location-badge { grid-row: 2; grid-column: 2; justify-self: start; }
-}

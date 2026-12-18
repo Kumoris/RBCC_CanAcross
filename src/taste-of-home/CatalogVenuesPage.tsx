@@ -1,10 +1,10 @@
 import { useCatalogPage } from '../api/useCatalogPage'
 import { useEffect, useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { ArrowUpDown, BadgeCheck, ChevronRight, CircleHelp, Globe, Info, MapPin, Settings, Star, Store, Utensils } from 'lucide-react'
+import { BadgeCheck, ChevronRight, CircleHelp, Globe, Info, MapPin, Star, Store, Utensils } from 'lucide-react'
 import { queryVenues, type VenueSummary } from '../api/catalogApi'
 import { formatDistance, useUserLocation } from '../location/LocationProvider'
-import { cuisineName } from '../matching/catalog'
+import { ResultNavigation } from '../discover/ResultNavigation'
 import type { Profile } from '../profile/guide'
 import type { Persona } from '../profile/persona'
 import { useOpenRestaurant } from '../restaurant/navigation'
@@ -132,12 +132,11 @@ export function CatalogVenuesPage({ user, profile, zh, cuisines, sharedFilters, 
 
   const browse = data?.criteria.mode === 'browse'
   const hasDietaryRules = data?.criteria.mode === 'restricted'
-  const matchedCount = data?.counts.matched ?? 0
   const pendingCount = data?.counts.pending ?? 0
   const showPending = !browse && review && pendingCount > 0
 
   return (
-    <section aria-live="polite">
+    <section className="fit-results" aria-live="polite">
       {user.homeCountry && (
         <div className="venues-control-bar">
           <div className="region-toggle" role="group" aria-label={zh ? '菜系范围' : 'Cuisine scope'}>
@@ -152,49 +151,11 @@ export function CatalogVenuesPage({ user, profile, zh, cuisines, sharedFilters, 
         </div>
       )}
 
-      <div className="match-line">
-        {browse ? (
-          <span>
-            {zh
-              ? `仅浏览（未核对饮食限制）· 共 ${matchedCount} 家符合筛选条件的门店`
-              : `Browsing · ${matchedCount} matching nearby restaurants`}
-          </span>
-        ) : (
-          <div className="status-picker">
-            <button type="button" aria-pressed={!showPending} onClick={() => setReview(false)}>
-              {zh ? '符合条件' : 'Matches'} · {matchedCount}
-            </button>
-            {pendingCount > 0 && (
-              <button type="button" aria-pressed={showPending} onClick={() => setReview(true)}>
-                {zh ? '待核实 / 招牌线索' : 'To confirm'} · {pendingCount}
-              </button>
-            )}
-          </div>
-        )}
-        <div className="match-line-right">
-          <div className="catalog-sort-bar" role="group" aria-label={zh ? '餐厅排序方式' : 'Sort restaurants'}>
-            <ArrowUpDown size={13} aria-hidden="true" />
-            <button type="button" aria-pressed={sortBy === 'distance'} onClick={() => setSortBy('distance')}>
-              {zh ? '距离最近' : 'Nearest'}
-            </button>
-            <button type="button" aria-pressed={sortBy === 'dish_count'} onClick={() => setSortBy('dish_count')}>
-              {zh ? '已收录菜品最多' : 'Most dishes'}
-            </button>
-          </div>
-          <Link to="/settings"><Settings size={15} />{zh ? '修改偏好' : 'Preferences'}</Link>
-        </div>
-      </div>
-
-      <p className="scope">
-        {cuisines.length > 0 && <strong>{cuisines.map(id => cuisineName(id, zh)).join(' / ')} · </strong>}
-        {sortBy === 'dish_count'
-          ? (zh
-              ? `与「探索广州」同步使用同一套筛选条件，已按${radiusKm ? `「${location.labelZh}」${radiusKm} km 内` : '全广州'}餐厅已收录菜品数由多到少排序。`
-              : `Using the same unified filters as Discover Guangzhou, sorted by most recorded dishes${radiusKm ? ` within ${radiusKm} km of ${location.labelEn}` : ' across Guangzhou'}.`)
-          : (zh
-              ? `与「探索广州」同步使用同一套筛选条件，已按距「${location.labelZh}」由近到远排序${radiusKm ? `（半径 ${radiusKm} km）` : '（全广州精选门店）'}。`
-              : `Using the same unified filters as Discover Guangzhou, sorted nearest-first from ${location.labelEn}${radiusKm ? ` (within ${radiusKm} km)` : ' (all Guangzhou curated venues)'}.`)}
-      </p>
+      <ResultNavigation zh={zh} browse={browse} counts={data?.counts} pending={showPending} setPending={setReview}
+        sortBy={sortBy} alternate="dish_count" setSortBy={setSortBy} />
+      {showPending && <p className="fit-scope">
+        <Info size={16} />{zh ? '招牌线索不代表已认证，请向餐厅核实。' : 'Signage alone does not confirm certification. Check with the restaurant.'}
+      </p>}
 
       {error && <p className="sheet-error" role="alert">{error}</p>}
 
@@ -235,7 +196,7 @@ export function CatalogVenuesPage({ user, profile, zh, cuisines, sharedFilters, 
           <p>
             {zh
               ? '可尝试扩大附近距离、清空口味/分类筛选，或切换查看「待核实 / 招牌线索」门店。'
-              : 'Try widening the distance radius, clearing taste/category filters, or checking “To confirm”.'}
+              : 'Try widening the distance radius, clearing taste/category filters, or checking “Needs confirmation”.'}
           </p>
           {!browse && pendingCount > 0 && !review && (
             <button type="button" onClick={() => setReview(true)}>

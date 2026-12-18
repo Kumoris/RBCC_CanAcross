@@ -1,15 +1,16 @@
 import { useCatalogPage } from '../api/useCatalogPage'
 import { Photo } from '../restaurant/presentation'
 import { memo, useEffect, useMemo, useState } from 'react'
-import { catalogParams, type SectionId } from './filters/model'
-import { ChevronDown, CircleHelp, MapPin, SearchX, Sparkles, Store } from 'lucide-react'
+import { allergenName, catalogParams, type SectionId } from './filters/model'
+import { CircleHelp, Info, MapPin, SearchX, Sparkles, Store } from 'lucide-react'
 import { queryDishes, type DishCardItem } from '../api/catalogApi'
 import { formatDistance, RADIUS_OPTIONS_KM, useUserLocation } from '../location/LocationProvider'
 import type { Profile } from '../profile/guide'
 import type { SharedCatalogFilters } from '../UnifiedFilterBar'
+import { label } from '../profile/options'
+import { ResultNavigation } from './ResultNavigation'
 import { DishDetailSheet } from './DishDetailSheet'
 import './discover-page.css'
-
 
 type Props = {
   userId: string
@@ -44,7 +45,6 @@ export const CatalogDiscover = memo(function CatalogDiscover({ userId, active, z
 
   const browse = data?.criteria.mode === 'browse'
   const showPending = !browse && statusTab === 'pending'
-  const matchedCount = data?.counts.matched ?? '–'
   const pendingCount = data?.counts.pending ?? 0
   const nextRadius = RADIUS_OPTIONS_KM[RADIUS_OPTIONS_KM.indexOf(radiusKm) + 1]
   const scope = radiusKm ? zh ? `${radiusKm} km 内` : `within ${radiusKm} km` : zh ? '全广州' : 'across Guangzhou'
@@ -52,39 +52,22 @@ export const CatalogDiscover = memo(function CatalogDiscover({ userId, active, z
 
   return <>
     <section className="fit-results" aria-busy={loading}>
-      <div className="fit-result-row">
-        <div className="fit-tabs" role="group" aria-label={zh ? '匹配状态' : 'Match status'} aria-live="polite">
-          {browse ? <span>{zh ? '仅浏览' : 'Browsing'} ({matchedCount})</span> : <>
-            <button aria-pressed={!showPending} onClick={() => setStatusTab('matched')}>
-              {zh ? '符合条件' : 'Matches'} ({matchedCount})
-            </button>
-            <button aria-pressed={showPending} disabled={!pendingCount && !showPending} onClick={() => setStatusTab('pending')}>
-              {zh ? '待核实' : 'To confirm'} ({data ? pendingCount : '–'})
-            </button>
-          </>}
-        </div>
-        <label className="fit-sort">
-          <span>{zh ? '排序方式' : 'Sort by:'}</span>
-          <strong>{sortBy === 'distance' ? zh ? '距离最近' : 'Nearest' : zh ? '在售餐厅最多' : 'Most venues'}</strong>
-          <ChevronDown size={16} />
-          <select aria-label={zh ? '菜品排序方式' : 'Sort dishes'} value={sortBy}
-            onChange={e => setSortBy(e.target.value === 'distance' ? 'distance' : 'venue_count')}>
-            <option value="distance">{zh ? '距离最近' : 'Nearest'}</option>
-            <option value="venue_count">{zh ? '在售餐厅最多' : 'Most venues'}</option>
-          </select>
-        </label>
-      </div>
-      <p className="fit-scope">
-        <MapPin size={14} />{zh ? location.labelZh : location.labelEn} · {scope} · {zh ? '仅展示有实拍图的菜品' : 'Verified photos only'}
-        {showPending && <span>{zh ? '请向餐厅核实配料或制作方式。' : 'Confirm ingredients or preparation with the restaurant.'}</span>}
-      </p>
+      <ResultNavigation zh={zh} browse={browse} counts={data?.counts} pending={showPending}
+        setPending={pending => setStatusTab(pending ? 'pending' : 'matched')}
+        sortBy={sortBy} alternate="venue_count" setSortBy={setSortBy} />
+      {showPending && data && <p className="fit-scope">
+        <Info size={18} aria-hidden="true" />
+        {data.counts.matched === 0
+          ? (zh ? '暂无已确认匹配的菜品。点餐前请核实配料。' : 'No confirmed matches. Ask about ingredients before ordering.')
+          : (zh ? '请向餐厅核实配料或制作方式。' : 'Confirm ingredients or preparation with the restaurant.')}
+      </p>}
       {error && <p className="sheet-error" role="alert">{error}</p>}
 
       {loading ? (
         <div className="fit-empty" role="status">{zh ? '正在查找附近菜品…' : 'Finding nearby dishes…'}</div>
       ) : items.length > 0 ? <>
         <div className="cards grid sm:grid-cols-2 lg:grid-cols-3">
-          {items.map(item => <CatalogDishCard key={item.dishId} item={item} zh={zh} browse={browse}
+          {items.map(item => <CatalogDishCard discovery key={item.dishId} item={item} zh={zh} browse={browse}
             open={() => setSelectedDish(item)} />)}
         </div>
 
@@ -143,12 +126,45 @@ export const CatalogDiscover = memo(function CatalogDiscover({ userId, active, z
   </>
 })
 
+type DetailsProps = { item: DishCardItem; zh: boolean; pending: boolean }
 
-export function CatalogDishCard({ item, zh, browse, open }: {
+function DiscoveryDetails({ item, zh, pending }: DetailsProps) {
+  const { nameZh, nameEn, tasteTags, nearestVenue } = item
+  const title = zh ? nameZh : nameEn || nameZh
+  const translation = nameEn && nameEn !== nameZh ? (zh ? nameEn : nameZh) : ''
+  const metadata = zh
+    ? [translation, tasteTags.intensityZh, ...tasteTags.flavorPreferencesZh, tasteTags.spicinessZh]
+    : [translation, tasteTags.intensityEn, ...tasteTags.flavorPreferencesEn, tasteTags.spicinessEn]
+  const distance = formatDistance(item.nearestVenueDistanceMeters, zh)
+  const restaurant = zh ? nearestVenue?.nameZh : nearestVenue?.nameEn || nearestVenue?.nameZh
+  const allergens = item.pendingChecks.flatMap(check =>
+    check.ruleType === 'allergen' && check.ingredientId ? [label(allergenName(check.ingredientId), zh)] : [])
+  const details = item.pendingChecks.map(check => zh ? check.messageZh : check.messageEn).join(' ')
+  const warning = allergens.length
+    ? (zh ? allergens.join('、') + '待核实' : allergens.join(', ') + ' unconfirmed')
+    : (zh ? '配料或制作方式待核实' : 'Ingredients need confirmation')
+  return <>
+    <div className="info">
+      <h2>{title}</h2>
+      <p className="discovery-meta">{metadata.filter(Boolean).join(' · ')}</p>
+      {pending && <p className="discovery-check" title={details}>
+        <Info size={17} aria-hidden="true" />{warning}
+      </p>}
+    </div>
+    <div className="dish-restaurant">
+      <Store size={17} aria-hidden="true" />
+      <span className="truncate" title={restaurant}>{restaurant}</span>
+      {distance && <span className="dish-location"><MapPin size={17} aria-hidden="true" />{distance}</span>}
+    </div>
+  </>
+}
+
+export function CatalogDishCard({ item, zh, browse, open, discovery = false }: {
+  discovery?: boolean
   item: DishCardItem; zh: boolean; browse: boolean; open: () => void
 }) {
   const pending = !browse && item.status === 'NEEDS_CONFIRMATION'
-  const topNote = item.pendingChecks[0]
+  const Details = discovery ? DiscoveryDetails : SearchDetails
   return (
     <article
       className="card dish-card dish-card-clickable"
@@ -164,56 +180,63 @@ export function CatalogDishCard({ item, zh, browse, open }: {
           <img src={item.dishImage} alt={zh ? item.nameZh : item.nameEn} loading="lazy" />
         ) : <Photo food />}
       </div>
-      <div className="info">
-        <div className="dish-title">
-          <div className="dish-names">
-            <h2>{zh ? item.nameZh : (item.nameEn || item.nameZh)}</h2>
-            {item.nameEn && item.nameEn !== item.nameZh && <small>{zh ? item.nameEn : item.nameZh}</small>}
-          </div>
-          <span className="dish-distance-badge">
-            <MapPin size={13} aria-hidden="true" />
-            {formatDistance(item.nearestVenueDistanceMeters, zh)}
-          </span>
-        </div>
-
-        <div className="dish-attributes">
-          <span className="dish-tag intensity-tag">
-            {zh ? item.tasteTags.intensityZh : item.tasteTags.intensityEn}
-          </span>
-          {item.tasteTags.flavorPreferences.map((fp, idx) => (
-            <span className="dish-tag" key={fp}>
-              {zh ? item.tasteTags.flavorPreferencesZh[idx] : item.tasteTags.flavorPreferencesEn[idx]}
-            </span>
-          ))}
-          <span className={'dish-tag ' + (item.tasteTags.spiciness === 'spicy' ? 'spicy-tag' : 'mild-tag')}>
-            {zh ? item.tasteTags.spicinessZh : item.tasteTags.spicinessEn}
-          </span>
-        </div>
-
-        {pending && topNote && (
-          <p className="dish-pending-hint">
-            <CircleHelp size={14} aria-hidden="true" />
-            <span>{zh ? topNote.messageZh : topNote.messageEn}</span>
-          </p>
-        )}
-
-        {!pending && item.flavorBridgeNotes && (
-          <p className="comparison">
-            <Sparkles size={14} aria-hidden="true" />
-            <span className="line-clamp-2">{zh ? (item.flavorBridgeNotesZh || item.flavorBridgeNotes) : item.flavorBridgeNotes}</span>
-          </p>
-        )}
-      </div>
-
-      <div className="dish-restaurant">
-        <Store size={15} aria-hidden="true" />
-        <span className="truncate" title={item.nearestVenue?.nameZh}>
-          {zh ? item.nearestVenue?.nameZh : item.nearestVenue?.nameEn}
-        </span>
-        <span className="dish-location">
-          {zh ? `附近 ${item.nearbyVenueCount} 店` : `${item.nearbyVenueCount} nearby`}
-        </span>
-      </div>
+      <Details item={item} zh={zh} pending={pending} />
     </article>
   )
+}
+
+function SearchDetails({ item, zh, pending }: DetailsProps) {
+  const topNote = item.pendingChecks[0]
+  return <>
+    <div className="info">
+      <div className="dish-title">
+        <div className="dish-names">
+          <h2>{zh ? item.nameZh : (item.nameEn || item.nameZh)}</h2>
+          {item.nameEn && item.nameEn !== item.nameZh && <small>{zh ? item.nameEn : item.nameZh}</small>}
+        </div>
+        <span className="dish-distance-badge">
+          <MapPin size={13} aria-hidden="true" />
+          {formatDistance(item.nearestVenueDistanceMeters, zh)}
+        </span>
+      </div>
+
+      <div className="dish-attributes">
+        <span className="dish-tag intensity-tag">
+          {zh ? item.tasteTags.intensityZh : item.tasteTags.intensityEn}
+        </span>
+        {item.tasteTags.flavorPreferences.map((fp, idx) => (
+          <span className="dish-tag" key={fp}>
+            {zh ? item.tasteTags.flavorPreferencesZh[idx] : item.tasteTags.flavorPreferencesEn[idx]}
+          </span>
+        ))}
+        <span className={'dish-tag ' + (item.tasteTags.spiciness === 'spicy' ? 'spicy-tag' : 'mild-tag')}>
+          {zh ? item.tasteTags.spicinessZh : item.tasteTags.spicinessEn}
+        </span>
+      </div>
+
+      {pending && topNote && (
+        <p className="dish-pending-hint">
+          <CircleHelp size={14} aria-hidden="true" />
+          <span>{zh ? topNote.messageZh : topNote.messageEn}</span>
+        </p>
+      )}
+
+      {!pending && item.flavorBridgeNotes && (
+        <p className="comparison">
+          <Sparkles size={14} aria-hidden="true" />
+          <span className="line-clamp-2">{zh ? (item.flavorBridgeNotesZh || item.flavorBridgeNotes) : item.flavorBridgeNotes}</span>
+        </p>
+      )}
+    </div>
+
+    <div className="dish-restaurant">
+      <Store size={15} aria-hidden="true" />
+      <span className="truncate" title={item.nearestVenue?.nameZh}>
+        {zh ? item.nearestVenue?.nameZh : item.nearestVenue?.nameEn}
+      </span>
+      <span className="dish-location">
+        {zh ? `附近 ${item.nearbyVenueCount} 店` : `${item.nearbyVenueCount} nearby`}
+      </span>
+    </div>
+  </>
 }
