@@ -5,6 +5,8 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
+    "dev:menu": "LOCAL_MENU_ENABLED=1 PROFILE_FILE=backend/data/local-menu-demo/profile.json vite --host 127.0.0.1 --port 5173 --strictPort",
+    "test:menu": "node scripts/check-local-menu.mjs",
     "build": "tsc --noEmit && vite build && vite build --ssr merchant/server/deepseek.ts --outDir backend/merchant-dist",
     "build:merchant": "npm --prefix merchant run build && node -e \"require('node:fs').copyFileSync('merchant/CanAcross-Merchant.html','public/landing/merchant.html')\"",
     "preview": "vite preview",

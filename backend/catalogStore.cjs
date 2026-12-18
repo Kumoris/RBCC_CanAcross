@@ -2,6 +2,8 @@ const fs = require('node:fs')
 const path = require('node:path')
 const readline = require('node:readline')
 const { catalogNotes, catalogTags, specificNames, specificStatus } = require('./ai/catalogRules.mjs')
+const { venueId: merchantId, prefix: merchantDishPrefix } = require('./localMenuStore.cjs')
+const { merchantVenue } = require('./merchantCatalog.cjs')
 
 const CANTON_TOWER = {
   latWgs84: 23.10647,
@@ -147,7 +149,7 @@ function makeReason(ruleId, ruleType, status, messageZh, messageEn, extra = {}) 
   return { ruleId, ruleType, status, messageZh, messageEn, ...extra }
 }
 
-function parseCriteria(profile, options = {}, religionTaboosById = null) {
+function parseCriteria(profile, options = {}, religionTaboosById = null, merchant = false) {
   const paused = new Set(Array.isArray(options.pausedNeeds) ? options.pausedNeeds : [])
   const extras = Array.isArray(options.extras) ? options.extras : []
   const answers = profile?.answers || {}
@@ -180,6 +182,7 @@ function parseCriteria(profile, options = {}, religionTaboosById = null) {
   let requiredVenueType = undefined
   const requiredChecks = []
   const excludedTags = new Set()
+  let needsPorkScope = false
   const allergenKeys = new Map() // core14_key -> { key, tags, zh, en }
   const customUnresolved = []
   const customTags = new Set()
@@ -201,7 +204,10 @@ function parseCriteria(profile, options = {}, religionTaboosById = null) {
       if (!paused.has('kitchen:meat_dairy_separation')) requiredChecks.push('meat_dairy_separation')
     } else if (s === '不吃猪肉') {
       if (!paused.has('exclude:pork') && !paused.has('exclude:pork_origin')) {
-        if (porkDetails.includes('只避开猪肉本身') && porkDetails.length === 1) {
+        if (merchant) {
+          excludedTags.add('pork')
+          needsPorkScope = !porkDetails.length || porkDetails.includes('范围不确定，需再确认')
+        } else if (porkDetails.includes('只避开猪肉本身') && porkDetails.length === 1) {
           excludedTags.add('pork')
         } else {
           PORK_ALL_TAGS.forEach(t => excludedTags.add(t))
@@ -426,11 +432,13 @@ function parseCriteria(profile, options = {}, religionTaboosById = null) {
     religionCertRules,
     allergyUncertain: allergyUncertain && !paused.has('allergen:uncertain'),
     customUnresolved, customTags, checkContact,
+    ...(merchant ? { needsPorkScope } : {}),
   }
 }
 
 class CatalogStore {
-  constructor(dataDir) {
+  constructor(dataDir, localMenu) {
+    this.localMenu = localMenu
     this.dataDir = dataDir || resolveDataDir()
     this.readyPromise = null
     this.venues = []
@@ -1348,6 +1356,10 @@ class CatalogStore {
 
   async getVenueDetail(venueId, body = {}) {
     await this.ensureLoaded()
+    if (this.localMenu && venueId === merchantId) {
+      const criteria = parseCriteria(body.profile, body, this.religionTaboosById, true)
+      return merchantVenue(this, await this.localMenu.read(), criteria)
+    }
     const v = this.venuesById.get(venueId)
     if (!v) return null
 
@@ -1534,6 +1546,12 @@ class CatalogStore {
 
   async getDishDetail(dishId, body = {}) {
     await this.ensureLoaded()
+    if (this.localMenu && dishId.startsWith(merchantDishPrefix)) {
+      const detail = await this.getVenueDetail(merchantId, body)
+      const dish = detail.dishes.find(d => d.dishId === dishId)
+      return dish ? { dish, revision:detail.revision, nearbyVenues:[],
+        servingCounts:{inRadius:0,cityWide:1,showingFallbackCityWide:false} } : null
+    }
     const d = this.dishesById.get(dishId)
     if (!d) return null
 

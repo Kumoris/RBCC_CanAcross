@@ -5,6 +5,7 @@ const path = require('node:path')
 const { randomUUID } = require('node:crypto')
 const { parseProfile } = require('../src/profile/document.js')
 const { CatalogStore } = require('./catalogStore.cjs')
+const { createLocalMenu, handleLocalMenu } = require('./localMenuStore.cjs')
 const { createTasteCatalogHandler } = require('./tasteCatalog.cjs')
 const { createInterpretHandler } = require('./ai/dietaryParser.mjs')
 
@@ -42,12 +43,13 @@ async function readJsonBody(req, maxBytes = 512 * 1024) {
 }
 
 // One shared prototype slot + local Guangzhou real catalog & distance query engine.
-function createProfileServer(file = dataFile, catalogDir = process.env.CATALOG_DATA_DIR, aiOptions) {
+function createProfileServer(file = dataFile, catalogDir = process.env.CATALOG_DATA_DIR, aiOptions, localOptions) {
   const interpret = createInterpretHandler({ readJsonBody, respond }, aiOptions)
   const { searchTask } = require('./ai/searchIntent.mjs')
   const interpretSearch = createInterpretHandler({ readJsonBody, respond }, aiOptions, searchTask)
   let pending = Promise.resolve()
-  const store = new CatalogStore(catalogDir)
+  const localMenu = localOptions && createLocalMenu(localOptions.directory)
+  const store = new CatalogStore(catalogDir, localMenu)
   const scan = createScanHandler(respond, aiOptions)
   const match = createMatchHandler(store, readJsonBody, respond)
   const tasteCatalog = createTasteCatalogHandler(store)
@@ -70,6 +72,10 @@ function createProfileServer(file = dataFile, catalogDir = process.env.CATALOG_D
     try {
       if (pathname === '/api/v1/scan/analyze') return await scan(req, res)
       if (pathname === '/api/v1/scan/match') return await match(req, res)
+      const localPath = '/api/v1/local-menu'
+      if (localMenu && (pathname === localPath || pathname.startsWith(localPath + '/'))) {
+        return await handleLocalMenu(localMenu, pathname.slice(localPath.length), req, res, respond, readJsonBody)
+      }
       if (pathname === '/api/v1/search/interpret') return await interpretSearch(req, res)
       if (req.url === '/api/v1/dietary/interpret') return await interpret(req, res)
       if (pathname === '/api/v1/taste-of-home/catalog' && req.method === 'GET') return await tasteCatalog(req, res)

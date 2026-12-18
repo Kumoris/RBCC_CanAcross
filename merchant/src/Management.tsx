@@ -7,9 +7,11 @@ import {Thumb} from './Home'
 import {nameOf,hasBatch,pendingInfo,type Data} from './data'
 import {categories,category,norm,type Dish} from './model'
 import {sections} from './storeFlow'
+import {Publication, PublishAction, usePublishedMenu} from './publish/PublishDialog'
 
 type Manage=View&{setData:(next:Data)=>void;notice:(message:string)=>void}
 export function Menu({data,t,start,setData,notice}:Manage){
+  const published=usePublishedMenu()
   const [params,setParams]=useSearchParams()
   const q=params.get('q')||'',cat=params.get('cat')||'',filter=params.get('filter')||'all'
   function change(key:string,value:string) {
@@ -23,7 +25,9 @@ export function Menu({data,t,start,setData,notice}:Manage){
   function remove(dish:Dish) {
     const draft=dish.status==='draft'
     const prior=draft&&data.dishes.some(d=>d.id===dish.id)
-    if(!confirm((prior?t('放弃本次修改并恢复已入库版本','Discard edits and restore saved version of'):t('删除','Delete'))+' “'+nameOf(dish,t)+'” ?'))return
+    const keep=!draft && published.menu?.items.some(i=>i.localDishId===dish.id)
+      ? t(' 已发布版本仍然可见。如需下架，请在“游客可见”中操作。',' The published version stays visible. Unpublish it from Public menu.') : ''
+    if(!confirm((prior?t('放弃本次修改并恢复已入库版本','Discard edits and restore saved version of'):t('删除','Delete'))+' “'+nameOf(dish,t)+'” ?'+keep))return
     setData(draft?{...data,drafts:data.drafts.filter(d=>d.id!==dish.id)}:{...data,dishes:data.dishes.filter(d=>d.id!==dish.id)})
     notice(prior?t('已恢复原版本','Saved version restored'):t('已删除','Deleted'))
   }
@@ -37,6 +41,7 @@ export function Menu({data,t,start,setData,notice}:Manage){
       <button className="trash" aria-label={t('删除导入草稿','Discard import draft')} onClick={()=>{
         if(confirm(t('放弃尚未导入的行和素材？已入库的菜品会保留。','Discard unimported rows and source? Saved dishes will remain.')))setData({...data,batch:{input:{},rows:[]}})
       }}><Trash2 size={17}/></button></div>}
+    <Publication control={published} t={t} notice={notice}/>
     <div className="menu-tools">
       <div className="segments">{[['all',t('全部','All'),all.length],['saved',t('已入库','Saved'),saved.length],['draft',t('草稿','Drafts'),data.drafts.length]].map(([key,label,n])=>
         <button key={key} aria-pressed={filter===key} onClick={()=>change('filter',String(key))}>{label} {n}</button>)}</div>
@@ -57,6 +62,7 @@ export function Menu({data,t,start,setData,notice}:Manage){
           <Link aria-label={t('编辑','Edit ')+nameOf(item,t)} to={'/dish/'+item.id}><Pencil size={16}/></Link>
           <button aria-label={t('删除','Delete ')+nameOf(item,t)} className="trash" onClick={()=>remove(item)}><Trash2 size={17}/></button>
         </div>
+        <PublishAction dish={item} t={t} control={published}/>
       </article>
     })}</div>
     {!items.length&&<div className="empty panel"><Search/>{t('当前没有符合条件的菜品','No dishes match these filters')}

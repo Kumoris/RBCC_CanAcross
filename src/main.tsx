@@ -29,6 +29,7 @@ import { LocationButton } from './LocationButton'
 
 const RestaurantPage = lazy(() => import('./taste-of-home/RestaurantPage').then(m => ({ default: m.RestaurantPage })))
 const CatalogVenuePage = lazy(() => import('./taste-of-home/CatalogVenuePage').then(m => ({ default: m.CatalogVenuePage })))
+const PublishedVenue = lazy(() => import('./taste-of-home/PublishedVenue'))
 const Onboarding = lazy(() => import('./onboarding/Onboarding').then(m => ({ default: m.Onboarding })))
 const ScanPage = lazy(() => import('./scan/ScanPage'))
 const SearchPage = lazy(() => import('./search/SearchPage').then(m => ({ default: m.SearchPage })))
@@ -170,6 +171,18 @@ function App() {
             </Route>
             <Route path="/scan" element={<ScanPage profile={profile} userId={userId} zh={zh} switchLanguage={switchLanguage} />} />
             <Route path="/dietary-card" element={<DietaryCardPage profile={profile} userId={user.id} zh={zh} />} />
+            <Route path="/restaurants/GZ_M_RONGJI" element={
+              <PublishedVenue key={user.id} profile={profile} zh={zh} userId={user.id} back={visit.back}
+                filters={detailNeeds} searchNeeds={searchNeeds} switchLanguage={switchLanguage}
+                saveScope={user !== mine ? undefined : (avoid, porkDetails) => {
+                  const answers = profile.answers
+                  const rest = answers.avoid.filter(s=>s!=='不吃猪肉')
+                  state.save(buildProfile({...profile.basicInfo,language:zh?'zh-CN':'en'}, {
+                    ...answers, avoid:avoid?[...rest,'不吃猪肉']:rest, porkDetails:avoid?porkDetails:[],
+                    completed:[...new Set([...answers.completed,'diet'])],
+                  }))
+                }}/>
+            } />
             <Route path="/restaurants/:restaurantId" element={pathname.startsWith('/restaurants/GZ_')
               ? <CatalogVenuePage key={scope} profile={profile} zh={zh} userId={user.id} back={visit.back}
                   switchLanguage={switchLanguage} filters={detailNeeds} searchNeeds={searchNeeds} />

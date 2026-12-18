@@ -4,7 +4,7 @@ import {
   ArrowLeft, BadgeCheck, ChevronDown, ChevronRight, CircleAlert, CircleHelp,
   ClipboardList, Clock, Info, Languages, MapPin, Phone, ShieldCheck, ShieldX, Star, Store,
 } from 'lucide-react'
-import { fetchVenueDetail, type DishDetailRecord, type VenueDetailResponse } from '../api/catalogApi'
+import { fetchVenueDetail, type DishDetailRecord, type PublishedVenueResponse, type VenueDetailResponse } from '../api/catalogApi'
 import { ContextCard } from '../dietary-card/DietaryCardPage'
 import { DishDetailSheet } from '../discover/DishDetailSheet'
 import { formatDistance, useUserLocation } from '../location/LocationProvider'
@@ -29,8 +29,8 @@ export type CatalogVenueProps = {
   switchLanguage: () => void
 }
 
-function buildCommunicationContext(
-  detail: VenueDetailResponse,
+export function buildCommunicationContext(
+  detail: VenueDetailResponse | PublishedVenueResponse,
   dish?: DishDetailRecord
 ): CommunicationData {
   const { venue, criteria } = detail
