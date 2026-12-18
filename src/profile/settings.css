@@ -261,3 +261,7 @@ img[src="/bowl.svg"].profile-avatar,.avatar-options img[src="/bowl.svg"] { paddi
 @media(prefers-reduced-motion:reduce) {
   .settings-view :is(.preference-card,.preference-arrow,.shortcut-action svg) { transition:none; transform:none !important; }
 }
+
+@media (max-width: 767px) {
+  .settings-title .ca-replay { font-size: 5px; min-height: 24px; line-height: 24px; }
+}

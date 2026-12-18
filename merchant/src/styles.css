@@ -296,3 +296,18 @@ main.shell {padding-block:30px 54px}
   html {scroll-padding-bottom:90px}
   .de-fact input,.sg-fields input,.sg-fields textarea,.capture textarea {font-size:16px}
 }
+
+@media (max-width: 767px) {
+  main:has(.hero) .hero-in h1 { font-size: 27px; }
+  :lang(en) main:has(.hero) .hero-in h1 { font-size: 29px; }
+  main:has(.hero) .hero-in p { font-size: 13px; }
+  main:has(.hero) .section-head h2 { font-size: 19px; }
+  main:has(.hero) .quick .qcard strong, main:has(.hero) .queue-row strong { font-size: 15px; }
+  main:has(.hero) .section-head > a { font-size: 13px; }
+}
+@media (max-width: 560px) {
+  main:has(.hero) .hero-in h1 { font-size: clamp(20px, calc(6.3vw - 2px), 29px); }
+  :lang(en) main:has(.hero) .hero-in h1 { font-size: 24px; }
+  main:has(.hero) .hero-in p { font-size: 12px; }
+  main:has(.hero) .quick .qcard strong { font-size: 13px; }
+}
