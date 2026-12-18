@@ -10,6 +10,12 @@ async function run(){
   const loc=s=>p.locator(s)
   const click=s=>loc(s).click()
   const field=s=>loc(s).inputValue()
+  async function searchOneDish(query){
+    await loc('.search-box input').fill(query)
+    // Search is a router transition. Wait for the old result set to leave the DOM.
+    await loc('.dish-card').nth(1).waitFor({state:'detached'})
+    assert.equal(await loc('.dish-card').count(),1)
+  }
   const task=async kind=>{await click('.brand');await click('main>.quick [data-task="'+kind+'"]')}
   const demo=()=>click('.cap-example button')
   const button=(name)=>p.getByRole('button',{name,exact:true})
@@ -97,10 +103,7 @@ async function run(){
   await click('.batch-link .trash')
   assert.equal(await loc('.batch-link').count(),0)
   console.log('PASS batch demo, missing price, duplicate prevention, partial import and resume')
-  await loc('.search-box input').fill('Shrimp Rice')
-  // Search is a router transition. Wait for the old result set to leave the DOM.
-  await loc('.dish-card').nth(1).waitFor({state:'detached'})
-  assert.equal(await loc('.dish-card').count(),1)
+  await searchOneDish('Shrimp Rice')
   await click('.dish-card>a')
   await demo()
   await button('试用语音回答').click()
@@ -120,7 +123,7 @@ async function run(){
   await loc('.dish-grid').waitFor()
   await loc('main[data-storage=ready]').waitFor()
   await p.reload()
-  await loc('.search-box input').fill('鲜虾肠粉')
+  await searchOneDish('鲜虾肠粉')
   await click('.dish-card>a')
   assert.equal(await field('#fact-sauces'),'生抽、芝麻油')
   await button('确认入库').click()
@@ -143,8 +146,7 @@ async function run(){
   await loc('#de-en').fill('New rice rolls')
   await button('确认入库').click()
   await loc('.menu-tools select').selectOption('rice')
-  await loc('.search-box input').fill('特制')
-  assert.equal(await loc('.dish-card').count(),1)
+  await searchOneDish('特制')
   p.once('dialog',d=>d.accept())
   await click('.trash')
   await loc('.empty').waitFor()

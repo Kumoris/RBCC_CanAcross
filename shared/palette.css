@@ -1,0 +1,15 @@
+/* Shared by the customer Discover page and the standalone merchant app. */
+:root {
+  --ca-brand: #98480e;
+  --ca-paper: #fffcf8;
+  --ca-banner: #fff5e8;
+  --ca-ink: #30291f;
+  --ca-muted: #716b61;
+  --ca-edge: #eae5dc;
+  --ca-chip: #f4f1e8;
+  --ca-olive: #405827;
+  --ca-hover: #344920;
+  --ca-tint: #eff3e5;
+  --ca-highlight: #e3ebd5;
+  --ca-amber: #a65d29;
+}
