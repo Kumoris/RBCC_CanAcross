@@ -7,7 +7,7 @@ const dist = fileURLToPath(new URL('../dist/', import.meta.url))
 const serve = sirv(dist)
 const handleApi = api.createProfileServer(process.env.PROFILE_FILE).listeners('request')[0]
 
-createServer((req, res) => {
+const server = createServer((req, res) => {
   const path = req.url.split('?')[0]
   if (path === '/api' || path.startsWith('/api/')) return handleApi(req, res)
   if (!['GET', 'HEAD'].includes(req.method)) {
@@ -21,4 +21,5 @@ createServer((req, res) => {
     }
     res.writeHead(404).end()
   })
-}).listen(Number(process.env.PORT || 3000), '0.0.0.0')
+})
+api.attachSpeech(server).listen(Number(process.env.PORT || 3000), '0.0.0.0')
