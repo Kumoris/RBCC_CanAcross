@@ -55,7 +55,16 @@ function parseStrings(val: unknown): string[] {
   return Array.isArray(val) ? val.filter((x): x is string => typeof x === 'string' && x.trim().length > 0) : []
 }
 
-function OtherRestriction({ zh, onAdd }: { zh: boolean; onAdd: (text: string) => void }) {
+function splitAllergens(value: string) {
+  return value.split(/[,，、;；\n]/).map(name => name.trim()).filter(Boolean)
+}
+
+function OtherOption({ zh, inputLabel, placeholder, onAdd }: {
+  zh: boolean
+  inputLabel: string
+  placeholder: string
+  onAdd: (text: string) => void
+}) {
   const [editing, setEditing] = useState(false)
   const input = useRef<HTMLInputElement>(null)
   const button = useRef<HTMLButtonElement>(null)
@@ -85,8 +94,7 @@ function OtherRestriction({ zh, onAdd }: { zh: boolean; onAdd: (text: string) =>
           finish(false, true)
         }
       }}>
-      <input ref={input} autoFocus aria-label={zh ? '其他饮食要求' : 'Other dietary restriction'}
-        placeholder={zh ? '如：不要香菜' : 'e.g. No cilantro'} />
+      <input ref={input} autoFocus aria-label={inputLabel} placeholder={placeholder} />
       <button type="submit">{zh ? '添加' : 'Add'}</button>
     </form>
   )
@@ -114,16 +122,14 @@ export function Onboarding({ initial, zh = false, onComplete, onCancel }: Props)
   // 2. Allergies
   const [selectedAllergens, setSelectedAllergens] = useState<string[]>(() => {
     const a = initial.allergy
-    if (a && typeof a === 'object' && !Array.isArray(a)) {
-      return Object.entries(a as Record<string, number>)
-        .filter(([, v]) => v === 1)
-        .map(([k]) => k)
-    }
-    return parseStrings(a)
+    const selected = a && typeof a === 'object' && !Array.isArray(a)
+      ? Object.entries(a).filter(([, status]) => status === 1).map(([name]) => name)
+      : parseStrings(a)
+    const custom = typeof initial.custom === 'string' ? splitAllergens(initial.custom) : []
+    return [...new Set([...selected, ...custom])]
   })
-  const [customAllergensText, setCustomAllergensText] = useState<string>(() =>
-    typeof initial.custom === 'string' ? initial.custom : ''
-  )
+  // Keep deselected custom chips available until the questionnaire is closed.
+  const [allergenOptions, setAllergenOptions] = useState(() => [...new Set([...standardAllergens, ...selectedAllergens])])
   const [allergyUncertain, setAllergyUncertain] = useState<boolean>(() => initial.allergyUncertain === true)
 
   // 3. Vegetarian
@@ -190,19 +196,29 @@ export function Onboarding({ initial, zh = false, onComplete, onCancel }: Props)
     setCustomRules(rules => rules.map(rule => ({ ...rule, selected: false })))
   }
 
+  function addAllergens(text: string) {
+    const options = new Set(allergenOptions)
+    const selected = new Set(selectedAllergens)
+    for (const name of splitAllergens(text)) {
+      const key = name.toLowerCase()
+      const existing = [...options].find(item => item.toLowerCase() === key ||
+        (standardAllergens.includes(item) && label(item, false).toLowerCase() === key))
+      const item = existing ?? name
+      options.add(item)
+      selected.add(item)
+    }
+    setAllergenOptions([...options])
+    setSelectedAllergens([...selected])
+  }
+
   function submitAll() {
     const otherNote = selectedRules.map(rule => rule.text).join('\n')
-    const customNames = customAllergensText
-      .split(/[,，、;；\n]/)
-      .map(s => s.trim())
-      .filter(Boolean)
-    const allAllergens = [...new Set([...selectedAllergens.filter(x => standardAllergens.includes(x)), ...customNames])]
-    const allergyObj: Record<string, number> = {}
-    for (const a of allAllergens) allergyObj[a] = 1
+    const customNames = selectedAllergens.filter(item => !standardAllergens.includes(item))
+    const allergyObj = Object.fromEntries(selectedAllergens.map(item => [item, 1]))
 
     const nextDone = { ...done }
     if (ruleCount) nextDone.diet = 'answered'
-    if (allAllergens.length || allergyUncertain) nextDone.allergy = 'answered'
+    if (selectedAllergens.length || allergyUncertain) nextDone.allergy = 'answered'
     if (veg) nextDone.veg = 'answered'
     if (tasteIntensity || tasteFlavors.length || tasteSpiciness) nextDone.taste = 'answered'
 
@@ -283,25 +299,23 @@ export function Onboarding({ initial, zh = false, onComplete, onCancel }: Props)
                     <span>{rule.text}</span>
                   </label>
                 ))}
-                <OtherRestriction zh={zh} onAdd={addCustomRule} />
+                <OtherOption zh={zh} onAdd={addCustomRule} inputLabel={zh ? '其他饮食要求' : 'Other dietary restriction'}
+                  placeholder={zh ? '如：不要香菜' : 'e.g. No cilantro'} />
               </details>
             )}
           </PreferenceSection>
 
           <PreferenceSection id="allergy" title={zh ? '食物过敏' : 'Food Allergies'} icon={ShieldAlert} zh={zh} limit={4}
-            summary={customAllergensText.trim()}
-            choices={standardAllergens.map(item => ({
-              id: item, text: label(item, zh), selected: selectedAllergens.includes(item),
+            choices={allergenOptions.map(item => ({
+              id: 'allergen:' + item, text: standardAllergens.includes(item) ? label(item, zh) : item,
+              selected: selectedAllergens.includes(item),
               toggle: () => toggleListItem(setSelectedAllergens, item),
             })).concat({
               id: 'uncertain', text: zh ? '还不确定过敏原' : 'Not sure yet',
               selected: allergyUncertain, toggle: () => setAllergyUncertain(prev => !prev),
             })}>
-            <label className="onb-field">
-              {zh ? '其他过敏原（用逗号分隔）' : 'Other allergens (comma-separated)'}
-              <input value={customAllergensText} onChange={e => setCustomAllergensText(e.target.value)}
-                placeholder={zh ? '如：芒果、荞麦' : 'e.g. Mango, buckwheat'} />
-            </label>
+            <OtherOption zh={zh} onAdd={addAllergens} inputLabel={zh ? '其他过敏原' : 'Other allergens'}
+              placeholder={zh ? '如：芒果、荞麦' : 'e.g. Mango, buckwheat'} />
           </PreferenceSection>
 
           <PreferenceSection id="veg" title={zh ? '素食偏好' : 'Plant-based Diet'} icon={Leaf} zh={zh} limit={3}

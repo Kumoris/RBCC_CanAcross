@@ -156,21 +156,19 @@ dialog.user-onboarding {
 
 .onb-summary { margin-top: 10px; color: var(--muted); font-size: 14px; overflow-wrap: anywhere; }
 .onb-extra { display: grid; gap: 16px; margin-top: 16px; }
-.onb-extra legend, .onb-field { font-size: 14px; font-weight: 600; }
-.onb-extra legend { margin-bottom: 8px; }
-.onb-field { display: grid; gap: 6px; }
-.onb-field input, .onb-new-rule input {
+.onb-extra legend { margin-bottom: 8px; font-size: 14px; font-weight: 600; }
+.onb-new-rule input {
   min-width: 0;
   width: 100%;
-  padding: 10px 14px;
+  padding: 7px 10px;
   background: white;
   border: 1px solid #e5e1dc;
-  border-radius: 12px;
+  border-radius: 8px;
   font-size: 15px;
   font-weight: 400;
 }
 .onb-rules { margin-top: 12px; font-size: 14px; }
-.onb-rules summary, .onb-rules button { cursor: pointer; font-weight: 600; }
+.onb-rules summary, .onb-clear, .onb-other, .onb-new-rule button { cursor: pointer; font-weight: 600; }
 .onb-rules summary { display: inline-flex; align-items: center; gap: 6px; min-height: 32px; }
 .onb-rules[open] summary svg { transform: rotate(180deg); }
 .onb-clear { min-height: 32px; color: var(--muted); text-decoration: underline; }
@@ -178,10 +176,9 @@ dialog.user-onboarding {
 .onb-rules label { display: flex; gap: 10px; padding-block: 9px; cursor: pointer; }
 .onb-rules input[type=checkbox] { width: 17px; height: 17px; margin-top: 2px; accent-color: #b94c0e; flex: none; }
 .onb-rules label span { overflow-wrap: anywhere; }
-.onb-other, .onb-new-rule { display: flex; align-items: center; gap: 10px; min-height: 40px; }
+.onb-other, .onb-new-rule { font-size: 14px; display: flex; align-items: center; gap: 10px; min-height: 40px; }
 .onb-other { width: fit-content; padding-right: 8px; border-radius: 6px; color: var(--muted); }
 .onb-other:hover, .onb-new-rule button { color: #a94b0d; }
-.onb-new-rule input { padding: 7px 10px; border-radius: 8px; }
 .onb-new-rule button { min-height: 40px; padding-inline: 8px; flex: none; }
 .onb-rules small { display: block; color: var(--muted); margin-top: 3px; font-size: 13px; }
 .onb-panel [role=alert] { color: #972a1d; padding: 8px var(--gutter); }
@@ -257,7 +254,7 @@ dialog.user-onboarding {
   .onb-panel h1 { font-size: 27px; padding-right: 0; }
   .onb-panel header p { margin-top: 5px; font-size: 14px; }
   .onb-chip, .onb-more { min-height: 40px; }
-  .onb-field input, .onb-new-rule input { font-size: 16px; }
+  .onb-new-rule input { font-size: 16px; }
   .onb-panel footer { padding-block: 14px; font-size: 14px; }
   .onb-submit { padding-inline: 16px; gap: 8px; }
 }
