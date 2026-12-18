@@ -1,5 +1,7 @@
 import { useLocation } from 'react-router-dom'
 import type { CatalogMeta } from './api/catalogApi'
+import { useUserLocation } from './location/LocationProvider'
+import { appliedFilters, bundledReligionSpec, type SectionId } from './discover/filters/model'
 import { CatalogDiscover } from './discover/CatalogDiscover'
 import { CatalogVenuesPage } from './taste-of-home/CatalogVenuesPage'
 import { UnifiedFilterBar, type SharedCatalogFilters } from './UnifiedFilterBar'
@@ -36,6 +38,9 @@ export function Results(props: Props) {
   const { user, zh, tab, setTab, taste, live } = props
   const home = tab === 'home'
   const [review, setReview] = useState(false)
+  const [panel, open] = useState<SectionId>()
+  const [homeCountryOnly, setHomeCountryOnly] = useState(false)
+  const { radiusKm, setRadiusKm } = useUserLocation()
   const { key } = useLocation()
   const previous = useRef<{ key: string; scroll: number } | null>(null)
   // Activity detaches effects while away, preserving sort order and loaded pages.
@@ -57,13 +62,20 @@ export function Results(props: Props) {
           <Heart /> {zh ? '附近餐厅' : 'Nearby Venues'}
         </button>
       </div>
-      <CuisineFilter page={home ? 'taste' : 'discover'} zh={zh} options={catalog.cuisines.map(c => c.id)}
-        cuisines={taste.cuisines} setCuisines={next => { setReview(false); taste.setCuisines(next) }} />
     </div>
-    <UnifiedFilterBar zh={zh} religionFilters={catalog.religionFilters ?? null}
-      filters={filters} setFilters={setFilters} profile={profile} />
-    <CatalogDiscover {...shared} active={!home} userId={user.id} />
-    {home && <CatalogVenuesPage {...shared} user={user} review={review} setReview={setReview} />}
+    <UnifiedFilterBar zh={zh} spec={catalog.religionFilters ?? bundledReligionSpec}
+      profile={profile} cuisineIds={catalog.cuisines.map(c => c.id)}
+      venues={home ? { homeCountry: user.homeCountry, homeCountryOnly } : undefined}
+      applied={{ filters, cuisines: taste.cuisines, radiusKm }} panel={panel} open={open}
+      apply={next => {
+        setReview(false)
+        setFilters(() => appliedFilters(next.filters))
+        taste.setCuisines(next.cuisines)
+        if (next.radiusKm !== radiusKm) setRadiusKm(next.radiusKm)
+      }} />
+    <CatalogDiscover {...shared} active={!home} userId={user.id} openFilters={open} />
+    {home && <CatalogVenuesPage {...shared} user={user} review={review} setReview={setReview}
+      homeCountryOnly={homeCountryOnly} setHomeCountryOnly={setHomeCountryOnly} />}
   </div>
 }
 

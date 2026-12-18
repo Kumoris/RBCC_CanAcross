@@ -4,6 +4,7 @@ import { checkEligibility } from '../eligibility/check'
 import { tasteOfHome } from '../taste-of-home/restaurantResults'
 import { buildProfile, parseProfile } from './document.js'
 import { blank, fromGuide, toGuide } from './guide'
+import { preferenceTags, summaries } from './options'
 import { users } from '../lib/guide'
 
 describe('My profile', () => {
@@ -61,5 +62,46 @@ describe('My profile', () => {
     expect(counts([])).toEqual([2])
     expect(counts(['花生'])).toEqual([1])
     expect(JSON.stringify(users)).toBe(original)
+  })
+})
+
+describe('Settings display', () => {
+  it('shows catalog rules and taste tags alongside legacy answers in both languages', () => {
+    const a = { ...blank().answers, religionTaboos: ['islam_no_pork'], veg: '纯素', allergy: ['花生'],
+      tasteIntensity: 'light', tasteFlavors: ['umami'], tasteSpiciness: 'not_spicy',
+      taste: ['直接选口感/味道'], flavor: ['不辣', '软滑'] }
+    expect(preferenceTags(a, false).slice(0, 4)).toEqual([
+      { kind: 'diet', text: 'No pork & pork derivatives' },
+      { kind: 'veg', text: 'Vegan' },
+      { kind: 'allergy', text: 'Allergy · Peanuts' },
+      { kind: 'taste', text: 'Light' },
+    ])
+    expect(summaries(a, false).taste).toEqual(['Light', 'Umami', 'Not Spicy', 'Silky'])
+    expect(summaries(a, true).diet).toEqual(['禁猪肉及猪源制品'])
+    expect(preferenceTags(a, true).filter(tag => tag.kind === 'taste').map(tag => tag.text))
+      .toEqual(['清淡', '鲜香', '不辣', '软滑'])
+  })
+
+  it('keeps the context of identical text in separate preference categories', () => {
+    const a = { ...blank().answers, avoid: ['不吃猪肉'], porkDetails: ['范围不确定，需再确认'],
+      other: 'Mild', allergy: ['花生'], taste: ['直接选口感/味道'], flavor: ['清淡'] }
+    expect(preferenceTags(a, false)).toEqual([
+      { kind: 'diet', text: 'No pork' },
+      { kind: 'allergy', text: 'Allergy · Peanuts' },
+      { kind: 'taste', text: 'Mild' },
+      { kind: 'diet', text: 'Not sure which derivatives' },
+      { kind: 'diet', text: 'Mild' },
+    ])
+    expect(summaries(a, false).taste).toEqual(['Mild'])
+    expect(summaries(a, true).diet).toEqual(['不吃猪肉', '范围不确定，需再确认', 'Mild'])
+  })
+
+  it('distinguishes missing and uncertain allergy answers in both languages', () => {
+    const a = blank().answers
+    expect(summaries(a, false).allergy).toEqual([])
+    expect(preferenceTags(a, true)).toEqual([])
+    const uncertain = { ...a, allergyUncertain: true }
+    expect(summaries(uncertain, false).allergy).toEqual(['Not sure yet'])
+    expect(preferenceTags(uncertain, true)).toEqual([{ kind: 'allergy', text: '过敏原待确认' }])
   })
 })

@@ -10,7 +10,7 @@
   grid-template-columns: minmax(0, 56fr) minmax(0, 44fr);
   border-radius: 22px;
   overflow: visible;
-  margin-top: calc(clamp(58px, 12vw, 146px) - clamp(14px, 4.5vw, 56px));
+  margin-top: clamp(24px, 5.25vw, 64px);
   background: linear-gradient(110deg, var(--color-mango) 35%, var(--welcome-glow) 50%, var(--color-cream) 84%);
   color: var(--color-ink);
 }

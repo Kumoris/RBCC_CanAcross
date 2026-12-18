@@ -62,7 +62,7 @@ export const options = {
     '印度咖喱角 · Samosa': 'Samosa', '意式馄饨 · Ravioli': 'Ravioli',
   },
   flavor: {
-    '清淡': 'Mild', '鲜香': 'Savoury', '微甜': 'Slightly sweet', '酸爽': 'Tangy', '香辣': 'Spicy', '不辣': 'Not spicy',
+    '清淡': 'Mild', '鲜香': 'Savoury', '微甜': 'Slightly sweet', '酸爽': 'Tangy', '香辣': 'Spicy', '不辣': 'Not Spicy',
     '软滑': 'Silky', '弹牙': 'Chewy', '酥脆': 'Crispy', '爽脆': 'Crunchy',
   },
 }
@@ -86,11 +86,17 @@ export function summaries(a: Answers, zh: boolean) {
     ...(a.tasteFlavors ?? []).map(id => flavorPrefLabels[id]?.[zh ? 0 : 1]),
     a.tasteSpiciness && spicinessLabels[a.tasteSpiciness]?.[zh ? 0 : 1],
   ].filter(Boolean) as string[]
+  // Show a questionnaire mode only if there are no concrete selections for it.
+  const modes = a.taste.filter(mode => {
+    if (mode === '直接选口感/味道') return !a.flavor.length && !v2Taste.length
+    if (mode === '熟悉的菜') return !a.familiar.length && !a.customFamiliar
+    return true
+  })
   return {
     diet: [...relLabels, ...format([...a.avoid, ...a.porkDetails, ...a.seaDetails]), a.other].filter(Boolean),
     allergy: [...format(a.allergy), a.allergyUncertain ? zh ? '还不确定' : 'Not sure yet' : ''].filter(Boolean),
     veg: format([a.veg, ...a.vegAvoid, ...a.vegExtra]),
-    taste: [...v2Taste, ...format([...a.familiar, ...a.flavor]), a.customFamiliar, ...format(a.taste)].filter(Boolean),
+    taste: [...new Set([...v2Taste, ...format([...a.familiar, ...a.flavor]), a.customFamiliar, ...format(modes)].filter(Boolean))],
   }
 }
 
@@ -100,12 +106,21 @@ export function dietaryLabels(a: Answers, zh: boolean) {
     ...s.allergy.map(item => zh ? '过敏原 · ' + item : 'Allergy · ' + item)])]
 }
 
-export function profileTags(a: Answers, zh: boolean) {
+export function preferenceTags(a: Answers, zh: boolean) {
   const s = summaries(a, zh)
   const allergies = a.allergy.map(item => zh ? item + '过敏' : 'Allergy · ' + label(item, false))
   if (a.allergyUncertain) allergies.push(zh ? '过敏原待确认' : 'Allergens uncertain')
-  const diet = a.veg === '非素食' ? [] : s.veg
-  const taste = s.taste
-  const primary = [s.diet[0], diet[0], allergies[0], taste[0]]
-  return [...new Set([...primary, ...s.diet, ...diet, ...allergies, ...taste].filter(Boolean))]
+  const veg = a.veg === '非素食' ? [] : s.veg
+  // Keep the source category even when labels overlap across different answers.
+  const group = (kind: keyof typeof s, items: string[]) => [...new Set(items)].map(text => ({ kind, text }))
+  const dietTags = group('diet', s.diet)
+  const allergyTags = group('allergy', allergies)
+  const vegTags = group('veg', veg)
+  const tasteTags = group('taste', s.taste)
+  const primary = [dietTags[0], vegTags[0], allergyTags[0], tasteTags[0]].filter(Boolean)
+  return [...primary, ...allergyTags.slice(1), ...tasteTags.slice(1), ...vegTags.slice(1), ...dietTags.slice(1)]
+}
+
+export function profileTags(a: Answers, zh: boolean) {
+  return [...new Set(preferenceTags(a, zh).map(tag => tag.text))]
 }

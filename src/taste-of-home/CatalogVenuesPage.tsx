@@ -9,6 +9,7 @@ import type { Profile } from '../profile/guide'
 import type { Persona } from '../profile/persona'
 import { useOpenRestaurant } from '../restaurant/navigation'
 import { Photo } from '../restaurant/presentation'
+import { catalogParams } from '../discover/filters/model'
 import { hasActiveDishFilters, type SharedCatalogFilters } from '../UnifiedFilterBar'
 import './taste-of-home.css'
 
@@ -103,33 +104,20 @@ type Props = {
   zh: boolean
   cuisines: string[]
   sharedFilters: SharedCatalogFilters
+  homeCountryOnly: boolean
+  setHomeCountryOnly: (next: boolean) => void
   review: boolean
   setReview: (next: boolean) => void
 }
 
-export function CatalogVenuesPage({ user, profile, zh, cuisines, sharedFilters, review, setReview }: Props) {
+export function CatalogVenuesPage({ user, profile, zh, cuisines, sharedFilters, review, setReview, homeCountryOnly, setHomeCountryOnly }: Props) {
   const { location, radiusKm } = useUserLocation()
-  const [homeCountryOnly, setHomeCountryOnly] = useState(false)
   const [sortBy, setSortBy] = useState<'distance' | 'dish_count'>('distance')
   const statusTab = review ? 'pending' : 'matched'
   const hasDishFilter = hasActiveDishFilters(sharedFilters)
 
   const queryParams = useMemo(() => ({
-    profile,
-    pausedNeeds: sharedFilters.pausedNeeds,
-    extras: sharedFilters.extras,
-    religionTabooIds: sharedFilters.religionTabooIds,
-    overrideVeg: sharedFilters.veg,
-    overrideVegExtra: sharedFilters.vegExtra,
-    overrideAllergens: sharedFilters.allergens,
-    lat: location.latWgs84,
-    lon: location.lonWgs84,
-    radiusKm,
-    cuisines,
-    menuCategories: sharedFilters.menuCategories,
-    intensity: sharedFilters.intensity,
-    flavorPreferences: sharedFilters.flavorPreferences,
-    spiciness: sharedFilters.spiciness,
+    ...catalogParams(profile, location, { filters: sharedFilters, radiusKm, cuisines }),
     homeCountryOnly,
     homeCountry: user.homeCountry,
     statusTab: statusTab as 'matched' | 'pending',
