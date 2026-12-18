@@ -5,11 +5,11 @@ import { buildProfile, fallbackInfo, normalizeAnswers } from '../../profile/docu
 import type { Answers } from '../../profile/guide'
 import { bundledReligionSpec, filtersFromProfile } from './model'
 
-function toolbar(answers: Partial<Answers>) {
+function toolbar(answers: Partial<Answers>, cuisines: string[] = []) {
   const profile = buildProfile(fallbackInfo, normalizeAnswers(answers))
-  const applied = { filters: filtersFromProfile(profile), cuisines: [], radiusKm: null }
+  const applied = { filters: filtersFromProfile(profile), cuisines, radiusKm: null }
   return renderToStaticMarkup(<UnifiedFilterBar applied={applied} profile={profile}
-    spec={bundledReligionSpec} cuisineIds={[]} zh={false} apply={() => {}} open={() => {}} />)
+    spec={bundledReligionSpec} cuisineIds={['cantonese']} zh={false} apply={() => {}} open={() => {}} />)
 }
 
 describe('Discovery toolbar', () => {
@@ -21,7 +21,13 @@ describe('Discovery toolbar', () => {
     expect(html.match(/class="fit-tag"/g)).toHaveLength(5)
     expect(html).toContain('Remove Soy allergy')
     expect(html).toContain('Dish category')
-    expect(html).toContain('Clear all')
+    expect(html).not.toContain('Clear all')
+  })
+
+  it('offers Clear all only when the visit differs from the saved profile', () => {
+    const answers = { other: 'no egg', allergy: ['花生'] }
+    expect(toolbar(answers)).not.toContain('Clear all')
+    expect(toolbar(answers, ['cantonese'])).toContain('Clear all')
   })
 
   it('keeps both shortcuts available without empty counters or a chip row', () => {

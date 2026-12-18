@@ -8,7 +8,7 @@ import type { ReligionFiltersSpec } from '../../api/catalogApi'
 import { RADIUS_OPTIONS_KM, useUserLocation } from '../../location/LocationProvider'
 import type { Profile } from '../../profile/guide'
 import { Preview, type PreviewScope } from './Preview'
-import { filterChoices, filtersFromProfile, hasPreferences, resetPreferences, toggleReligion, type Choice, type SectionId, type Selection } from './model'
+import { filterChoices, hasPreferences, resetPreferences, toggleReligion, type Choice, type SectionId, type Selection } from './model'
 import { sections } from './sections'
 
 const icons = new Map<string, LucideIcon>([
@@ -190,7 +190,7 @@ export function FilterDialog({ initial, start, close, apply, profile, zh, spec, 
     </div>
     <div className="fit-foot">
       <button className="fit-reset" disabled={!hasPreferences(draft)} onClick={() => change(resetPreferences(draft))}>{zh ? '重置偏好' : 'Reset preferences'}</button>
-      <button className="fit-restore" onClick={() => change({ ...draft, filters: filtersFromProfile(profile, spec), cuisines: [] })}>
+      <button className="fit-restore" onClick={() => change(options.cleared)}>
         {zh ? '恢复我的档案' : 'Restore my profile'}
       </button>
       <Preview draft={draft} venues={venues} profile={profile} zh={zh} />
