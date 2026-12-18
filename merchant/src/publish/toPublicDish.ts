@@ -1,4 +1,4 @@
-import {facts,type Dish, type Fact, type Detail} from '../model'
+import {dishPhoto,facts,type Dish, type Fact, type Detail} from '../model'
 
 export type PublicDish = Pick<Dish,'nameZh'|'nameEn'|'category'> & {
   priceFen:number
@@ -25,9 +25,9 @@ export function toPublicDish(dish:Dish, imageRef:string | null):PublicDish {
   return {nameZh:nameZh.trim(),nameEn:nameEn.trim(),category,priceFen,facts:entries,imageRef}
 }
 
-export async function displayPhoto(source:string) {
+async function displayPhoto(source:string) {
   if (/^\/images\/[\w-]+\.webp$/.test(source)) return source
-  if (!/^data:image\/(jpeg|png|webp);base64,/.test(source)) throw Error('photo')
+  if (!/^data:image\/(jpeg|png|webp|avif|gif|bmp);base64,/.test(source)) throw Error('photo')
   const image = new Image()
   image.src = source
   await image.decode()
@@ -40,7 +40,34 @@ export async function displayPhoto(source:string) {
   context.drawImage(image,0,0,canvas.width,canvas.height)
   for (const quality of [.84,.68,.5,.34]) {
     const data = canvas.toDataURL('image/jpeg', quality)
-    if (data.length < 349500) return data
+    if (data.startsWith('data:image/jpeg;base64,') && data.length < 349500) return data
   }
   throw Error('photo')
+}
+
+// Reuse the encoded display copy while the immutable saved dish is on screen.
+const uploads = new WeakMap<Dish,Promise<string>>()
+export async function publicationPhoto(dish:Dish) {
+  const source=dishPhoto(dish)
+  if (!source) return null
+  let upload=uploads.get(dish)
+  if (!upload) {
+    upload=displayPhoto(source).catch(()=>{
+      uploads.delete(dish)
+      throw Error('photo')
+    })
+    uploads.set(dish,upload)
+  }
+  return upload
+}
+
+// Compare the same JPEG bytes the local server uses for its content-addressed URLs.
+export async function photoMatches(dish:Dish, published:string|null) {
+  const source=dishPhoto(dish)
+  if (!source || !published || !source.startsWith('data:')) return source===published
+  const data=await publicationPhoto(dish)
+  if (!data) return false
+  const bytes=Uint8Array.from(atob(data.split(',')[1]),c=>c.charCodeAt(0))
+  const hash=new Uint8Array(await crypto.subtle.digest('SHA-256',bytes))
+  return published.endsWith('/'+Array.from(hash,b=>b.toString(16).padStart(2,'0')).join('')+'.jpg')
 }

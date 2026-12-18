@@ -237,7 +237,7 @@ try {
     assert.equal(old.status(),404)
     assert.equal((await menu()).items.length,0)
   }
-  // Exercise explicit photo consent, replay, and access to the published list after a local reset.
+  // Uploaded dish photos follow the saved dish on publication, never before it.
   await m('.row-actions .primary').click()
   await m('.capture input[type=file]').setInputFiles('public/images/rolls.webp')
   await m('.cap-preview img').waitFor()
@@ -246,9 +246,9 @@ try {
   await m('.de-save .primary').click()
   const extra=m('.dish-card').filter({hasText:'手工肠粉'})
   await extra.locator('.pub-actions button').first().click()
-  const photo=m('.pub-modal input[type=checkbox]')
-  assert.equal(await photo.isChecked(),false)
-  await photo.check()
+  await m('.pub-preview img').waitFor()
+  assert.equal(await m('.pub-modal input[type=checkbox]').count(),0)
+  assert.equal((await menu()).revision,12)
   await m('.pub-modal .primary').click()
   await m('.pub-modal').waitFor({state:'hidden'})
   const published=(await menu()).items[0]
@@ -256,21 +256,64 @@ try {
   assert.equal((await guest.request.get(base+published.imageRef)).status(),200)
   await g('.live-venue[data-revision="13"]').waitFor()
   assert.match(await row.innerText(),/¥0\.00/)
+  async function verifyImage(locator,ref) {
+    const image=locator.locator('img')
+    await image.waitFor()
+    assert.equal(await image.getAttribute('src'),ref)
+    assert.ok(await image.evaluate(async img=>{await img.decode();return img.naturalWidth>0}))
+  }
+  await verifyImage(row,published.imageRef)
+  await row.click()
+  await verifyImage(modal,published.imageRef)
+  await button(extra,'已发布 · 更新').waitFor()
   await extra.locator('.pub-actions button').first().click()
   await m('.pub-modal .primary').click()
   await m('.pub-modal').waitFor({state:'hidden'})
   assert.equal((await menu()).revision,13)
+  async function updatePhoto(path,nextRevision) {
+    await extra.locator('a').first().click()
+    if (path) {
+      const previous=await m('.capture').evaluate(el=>el.querySelector('.cap-preview img')?.src ?? null)
+      await m('.capture input[type=file]').setInputFiles(path)
+      await merchant.waitForFunction(old=>document.querySelector('.cap-preview img')?.src &&
+        document.querySelector('.cap-preview img').src!==old,previous)
+    } else await m('.cap-clear').click()
+    await m('.de-save .primary').click()
+    await button(extra,'修改待发布').click()
+    assert.equal((await menu()).revision,nextRevision-1)
+    assert.equal(await m('.pub-modal input[type=checkbox]').count(),0)
+    assert.equal(await m('.pub-preview img').count(),path?1:0)
+    await m('.pub-modal .primary').click()
+    await g('.live-venue[data-revision="'+nextRevision+'"]').waitFor()
+    const {imageRef}=(await menu()).items[0]
+    if(path) {
+      assert.ok(imageRef)
+      await verifyImage(row,imageRef)
+      await verifyImage(modal,imageRef)
+    } else {
+      assert.equal(imageRef,null)
+      assert.equal(await row.locator('img').count(),0)
+      assert.equal(await modal.locator('img').count(),0)
+    }
+    return imageRef
+  }
+  const replacement=await updatePhoto('public/images/fish.webp',14)
+  assert.notEqual(replacement,published.imageRef)
+  assert.equal((await guest.request.get(base+published.imageRef)).status(),404)
+  await updatePhoto(null,15)
+  assert.equal((await guest.request.get(base+replacement)).status(),404)
+  await updatePhoto('public/images/rolls.webp',16)
   await m('.profile').click()
   merchant.once('dialog',d=>d.accept())
   await button(merchant,'重置演示数据').click()
   await m('main>.quick').waitFor()
   await merchant.goto(base+'/landing/merchant.html#/menu')
   await m('.pub-live>button').click()
-  assert.equal((await menu()).revision,13)
+  assert.equal((await menu()).revision,16)
   assert.equal(await extra.count(),0)
   await button(m('.pub-live'),'下架').click()
   await m('.pub-modal .primary').click()
-  await g('.live-venue[data-revision="14"]').waitFor()
+  await g('.live-venue[data-revision="17"]').waitFor()
   assert.equal((await guest.request.get(base+published.imageRef)).status(),404)
   assert.deepEqual(errors,[])
   const report={times,maxMs:Math.max(...times.map(t=>t.ms)),over5s:times.filter(t=>t.ms>5000).length}
