@@ -1,9 +1,9 @@
 {
   "dataset_role": "prototype_demo",
-  "generated_at": "2026-12-18 13:25:02",
+  "generated_at": "2026-12-18 13:33:06",
   "source_venues_file": "gz_venues_prototype_demo.jsonl",
   "total_venues": 1506,
-  "total_linked_dishes": 2392,
+  "total_linked_dishes": 2388,
   "by_dish_id": {
     "GZ_DISH_0001": {
       "venue_count": 71,
@@ -8546,14 +8546,17 @@
       ]
     },
     "GZ_DISH_0237": {
-      "venue_count": 6,
+      "venue_count": 9,
       "venue_ids": [
         "GZ_27668",
         "GZ_27665",
         "GZ_29366",
         "GZ_21182",
         "GZ_43083",
-        "GZ_25542"
+        "GZ_08609",
+        "GZ_25542",
+        "GZ_39952",
+        "GZ_29807"
       ]
     },
     "GZ_DISH_0238": {
@@ -14433,14 +14436,6 @@
         "GZ_06291"
       ]
     },
-    "GZ_DISH_0918": {
-      "venue_count": 3,
-      "venue_ids": [
-        "GZ_08609",
-        "GZ_39952",
-        "GZ_29807"
-      ]
-    },
     "GZ_DISH_0923": {
       "venue_count": 6,
       "venue_ids": [
@@ -16542,17 +16537,6 @@
         "GZ_27240"
       ]
     },
-    "GZ_DISH_1211": {
-      "venue_count": 6,
-      "venue_ids": [
-        "GZ_16279",
-        "GZ_16224",
-        "GZ_16246",
-        "GZ_16269",
-        "GZ_16199",
-        "GZ_16326"
-      ]
-    },
     "GZ_DISH_1212": {
       "venue_count": 6,
       "venue_ids": [
@@ -18178,41 +18162,27 @@
         "GZ_43197"
       ]
     },
-    "GZ_DISH_1450": {
-      "venue_count": 5,
-      "venue_ids": [
-        "GZ_01409",
-        "GZ_16188",
-        "GZ_16297",
-        "GZ_16288",
-        "GZ_16293"
-      ]
-    },
-    "GZ_DISH_1451": {
-      "venue_count": 5,
-      "venue_ids": [
-        "GZ_16245",
-        "GZ_16341",
-        "GZ_01413",
-        "GZ_01412",
-        "GZ_16319"
-      ]
-    },
     "GZ_DISH_1452": {
-      "venue_count": 30,
+      "venue_count": 37,
       "venue_ids": [
         "GZ_16254",
         "GZ_01409",
         "GZ_16207",
         "GZ_16279",
+        "GZ_16224",
         "GZ_16245",
         "GZ_16188",
         "GZ_16246",
         "GZ_16262",
         "GZ_16321",
+        "GZ_16297",
         "GZ_16290",
+        "GZ_16288",
+        "GZ_16269",
         "GZ_01413",
+        "GZ_16199",
         "GZ_16325",
+        "GZ_16326",
         "GZ_16282",
         "GZ_16222",
         "GZ_16304",
@@ -18221,6 +18191,7 @@
         "GZ_16286",
         "GZ_16186",
         "GZ_16174",
+        "GZ_16293",
         "GZ_16306",
         "GZ_01410",
         "GZ_16211",

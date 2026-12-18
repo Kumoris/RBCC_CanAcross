@@ -29,7 +29,7 @@ beforeAll(async () => {
 describe('Taste of Home · Guangzhou catalog', () => {
   it('projects all active menus once without running Discover or requiring photos', () => {
     expect(data.restaurants).toHaveLength(1506)
-    expect(source.recipes).toHaveLength(2392)
+    expect(source.recipes).toHaveLength(2388)
     expect(data.dishes.length).toBeGreaterThan(15000)
     expect(new Set(data.dishes.map(d => d.id)).size).toBe(data.dishes.length)
     expect(data.restaurants.every(r => r.id.startsWith('GZ_') && !r.mock)).toBe(true)
