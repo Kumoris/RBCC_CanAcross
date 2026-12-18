@@ -9,6 +9,10 @@
   border-color: #f6e5cb;
 }
 .taste-of-home .restaurant[data-status=BROWSE] footer { color: #536861; background: #f6f7f5; border-color: #e6ebe6; }
+@media (min-width: 640px) {
+  .hometown-feed .restaurant { align-self: stretch; }
+  .discovery-main .hometown-feed .restaurant[data-status=BROWSE] footer { padding: 12px 14px; }
+}
 .taste-of-home .restaurant footer svg { color: inherit; }
 .hometown-feed .restaurant footer svg { flex-shrink: 0; }
 .hometown-feed .taste-unverified { display: block; margin-top: 2px; }
