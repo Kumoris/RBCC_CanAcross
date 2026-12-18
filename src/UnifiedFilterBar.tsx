@@ -1,14 +1,16 @@
 import { lazy, Suspense, useEffect, useRef, useState } from 'react'
-import { Check, ChevronDown, MapPin, SlidersHorizontal, X } from 'lucide-react'
+import { Check, ChevronDown, Coffee, LayoutGrid, ListChecks, MapPin, Shield, SlidersHorizontal, Utensils, X } from 'lucide-react'
 import { RADIUS_OPTIONS_KM, useUserLocation } from './location/LocationProvider'
 import { sections } from './discover/filters/sections'
 import type { FilterContext } from './discover/filters/FilterDialog'
-import { filterChoices, hasPreferences, resetPreferences, type SectionId, type Selection } from './discover/filters/model'
+import { filterChoices, type SectionId, type Selection } from './discover/filters/model'
 import './discover/filters/filters.css'
 
 export { filtersFromProfile, EMPTY_SHARED_FILTERS, hasActiveDishFilters, type SharedCatalogFilters } from './discover/filters/model'
 
 const FilterDialog = lazy(() => import('./discover/filters/FilterDialog').then(m => ({ default: m.FilterDialog })))
+
+const shortcutIcons = { diet: ListChecks, allergies: Shield, taste: Coffee, cuisine: Utensils, category: LayoutGrid, distance: MapPin }
 
 function DistanceMenu({ zh }: { zh: boolean }) {
   const { radiusKm, setRadiusKm } = useUserLocation()
@@ -51,13 +53,13 @@ function DistanceMenu({ zh }: { zh: boolean }) {
       setOpen(!open)
     }}>
       <MapPin size={18} />
-      {radiusKm ? zh ? `${radiusKm} km 内` : `Within ${radiusKm} km` : zh ? '全广州' : 'All GZ'}
+      {radiusKm ? zh ? `${radiusKm} km 内` : `Within ${radiusKm} km` : zh ? '全广州' : 'All Guangzhou'}
       <ChevronDown size={16} />
     </button>
     {open && <div className="fit-menu" data-above={above} ref={menu} role="group" aria-label={zh ? '距离' : 'Distance'}>
       {RADIUS_OPTIONS_KM.map(km => <button key={String(km)} aria-pressed={km === radiusKm}
         onClick={() => { setRadiusKm(km); close() }}>
-        {km ? `${km} km` : zh ? '全广州' : 'All GZ'}{km === radiusKm && <Check size={16} />}
+        {km ? `${km} km` : zh ? '全广州' : 'All Guangzhou'}{km === radiusKm && <Check size={16} />}
       </button>)}
     </div>}
   </div>
@@ -72,19 +74,17 @@ type Props = FilterContext & {
 
 export function UnifiedFilterBar({ applied, apply, panel, open, ...context }: Props) {
   const { zh, profile, spec, cuisineIds } = context
-  const { applied: tags } = filterChoices(applied, profile, spec, cuisineIds, zh)
-  const canReset = hasPreferences(applied)
+  const { applied: tags, cleared } = filterChoices(applied, profile, spec, cuisineIds, zh)
   const all = useRef<HTMLButtonElement>(null)
   const surface = useRef<HTMLElement>(null)
-  const [limit, setLimit] = useState(4)
-  useEffect(() => {
-    const observer = new ResizeObserver(([entry]) => {
-      const width = entry.contentRect.width
-      setLimit(width < 510 ? 1 : width < 780 ? 2 : width < 980 ? 3 : 4)
-    })
-    observer.observe(surface.current!)
-    return () => observer.disconnect()
-  }, [])
+  function shortcut({ id, en, cn }: typeof sections[number]) {
+    const Icon = shortcutIcons[id]
+    const count = tags.filter(tag => tag.section === id).length
+    return <button key={id} data-active={count > 0} aria-haspopup="dialog" onClick={() => open(id)}>
+      <Icon size={18} aria-hidden="true" />{zh ? cn : en}
+      {(id === 'diet' || id === 'allergies') && count > 0 && <span className="fit-count">{count}</span>}
+    </button>
+  }
   function close() {
     open(undefined)
     requestAnimationFrame(() => {
@@ -103,30 +103,28 @@ export function UnifiedFilterBar({ applied, apply, panel, open, ...context }: Pr
   }
   return <section className="fit-bar" ref={surface} aria-label={zh ? '筛选' : 'Food filters'}>
     <div className="fit-actions">
-      <button className="fit-primary" ref={all} aria-haspopup="dialog" onClick={() => open('diet')}>
-        <SlidersHorizontal size={18} />{zh ? '全部筛选' : 'All filters'}
-        {!!tags.length && <span>{tags.length}</span>}
+      <button className="fit-primary" title={zh ? '全部筛选' : 'All filters'} ref={all} aria-haspopup="dialog" onClick={() => open('diet')}>
+        <SlidersHorizontal size={18} /><span className="fit-label">{zh ? '全部筛选' : 'All filters'}</span>
+        {!!tags.length && <span className="fit-count">{tags.length}</span>}
       </button>
       <div className="fit-shortcuts">
-        {sections.slice(0, 4).map(({ id, Icon, en, cn }) => <button key={id}
-          data-active={tags.some(t => t.section === id)} aria-haspopup="dialog" onClick={() => open(id)}>
-          <Icon size={18} />{zh ? cn : en}
-        </button>)}
+        <div className="fit-group fit-dietary" role="group" aria-label={zh ? '饮食需求和过敏原' : 'Dietary needs and allergies'}>
+          {sections.slice(0, 2).map(shortcut)}
+        </div>
+        <div className="fit-group fit-preferences" role="group" aria-label={zh ? '美食偏好' : 'Food preferences'}>
+          {sections.slice(2, 5).map(shortcut)}
+        </div>
         <DistanceMenu zh={zh} />
       </div>
     </div>
     {!!tags.length && <div className="fit-applied">
-      <span>{zh ? '已应用' : 'Applied'}</span>
-      {tags.slice(0, limit).map(tag => <button className="fit-tag" key={tag.section + tag.id}
+      {tags.map(tag => <button className="fit-tag" key={tag.section + tag.id}
         aria-label={(zh ? '移除' : 'Remove ') + (tag.chip ?? tag.text)} onClick={() => apply(tag.next)}>
         <span>{tag.chip ?? tag.text}</span><X size={14} />
       </button>)}
-      {tags.length > limit && <button className="fit-more" aria-haspopup="dialog" onClick={() => open('diet')}>
-        +{tags.length - limit}{zh ? ' 项' : ' more'}
-      </button>}
-      {canReset && <button className="fit-clear" onClick={() => apply(resetPreferences(applied))}>
-        {zh ? '清除偏好' : 'Clear preferences'}
-      </button>}
+      <button className="fit-clear" onClick={() => apply(cleared)}>
+        {zh ? '清除全部' : 'Clear all'}
+      </button>
     </div>}
     {panel && <Suspense fallback={<span className="sr-only" role="status">{zh ? '正在打开筛选…' : 'Opening filters…'}</span>}>
       <FilterDialog {...context} initial={applied} start={panel} close={close} apply={showResults} />

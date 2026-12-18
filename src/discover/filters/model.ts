@@ -197,7 +197,7 @@ const aliases = new Map(Object.entries({
   crustacean: '虾蟹等甲壳类', crustaceans: '虾蟹等甲壳类', mollusc: '贝类等软体动物', molluscs: '贝类等软体动物',
   soy: '大豆', soybeans: '大豆', wheat: '小麦 / 麸质', gluten: '小麦 / 麸质', gluten_cereals: '小麦 / 麸质', sesame: '芝麻',
 }))
-function allergenName(value: string) {
+export function allergenName(value: string) {
   return aliases.get(value.toLowerCase()) ?? value
 }
 
@@ -230,7 +230,7 @@ export function filterChoices(current: Selection, profile: Profile, spec: Religi
     const text = optionLabel(id, zh)
     return {
       ...choice(id, text, f.allergens.includes(id), { allergens: toggle(f.allergens, id) }),
-      chip: zh ? text + '过敏' : 'Allergy · ' + text,
+      chip: zh ? text + '过敏' : text + ' allergy',
     }
   })
   const uncertain = needs.filter(n => n.id === 'allergyUncertain:')
@@ -277,5 +277,10 @@ export function filterChoices(current: Selection, profile: Profile, spec: Religi
   }
   const applied = (Object.keys(groups) as SectionId[]).flatMap(section =>
     groups[section].filter(opt => opt.selected).map(opt => ({ ...opt, section })))
-  return { saved, allergies, uncertain, religion, rules, veg, vegExtra, extras, intensity, flavors, spice, category, cuisine, applied }
+  // The toolbar clears only this visit. Profile-backed rules must be paused explicitly.
+  const cleared: Selection = {
+    radiusKm: current.radiusKm, cuisines: [],
+    filters: { ...EMPTY_SHARED_FILTERS, pausedNeeds: needs.map(need => need.id) },
+  }
+  return { cleared, saved, allergies, uncertain, religion, rules, veg, vegExtra, extras, intensity, flavors, spice, category, cuisine, applied }
 }

@@ -7,7 +7,6 @@ import { CatalogVenuesPage } from './taste-of-home/CatalogVenuesPage'
 import { UnifiedFilterBar, type SharedCatalogFilters } from './UnifiedFilterBar'
 import type { Profile } from './profile/guide'
 import { useRef, useLayoutEffect, useMemo, useState, type RefObject } from 'react'
-import { Compass, Heart } from 'lucide-react'
 import { CuisineFilter, type Filters } from './CuisineFilter'
 import { cuisineOptions } from './data/catalog'
 import { Discover } from './discover/Discover'
@@ -32,6 +31,17 @@ type Props = {
   }
 }
 
+function BrowseTabs({ home, setTab, zh, fixture }: Pick<Props, 'setTab' | 'zh'> & { home: boolean; fixture?: boolean }) {
+  return <div className="tabs flex" role="group" aria-label={zh ? '推荐' : 'Recommendations'}>
+    <button aria-pressed={!home} onClick={() => setTab('discover')}>
+      {zh ? '探索广州' : 'Discover Guangzhou'}
+    </button>
+    <button aria-pressed={home} onClick={() => setTab('home')}>
+      {fixture ? (zh ? '家乡味道' : 'Taste of Home') : (zh ? '附近餐厅' : 'Nearby Venues')}
+    </button>
+  </div>
+}
+
 // This shell owns the tabs, never either page's candidate list. Keep the
 // Discover selection across tab switches, scoped to this user's home visit.
 export function Results(props: Props) {
@@ -54,14 +64,7 @@ export function Results(props: Props) {
   const shared = { profile, zh, cuisines: taste.cuisines, sharedFilters: filters }
   return <div className={home ? 'home-feed taste-of-home' : 'home-feed discover-page'}>
     <div className="toolbar flex items-center">
-      <div className="tabs flex" role="group" aria-label={zh ? '推荐' : 'Recommendations'}>
-        <button aria-pressed={!home} onClick={() => setTab('discover')}>
-          <Compass /> {zh ? '探索广州' : 'Discover Guangzhou'}
-        </button>
-        <button aria-pressed={home} onClick={() => setTab('home')}>
-          <Heart /> {zh ? '附近餐厅' : 'Nearby Venues'}
-        </button>
-      </div>
+      <BrowseTabs home={home} setTab={setTab} zh={zh} />
     </div>
     <UnifiedFilterBar zh={zh} spec={catalog.religionFilters ?? bundledReligionSpec}
       profile={profile} cuisineIds={catalog.cuisines.map(c => c.id)}
@@ -92,14 +95,7 @@ function FixtureResults({ user, zh, tab, setTab, taste, discover }: Props) {
   const cuisineIds = useMemo(() => cuisineOptions(data), [data, dataVersion])
   return <div className={home ? 'home-feed taste-of-home' : 'home-feed discover-page'}>
     <div className="toolbar flex items-center">
-      <div className="tabs flex" role="group" aria-label={zh ? '推荐' : 'Recommendations'}>
-        <button aria-pressed={!home} onClick={() => setTab('discover')}>
-          <Compass /> {zh ? '探索广州' : 'Discover Guangzhou'}
-        </button>
-        <button aria-pressed={home} onClick={() => setTab('home')}>
-          <Heart /> {zh ? '家乡味道' : 'Taste of Home'}
-        </button>
-      </div>
+      <BrowseTabs home={home} setTab={setTab} zh={zh} fixture />
       {home
         ? <CuisineFilter page="taste" zh={zh} options={cuisineIds} cuisines={taste.cuisines} setCuisines={next => {
             setReview(false)

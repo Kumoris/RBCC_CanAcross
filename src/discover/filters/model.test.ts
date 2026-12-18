@@ -65,6 +65,19 @@ describe('Discover filter selections', () => {
     expect(profile).toEqual(snapshot)
   })
 
+  it('clears every chip for this visit while preserving distance and the original profile', () => {
+    const snapshot = structuredClone(profile)
+    const withExtras = controls(initial).extras[0].next
+    const withCategory = controls(withExtras).category[0].next
+    const next = controls(withCategory).cleared
+    expect(controls(next).applied).toEqual([])
+    expect(next.radiusKm).toBe(initial.radiusKm)
+    expect(next.filters.pausedNeeds).toEqual(expect.arrayContaining(['diet:不吃猪肉', 'allergyUncertain:']))
+    expect(next.filters.allergens).toEqual([])
+    expect(profile).toEqual(snapshot)
+    expect(filtersFromProfile(profile)).toEqual(initial.filters)
+  })
+
   it('sends the same dietary overrides, location and classifier values used by the list and preview', () => {
     const paused = controls(initial).saved.find(opt => opt.id === 'diet:不吃猪肉')!.next
     const menu = controls(paused).category[0].next
