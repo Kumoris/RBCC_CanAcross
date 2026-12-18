@@ -53,6 +53,7 @@ export function generateDietaryCard(profile: Profile, context?: CommunicationDat
   if (religion) sections.push(religion)
 
   const restrictions = [...(get('restrictions')?.lines ?? [])]
+  const venueStated = get('vegetarian')?.lines.some(line => line.id === 'VEGETARIAN_VENUE_PREF')
   const questions: CardLine[] = []
   const known = new Set<string>()
   for (const line of get('questions')?.lines ?? []) {
@@ -60,14 +61,18 @@ export function generateDietaryCard(profile: Profile, context?: CommunicationDat
     const statement = requirement.get(line.id)
     // A recorded certification is not an assurance. State the user's need,
     // and only ask for verification when the engine has a pending check.
-    if (statement && !pendingIds.has(line.id)) restrictions.push({ ...line, ...statement, category: 'restrictions' })
-    else questions.push(line)
+    if (statement && !pendingIds.has(line.id)) {
+      if (venueStated && (line.id === 'VEGAN_VENUE' || line.id === 'VEGETARIAN_VENUE')) continue
+      restrictions.push({ ...line, ...statement, category: 'restrictions' })
+    } else questions.push(line)
   }
   if (restrictions.length) sections.push({
     category: 'restrictions', title: pair('饮食要求', 'Dietary Requirements'), lines: restrictions,
   })
-  const vegetarian = get('vegetarian')
-  if (vegetarian) sections.push(vegetarian)
+  for (const category of ['vegetarian', 'requests'] as const) {
+    const group = get(category)
+    if (group) sections.push(group)
+  }
   const seen = new Set(questions.map(q => q.textZh))
   for (const { ruleId, zh, en } of prompts) {
     if ((ruleId && known.has(ruleId)) || seen.has(zh)) continue

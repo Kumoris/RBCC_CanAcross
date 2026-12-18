@@ -16,6 +16,10 @@ export function certificationText(cert: Certification | undefined, id: string, d
 
 export function sourceText(source: string, zh: boolean) {
   switch (source) {
+    case 'gz_venue': return zh ? '广州餐厅资料库' : 'Guangzhou restaurant catalog'
+    case 'gz_standard_recipe': return zh ? '广州标准菜谱，未经门店核实' : 'Standard recipe, unverified by this branch'
+    case 'gz_signage': return zh ? '招牌或分类线索，认证待核实' : 'Signage or category only, certification unverified'
+    case 'menu_contains_pork': return zh ? '目录记录菜单含有猪肉' : 'Catalog lists pork on the menu'
     case 'halalCertified': return zh ? '门店清真认证记录' : 'Venue halal certification record'
     case 'merchant_confirmed': return zh ? '餐厅确认' : 'Restaurant confirmation'
     case 'brand_disclosed': return zh ? '品牌披露' : 'Brand disclosure'

@@ -1,4 +1,4 @@
-import { buildProfile, fallbackInfo, normalizeAnswers, strings } from './document.js'
+import { buildProfile, fallbackInfo, normalizeAnswers, strings, standardAllergens } from './document.js'
 
 export type Profile = ReturnType<typeof buildProfile>
 export type Answers = Profile['answers']
@@ -18,29 +18,44 @@ export function fromGuide(value: unknown): Profile | null {
     if (item === '清真认证') avoid.push('餐厅须有清真认证')
     if (item === 'Kosher 认证') avoid.push('餐厅须有犹太洁食认证')
   }
+  const allergy = Object.entries(s.allergy ?? {}).filter(([, status]) => status === 1).map(([name]) => name)
+  const custom = typeof s.custom === 'string' ? s.custom : s.customAllergy
+  // Legacy guides stored the text in the allergen array, with no independent source.
+  const legacy = s.customAllergy === undefined && !s.allergyInterpretation && typeof custom === 'string'
+  if (legacy) allergy.push(...custom.split('、'))
   return buildProfile(fallbackInfo, normalizeAnswers({
     ...s, avoid,
+    customAllergy: legacy ? '' : custom,
     religionTaboos: strings(s.religionTaboos),
     tasteIntensity: typeof s.tasteIntensity === 'string' ? s.tasteIntensity : '',
     tasteFlavors: strings(s.tasteFlavors),
     tasteSpiciness: typeof s.tasteSpiciness === 'string' ? s.tasteSpiciness : '',
     completed: Object.entries(s.done ?? {}).filter(([, v]) => v === 'answered').map(([k]) => k),
-    allergy: Object.entries(s.allergy ?? {}).filter(([, status]) => status === 1).map(([name]) => name),
+    allergy,
     allergyUncertain: s.allergyUncertain === true || Object.values(s.allergy ?? {}).includes(2),
     familiar: familiar.filter(name => name !== '其他熟悉食物'),
     customFamiliar: familiar.includes('其他熟悉食物') ? s.customFamiliar : '',
   }))
 }
 
+// Keep legacy v2 documents identical on read. Split free text only when editing.
+export function editableAllergies(a: Answers): Answers {
+  if (a.customAllergy) return a
+  const customAllergy = a.allergy.filter(name => !standardAllergens.includes(name)).join('、')
+  return customAllergy
+    ? { ...a, allergy: a.allergy.filter(name => standardAllergens.includes(name)), customAllergy }
+    : a
+}
+
 // Mirror only the editable fields that CanAcross needs to reopen a saved draft.
 export function toGuide({ answers: a }: Profile) {
-  const { completed, allergy, familiar, ...rest } = a
-  const custom = allergy.filter(item => !standardAllergens.includes(item)).join('、')
+  const { completed, allergy, familiar, ...rest } = editableAllergies(a)
+  const custom = rest.customAllergy ?? ''
   return {
     version: 1,
     initialized: true,
     settings: {
-      ...rest, branches: completed,
+      ...rest, customAllergy: a.customAllergy, branches: completed,
       done: Object.fromEntries(completed.map(key => [key, 'answered'])),
       allergy: Object.fromEntries(allergy.map(key => [key, 1])),
       custom, customSelected: !!custom, otherSelected: !!a.other,
@@ -49,4 +64,4 @@ export function toGuide({ answers: a }: Profile) {
   }
 }
 
-export const standardAllergens = ['花生','树坚果','牛奶','鸡蛋','鱼','虾蟹等甲壳类','贝类等软体动物','大豆','小麦 / 麸质','芝麻']
+export { standardAllergens } from './document.js'

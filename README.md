@@ -32,21 +32,25 @@ Open [Dietary Card](http://localhost:5173/dietary-card) to show the active profi
 
 The default [catalog](backend/catalog_data/PROTOTYPE_DEMO_VENUES_README.md) contains 1,204 venues and 3,165 standard dish records. Of these dishes, 2,425 link to at least one included venue. Discover shows the subset with mapped dish photos. Search also covers dishes without photos. Restaurant photos come from external URLs and may be unavailable. Prices refer to average spending per guest at a venue.
 
-**Discover Guangzhou** and **Nearby Venues** share temporary filters. The starting location is Canton Tower with a 3 km radius. Change the radius or use device location from the home page. Location and radius stay in the browser. Coordinates are sent to the local catalog API for straight-line distance calculations. Changing a location label does not geocode an address.
+**Home** has two tabs, [Discover Guangzhou](http://localhost:5173/discover) and [Taste of Home](http://localhost:5173/taste-of-home). Discover shows nearby dishes and [Nearby Venues](http://localhost:5173/discover#nearby) together. Swipe through dishes or select **View all dishes** to expand the grid. Both sections share temporary filters and keep separate sort controls. The starting location is Canton Tower with a 3 km radius. Change the radius or use device location from the home page. Location and radius stay in the browser. Coordinates are sent to the local catalog API for straight-line distance calculations. Changing a location label does not geocode an address.
 
 Search uses saved requirements and its own temporary filters. Opening a restaurant keeps the checks from the originating list. Returning to the list restores browsing state. A direct venue link uses the visitor's saved requirements. Dietary cards use the saved profile and can include venue or dish checks. Recipe evidence and signage are illustrative. Verify ingredients, allergens and certifications with the restaurant.
 
+## Taste of Home
+
+Select **Taste of Home** to the right of **Discover Guangzhou**. The tab runs the original [matching engine](src/matching/index.ts) in a browser worker on the bundled Guangzhou prototype catalog. The current snapshot has 1,204 restaurants and 2,425 distinct standard recipes linked to those branches. Home region and the temporary **Cuisines** filter narrow the list. **Show all regions** widens the search while retaining dietary checks. Switching personas clears temporary selections. Discover keeps its own radius, filters and recommendation order.
+
+In the prototype, **Matches** includes restaurants with at least one matching standard recipe. The list and menu mark these results as unverified by the restaurant. Ingredient conflicts and recorded risks still exclude dishes. Missing recipe data, an unresolved requirement or an unknown required certificate keeps a dish under **To confirm**. For allergies, the dietary card retains questions about ingredients and kitchen cross-contact.
+
+Open [a Guangzhou menu](http://localhost:5173/taste-of-home/restaurants/GZ_00143) to inspect ingredients, reasons and the dietary card. The list and menu share one result. Returning restores the filter and scroll position. Discover and search retain their existing `/restaurants/GZ_…` links. If the catalog is unavailable, use **Retry**.
+
 ## Fixture mode
 
-Run `VITE_CATALOG=mock npm run dev` to use the original fictional catalog. Static deployments without the catalog API also use this mode. The following notes describe fixture mode.
+Run `VITE_CATALOG=mock npm run dev` to use the original fictional fixtures. The live Taste of Home and Nearby Venues require the Guangzhou API.
 
+In this mode Discover, Taste of Home and the restaurant route share one [eligibility session](src/eligibility/EligibilityProvider.tsx). The matching engine checks saved requirements against the catalog for the current date in Guangzhou. Skipping dietary setup or selecting only tastes enables ordinary browsing.
 
-Both tabs and the restaurant route share one [eligibility session](src/eligibility/EligibilityProvider.tsx). The [matching engine](src/matching/index.ts) checks saved requirements against the catalog for the current date in Guangzhou. Open **To confirm** to review incomplete evidence. Skipping dietary setup or selecting only tastes enables ordinary browsing.
-
-- **Taste of Home** applies home region and its own **Cuisines** selection, then sorts restaurants by menu counts. Multiple cuisines match any selected tag. Switching personas clears the temporary filters.
-- **Discover Guangzhou** starts with eligible dishes from all regions. In **My Dietary Needs**, pause a saved requirement to recheck the menu for Discover only. **Reapply saved needs** restores the saved checks and keeps extra seafood, pork and beef exclusions. **Clear filters** clears category, flavour and cooking method selections. Edit your saved requirements in Settings. Familiar Flavours uses the source and classic-dish order. Surprise Me shuffles eligible dishes. [Discover](src/discover/Discover.tsx) accepts an optional filter and ranker. Returned scores or ordered restaurant/dish pairs are checked against the current visible set.
-
-In **Taste of Home**, open a restaurant to see its checks and menu. Select a dish for the recorded ingredients and reasons. Both back buttons return to the previous filters and scroll position. A shared path such as [Palm & Spice](http://localhost:5173/restaurants/palm) uses the visitor's own profile. Excluded dishes stay hidden until explicitly selected. Mock venues never offer directions.
+**Discover Guangzhou** starts with eligible dishes from all regions. In **My Dietary Needs**, pause a saved requirement to recheck the menu for Discover only. **Reapply saved needs** restores the saved checks and keeps extra seafood, pork and beef exclusions. **Clear filters** clears category, flavour and cooking method selections. Edit your saved requirements in Settings. Familiar Flavours uses the source and classic-dish order. Surprise Me shuffles eligible dishes. [Discover](src/discover/Discover.tsx) accepts an optional filter and ranker. Returned scores or ordered restaurant/dish pairs are checked against the current visible set.
 
 The [demo catalog](src/data/mock/index.ts) combines the original fixtures and additional fictional examples. Certifications, kitchen practices, recipes, and photos are illustrative. Do not use these records to make real dietary decisions.
 

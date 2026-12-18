@@ -1,4 +1,17 @@
 // @ts-check
+import { readConfirmed } from '../ai/contract.js'
+
+/** @typedef {import('../ai/types').Confirmed} Confirmed */
+export const standardAllergens = ['花生','树坚果','牛奶','鸡蛋','鱼','虾蟹等甲壳类','贝类等软体动物','大豆','小麦 / 麸质','芝麻']
+
+/** Only an unchanged, user-confirmed source may bypass the legacy text path.
+ * @param {unknown} raw @param {string} note @param {import('../ai/types').InputType} inputType */
+function linked(raw, note, inputType) {
+  if (!note || !raw) return
+  try { return readConfirmed(raw, note, inputType) }
+  catch { return undefined } // Edited text or a stale guide import falls back to manual review.
+}
+
 // Shared by the browser and the Node file store. Only these fields can leave the guide.
 export const sections = /** @type {const} */ (['diet', 'allergy', 'veg', 'taste'])
 export const avatars = ['/images/user.svg', '/images/amir.webp', '/images/maya.webp', '/images/linh.webp', '/images/alex.webp']
@@ -38,7 +51,8 @@ export function normalizeAnswers(input = {}) {
    * completed: string[], avoid: string[], porkDetails: string[], seaDetails: string[],
    * other: string, allergy: string[], allergyUncertain: boolean, veg: string,
    * vegAvoid: string[], vegExtra: string[], taste: string[], familiar: string[],
-   * customFamiliar: string, flavor: string[],
+   * customFamiliar: string, flavor: string[], customAllergy?: string,
+   * dietaryInterpretation?: Confirmed, allergyInterpretation?: Confirmed,
    * religionTaboos?: string[], tasteIntensity?: string, tasteFlavors?: string[], tasteSpiciness?: string
    * }} */
   const out = {
@@ -57,6 +71,12 @@ export function normalizeAnswers(input = {}) {
     customFamiliar: familiar ? text(input.customFamiliar) : '',
     flavor: taste.includes('直接选口感/味道') ? strings(input.flavor) : [],
   }
+  const custom = text(input.customAllergy)
+  if (custom) out.customAllergy = custom
+  const dietary = linked(input.dietaryInterpretation, out.other, 'dietary_requirements')
+  const allergy = linked(input.allergyInterpretation, custom, 'allergens')
+  if (dietary) out.dietaryInterpretation = dietary
+  if (allergy) out.allergyInterpretation = allergy
   if (religionTaboos.length) out.religionTaboos = religionTaboos
   if (tasteIntensity) out.tasteIntensity = tasteIntensity
   if (tasteFlavors.length) out.tasteFlavors = tasteFlavors
@@ -72,6 +92,8 @@ export function normalizeAnswers(input = {}) {
 export function buildProfile(info, raw, updatedAt = new Date().toISOString()) {
   const a = normalizeAnswers(raw)
   const { name, country, avatar, language } = info
+  const interpreted = [...(a.dietaryInterpretation?.requirements ?? []), ...(a.allergyInterpretation?.requirements ?? [])]
+  const manual = a.customAllergy && !a.allergyInterpretation ? a.customAllergy.split(/[,，、;；\n]/) : []
   if (typeof name !== 'string' || name.length > 48 || typeof country !== 'string' ||
       !/^([A-Z]{2})?$/.test(country) || !['en', 'zh-CN'].includes(language) ||
       typeof avatar !== 'string' || (avatar !== '/bowl.svg' && !avatars.includes(avatar) &&
@@ -88,12 +110,13 @@ export function buildProfile(info, raw, updatedAt = new Date().toISOString()) {
       ...(a.religionTaboos?.length ? { religionTaboos: a.religionTaboos } : {}),
       porkDetails: a.porkDetails,
       seaDetails: a.seaDetails,
-      allergens: a.allergy.map(name => ({ name, status: 'confirmed' })),
+      allergens: strings([...a.allergy, ...manual]).map(name => ({ name, status: 'confirmed' })),
       allergensUnknown: a.allergyUncertain,
       vegetarian: a.veg,
       vegAvoid: a.vegAvoid,
       vegExtra: a.vegExtra,
-      customRestrictions: a.other ? [a.other] : [],
+      customRestrictions: a.other && !a.dietaryInterpretation ? [a.other] : [],
+      ...(interpreted.length ? { interpreted } : {}),
     },
     crossCulturalRecommendation: {
       modes: a.taste,
@@ -125,6 +148,9 @@ export function parseProfile(value) {
       ? !Array.isArray(field) || !field.every(x => typeof x === 'string')
       : typeof sample !== typeof field) throw new TypeError('Invalid answer: ' + key)
   }
+  if (a.customAllergy !== undefined && typeof a.customAllergy !== 'string') throw new TypeError('Invalid allergy text')
+  if (a.dietaryInterpretation !== undefined) readConfirmed(a.dietaryInterpretation, a.other, 'dietary_requirements')
+  if (a.allergyInterpretation !== undefined) readConfirmed(a.allergyInterpretation, a.customAllergy ?? '', 'allergens')
   if (a.religionTaboos !== undefined && (!Array.isArray(a.religionTaboos) || !a.religionTaboos.every(x => typeof x === 'string'))) {
     throw new TypeError('Invalid answer: religionTaboos')
   }

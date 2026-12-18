@@ -1,7 +1,7 @@
 import type { Category, DietaryCard } from './types'
 
 const width = 400
-const scale = 3
+const maxScale = 3
 const edge = 12
 const inset = 34
 const teal = '#076b5c'
@@ -16,8 +16,8 @@ async function headingIcon(category: Category, color: string) {
   if (!icon) return
   const svg = icon.cloneNode(true) as SVGSVGElement
   svg.setAttribute('stroke', color)
-  svg.setAttribute('width', String(21 * scale))
-  svg.setAttribute('height', String(21 * scale))
+  svg.setAttribute('width', String(21 * maxScale))
+  svg.setAttribute('height', String(21 * maxScale))
   const image = new Image()
   image.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(new XMLSerializer().serializeToString(svg))
   await image.decode()
@@ -125,8 +125,11 @@ export async function exportCard(card: DietaryCard): Promise<Blob> {
   }
 
   const height = y + edge
-  canvas.width = width * scale
-  canvas.height = height * scale
+  // Bilingual custom notes can make a card much taller than one screen.
+  // Reduce only the export resolution before hitting mobile canvas limits.
+  const scale = Math.min(maxScale, 16384 / height, Math.sqrt(16000000 / (width * height)))
+  canvas.width = Math.ceil(width * scale)
+  canvas.height = Math.ceil(height * scale)
   ctx.scale(scale, scale)
   ctx.fillStyle = '#f4f7f4'
   ctx.fillRect(0, 0, width, height)

@@ -10,7 +10,7 @@ import { DishDetailSheet } from '../discover/DishDetailSheet'
 import { formatDistance, useUserLocation } from '../location/LocationProvider'
 import type { MatchStatus } from '../matching/types'
 import type { Profile } from '../profile/guide'
-import type { CommunicationData } from '../restaurant/communication'
+import { staffQuestions, type CommunicationData } from '../restaurant/communication'
 import { Photo, ReasonList, statusIcon, statusName } from '../restaurant/presentation'
 import '../restaurant/restaurant.css'
 
@@ -32,22 +32,8 @@ function buildCommunicationContext(
   dish?: DishDetailRecord
 ): CommunicationData {
   const { venue, criteria } = detail
-  const pendingChecks = (dish ? dish.pendingChecks : venue.pendingChecks).filter(r => r.ruleId !== 'PROFILE_SKIPPED')
-  const questions: CommunicationData['questions'] = []
-  const seen = new Set<string>()
-  for (const chk of pendingChecks) {
-    if (seen.has(chk.messageZh)) continue
-    seen.add(chk.messageZh)
-    questions.push({ ruleId: chk.ruleId, zh: chk.messageZh, en: chk.messageEn })
-  }
-  if (dish) {
-    for (const tip of dish.actionableTipsZh.slice(0, 2)) {
-      if (!seen.has(tip)) {
-        seen.add(tip)
-        questions.push({ zh: tip, en: 'Please verify hidden sauces, oil, and stock for this dish.' })
-      }
-    }
-  }
+  const pendingChecks = (dish ?? venue).pendingChecks.filter(r => r.ruleId !== 'PROFILE_SKIPPED')
+    .map(check => check.ruleId === 'HALAL_SIGNAGE_CLUE' ? { ...check, ruleId: 'HALAL_CERTIFICATION' } : check)
   return {
     restaurant: { nameZh: venue.nameZh, nameEn: venue.nameEn },
     dish: dish ? { nameZh: dish.nameZh, nameEn: dish.nameEn } : undefined,
@@ -64,7 +50,7 @@ function buildCommunicationContext(
     allergens: criteria.allergens,
     uncertainAllergens: criteria.allergyUncertain,
     pendingChecks,
-    questions,
+    questions: staffQuestions(pendingChecks),
   }
 }
 
