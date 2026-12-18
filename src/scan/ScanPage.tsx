@@ -1,8 +1,10 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
-import { Languages, ScanLine, X } from 'lucide-react'
+import { useLocation, useNavigate } from 'react-router-dom'
+import { ArrowLeft, Languages, ScanLine, X } from 'lucide-react'
 import { analyze, matchDishes, prepareImage } from '../api/scanApi'
 import { Frame, ScanUpload } from './ScanUpload'
 import { ScanResults } from './ScanResults'
+import { samples } from './samples'
 import { localized, type Match, type ScanData, type ScanProps } from './scanTypes'
 import './scan.css'
 
@@ -20,10 +22,39 @@ const errors: Record<string, string> = {
 type Photo = { url: string; blob?: Blob }
 type Props = ScanProps & { switchLanguage: () => void }
 
-export default function ScanPage({ switchLanguage, ...props }: Props) {
+type Sample = typeof samples[number]
+
+export default function ScanPage(props: Props) {
+  const { state, pathname } = useLocation()
+  const navigate = useNavigate()
+  const sample = samples.find(s => s.image === state?.scanSample)
+  const listScroll = useRef(0)
+
+  useLayoutEffect(() => {
+    if (sample) return
+    // Apply the requested position after the browser restores the previous entry.
+    const timer = window.setTimeout(() => window.scrollTo(0, listScroll.current), 0)
+    return () => window.clearTimeout(timer)
+  }, [sample])
+
+  // Keep uploads and edited results out of history. Each sample starts a fresh scan.
+  return <ScanFlow key={sample?.image ?? 'upload'} {...props} sample={sample}
+    openSample={s => {
+      listScroll.current = window.scrollY
+      navigate(pathname, { state: { ...state, scanSample: s.image } })
+    }}
+    leaveSample={(startOver = false) => {
+      if (startOver) listScroll.current = 0
+      navigate(-1)
+    }} />
+}
+
+function ScanFlow({ switchLanguage, sample, openSample, leaveSample, ...props }: Props & {
+  sample?: Sample; openSample: (s: Sample) => void; leaveSample: (startOver?: boolean) => void
+}) {
   const { zh, userId } = props
-  const [photo, setPhoto] = useState<Photo>()
-  const [data, setData] = useState<ScanData>()
+  const [photo, setPhoto] = useState<Photo | undefined>(sample && { url: sample.image })
+  const [data, setData] = useState<ScanData | undefined>(sample?.data)
   const [phase, setPhase] = useState<'reading' | 'identifying'>()
   const [error, setError] = useState('')
   const task = useRef<AbortController | null>(null)
@@ -33,6 +64,7 @@ export default function ScanPage({ switchLanguage, ...props }: Props) {
   useEffect(() => () => { if (photo?.blob) URL.revokeObjectURL(photo.url) }, [photo])
 
   function reset() {
+    if (sample) return leaveSample(true)
     task.current?.abort()
     task.current = null
     setPhase(undefined)
@@ -80,7 +112,8 @@ export default function ScanPage({ switchLanguage, ...props }: Props) {
         : 'Scan a menu or dish to explore ingredients, translations and dietary insights.'}</p>}
     </div>
     {photo && data ? <>
-      <div className="lens-bar">
+      <div className={sample ? 'lens-bar lens-sample-bar' : 'lens-bar'}>
+        {sample && <button onClick={() => leaveSample()}><ArrowLeft size={18} />{zh ? '返回示例列表' : 'Back to samples'}</button>}
         <span>{photo.blob ? 'DeepSeek Vision' : zh ? '示例模式 · 预设识别结果' : 'Sample Mode · Preloaded results'}</span>
         <button onClick={reset}><ScanLine size={18} />{zh ? '重新扫描' : 'New Scan'}</button>
       </div>
@@ -104,8 +137,7 @@ export default function ScanPage({ switchLanguage, ...props }: Props) {
         </>}
         <button onClick={reset}><X />{zh ? '取消' : 'Cancel'}</button>
       </div>
-    </div> : <ScanUpload zh={zh} pick={perform} error={message}
-      sample={s => { setPhoto({ url: s.image }); setData(s.data); setError('') }} />}
+    </div> : <ScanUpload zh={zh} pick={perform} error={message} sample={openSample} />}
   </div>
 }
 
