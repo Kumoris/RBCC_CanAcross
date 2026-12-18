@@ -55,25 +55,35 @@ export function createProvider({ env = readEnvironment(), fetch = globalThis.fet
   return {
     timeout,
     async complete(input, signal, prompt = systemPrompt) {
-      const response = await fetch(url, {
-        method: 'POST', signal, redirect: 'error', cache: 'no-store',
-        headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + key },
-        body: JSON.stringify({
-          model, stream: false, max_tokens: 4096,
-          ...(url.hostname === 'api.deepseek.com' ? { thinking: { type: 'disabled' } } : {}),
-          response_format: { type: 'json_object' },
-          messages: [
-            { role: 'system', content: prompt },
-            { role: 'user', content: JSON.stringify(input) },
-          ],
-        }),
-      })
-      if (!response.ok) {
-        await response.body?.cancel()
-        if (response.status === 429) return { limited: true }
-        throw new Error('Provider unavailable')
-      }
-      return { raw: await readCompletion(response) }
+      return request(JSON.stringify(input), signal, prompt, model, 4096)
     },
+    vision(image, signal, prompt) {
+      return request([
+        { type: 'text', text: 'Analyze this image. Return only the requested JSON object.' },
+        { type: 'image_url', image_url: { url: image, detail: 'high' } },
+      ], signal, prompt, 'deepseek-flash', 16384)
+    },
+  }
+
+  async function request(content, signal, prompt, model, maxTokens) {
+    const response = await fetch(url, {
+      method: 'POST', signal, redirect: 'error', cache: 'no-store',
+      headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + key },
+      body: JSON.stringify({
+        model, stream: false, max_tokens: maxTokens,
+        ...(url.hostname === 'api.deepseek.com' ? { thinking: { type: 'disabled' } } : {}),
+        response_format: { type: 'json_object' },
+        messages: [
+          { role: 'system', content: prompt },
+          { role: 'user', content },
+        ],
+      }),
+    })
+    if (!response.ok) {
+      await response.body?.cancel()
+      if (response.status === 429) return { limited: true }
+      throw new Error('Provider unavailable')
+    }
+    return { raw: await readCompletion(response) }
   }
 }

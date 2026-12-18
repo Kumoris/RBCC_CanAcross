@@ -30,6 +30,10 @@ The [CanAcross questionnaire](src/onboarding/Onboarding.tsx) runs inside this ap
 
 The JSON API and integration examples are documented in the [backend guide](backend/README.md). The profile file stays out of Git. A static-only host can retain edits in the browser but needs the API for file storage.
 
+## Scan
+
+Open [CanAcross Lens](http://localhost:5173/scan) to photograph a menu or dish, upload an image or try a preloaded sample. Switch personas to compare the same dishes and use **Show to Staff** for bilingual questions. Check the [demo and configuration guide](docs/scan.md) before using live recognition.
+
 ## My Dietary Card
 
 Open [Dietary Card](http://localhost:5173/dietary-card) to show the active profile’s requirements in Chinese and English. Review any untranslated notes before using **Show to Staff**, **Save as Image** or **Copy Text**. In **Nearby Venues**, choose **Show Dietary Card** at a restaurant or **Ask About This Dish** in a dish sheet to include local checks and conflicts. See the [Chinese handover guide](docs/dietary-card.md) for templates, privacy and test coverage.

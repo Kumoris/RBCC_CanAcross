@@ -9,6 +9,9 @@ const { createLocalMenu, handleLocalMenu } = require('./localMenuStore.cjs')
 const { createTasteCatalogHandler } = require('./tasteCatalog.cjs')
 const { createInterpretHandler } = require('./ai/dietaryParser.mjs')
 
+const { createScanHandler } = require('./ai/scanAnalyzer.mjs')
+const { createMatchHandler } = require('./ai/scanMatching.mjs')
+
 const dataFile = path.join(__dirname, 'data', 'current-profile.json')
 
 function respond(res, status, data) {
@@ -47,6 +50,8 @@ function createProfileServer(file = dataFile, catalogDir = process.env.CATALOG_D
   let pending = Promise.resolve()
   const localMenu = localOptions && createLocalMenu(localOptions.directory)
   const store = new CatalogStore(catalogDir, localMenu)
+  const scan = createScanHandler(respond, aiOptions)
+  const match = createMatchHandler(store, readJsonBody, respond)
   const tasteCatalog = createTasteCatalogHandler(store)
   // Pre-warm catalog in the background so first request is instant.
   store.ensureLoaded().catch(err => {
@@ -65,6 +70,8 @@ function createProfileServer(file = dataFile, catalogDir = process.env.CATALOG_D
     const pathname = parsedUrl.pathname
 
     try {
+      if (pathname === '/api/v1/scan/analyze') return await scan(req, res)
+      if (pathname === '/api/v1/scan/match') return await match(req, res)
       const localPath = '/api/v1/local-menu'
       if (localMenu && (pathname === localPath || pathname.startsWith(localPath + '/'))) {
         return await handleLocalMenu(localMenu, pathname.slice(localPath.length), req, res, respond, readJsonBody)
