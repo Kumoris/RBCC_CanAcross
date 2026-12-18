@@ -9,15 +9,50 @@ const { createDatabaseMenu } = require('../backend/database/menu.cjs')
 const { importCatalog, inspect } = require('./catalog-db.cjs')
 const { readSource } = require('./catalog-source.cjs')
 
-async function endpoints(pool) {
-  const server = createProfileServer(undefined, '/no-file-catalog', undefined, {pool})
+async function endpoints(pool, aiOptions = {env:{}}) {
+  const server = createProfileServer(undefined, '/no-file-catalog', aiOptions, {pool})
   server.listen(0,'127.0.0.1')
   await once(server,'listening')
   const base='http://127.0.0.1:'+server.address().port
   const call=(url,method='GET',body,headers={}) => fetch(base+url,{
-    method,body:JSON.stringify(body),headers:{origin:base,'content-type':'application/json',...headers},
+    method,body:Buffer.isBuffer(body) ? body : JSON.stringify(body),
+    headers:{origin:base,'content-type':'application/json',...headers},
   })
   return {server,call}
+}
+
+// Mock only the external model. Both Lens routes use the real server and the
+// scan must resolve photos and ingredient clues from the imported catalog.
+const scanFixture = {
+  env:{AI_ENABLED:'true',AI_API_KEY:'test-key'},
+  fetch:async () => {
+    const content=JSON.stringify({imageType:'food',sourceLanguage:'zh',dishes:[{
+      nameZh:'双皮奶',nameEn:'Double skin milk',needsReview:false,potentialHiddenIngredients:['猪油'],
+    }]})
+    return Response.json({choices:[{finish_reason:'stop',message:{role:'assistant',content}}]})
+  },
+}
+
+async function checkScan(guest) {
+  const photo=readFileSync('public/images/pudding.webp')
+  const analysis=await guest.call('/api/v1/scan/analyze','POST',photo,{'content-type':'image/webp'})
+  assert.equal(analysis.status,200)
+  const {dishes:[dish]}=await analysis.json()
+  const match=async hints=>{
+    const response=await guest.call('/api/v1/scan/match','POST',{
+      profile:{answers:{completed:['diet'],veg:'蛋奶素'}},
+      dishes:[{nameZh:dish.nameZh,nameEn:dish.nameEn,needsReview:dish.needsReview,hints}],
+    })
+    assert.equal(response.status,200)
+    return (await response.json())[0]
+  }
+  const result=await match(dish.potentialHiddenIngredients)
+  assert.equal(result.status,'NEEDS_CONFIRMATION')
+  assert.ok(result.risks.some(r=>r.id==='lard'))
+  assert.match(result.recipe.dishImage,/^\/api\/v1\/catalog\/images\//)
+  assert.deepEqual(Buffer.from(await (await guest.call(result.recipe.dishImage)).arrayBuffer()),photo)
+  assert.equal((await match([])).status,'MATCHED')
+  console.log('PASS Lens scan, PostgreSQL catalog photos and per-scan lard checks')
 }
 
 async function run(url) {
@@ -39,7 +74,7 @@ async function run(url) {
     }
     const merchant=await endpoints(db)
     instances.push(merchant.server)
-    const guest=await endpoints(other)
+    const guest=await endpoints(other,scanFixture)
     instances.push(guest.server)
     const api='/api/v1/local-menu', catalog='/api/v1/catalog'
     const meta=await (await guest.call(catalog+'/meta')).json()
@@ -47,6 +82,7 @@ async function run(url) {
     assert.equal(meta.totalVenues,source.counts.venues)
     assert.equal(meta.totalDishes,source.counts.dishes)
     assert.equal(meta.verifiedImageDishCount,source.counts.mappedDishes)
+    await checkScan(guest)
     const taste=await (await guest.call('/api/v1/taste-of-home/catalog')).json()
     assert.equal(taste.restaurants.length,source.counts.venues)
     assert.equal(taste.recipes.length,source.counts.linkedDishes)

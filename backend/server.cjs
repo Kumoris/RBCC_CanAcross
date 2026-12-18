@@ -12,6 +12,9 @@ const { readCatalog, serveCatalogImage } = require('./database/catalog.cjs')
 const { createTasteCatalogHandler } = require('./tasteCatalog.cjs')
 const { createInterpretHandler } = require('./ai/dietaryParser.mjs')
 
+const { createScanHandler } = require('./ai/scanAnalyzer.mjs')
+const { createMatchHandler } = require('./ai/scanMatching.mjs')
+
 const dataFile = path.join(__dirname, 'data', 'current-profile.json')
 
 function respond(res, status, data) {
@@ -51,6 +54,8 @@ function createProfileServer(file = dataFile, catalogDir = process.env.CATALOG_D
   const pool = localOptions?.pool
   const localMenu = pool ? createDatabaseMenu(pool) : localOptions && createLocalMenu(localOptions.directory)
   const store = new CatalogStore(catalogDir, localMenu, pool ? () => readCatalog(pool) : undefined)
+  const scan = createScanHandler(respond, aiOptions)
+  const match = createMatchHandler(store, readJsonBody, respond)
   const tasteCatalog = createTasteCatalogHandler(store)
   // Pre-warm catalog in the background so first request is instant.
   const ready = store.ensureLoaded()
@@ -70,6 +75,8 @@ function createProfileServer(file = dataFile, catalogDir = process.env.CATALOG_D
     const pathname = parsedUrl.pathname
 
     try {
+      if (pathname === '/api/v1/scan/analyze') return await scan(req, res)
+      if (pathname === '/api/v1/scan/match') return await match(req, res)
       if (pool && req.method === 'GET') {
         const image = /^\/api\/v1\/catalog\/images\/([a-f0-9]{64})\.webp$/.exec(pathname)
         if (image) return await serveCatalogImage(pool,image[1],res)

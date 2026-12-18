@@ -451,6 +451,7 @@ class CatalogStore {
     this.dishesById = new Map()
     this.dishToVenueIds = new Map()
     this.tagLabels = new Map()
+    this.tagDefinitions = {}
     this.religionFilters = null
     this.religionTaboosById = new Map()
     this.meta = null
@@ -476,7 +477,9 @@ class CatalogStore {
     this.ingredientNames = source.ingredientNames
     this.venueDatasetMode = source.mode || 'prototype_demo'
     this.dishToVenueIds = source.inverse
-    for (const [id, info] of Object.entries(source.taxonomy.tags || {})) {
+    // Lens needs aliases and parent tags from the same release as the recipes.
+    this.tagDefinitions = source.taxonomy.tags || {}
+    for (const [id, info] of Object.entries(this.tagDefinitions)) {
       this.tagLabels.set(id, { zh: info.zh || id, en: info.en || id.replaceAll('_', ' ') })
     }
     this.religionFilters = source.religion
