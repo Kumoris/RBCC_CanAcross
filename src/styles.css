@@ -754,18 +754,4 @@ body:has(dialog[open]) { overflow: hidden; }
 }
 .religion-cert-notice svg { flex: none; margin-top: 2px; }
 
-.onb-section { display: grid; gap: 14px; }
-.onb-subblock { display: grid; gap: 8px; }
-.onb-subblock h3 { font-size: 14px; font-weight: 700; color: var(--color-ink); }
-.onb-field { display: grid; gap: 6px; font-size: 13px; font-weight: 600; color: var(--color-ink); margin-top: 4px; }
-.onb-field input, .onb-field textarea {
-  width: 100%;
-  padding: 9px 12px;
-  border-radius: 10px;
-  border: 1px solid #d5ddd8;
-  background: white;
-  font-size: 14px;
-  font-weight: 450;
-}
-.onb-religion { max-height: 46dvh; overflow-y: auto; padding: 4px 0; }
 dialog.profile-modal.wide-modal { width: min(640px, 94vw); }

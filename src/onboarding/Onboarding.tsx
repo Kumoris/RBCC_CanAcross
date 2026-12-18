@@ -1,10 +1,11 @@
-import { useEffect, useMemo, useRef, useState } from 'react'
-import { Check, Info, Landmark, Leaf, NutOff, Sparkles } from 'lucide-react'
+import { useLayoutEffect, useRef, useState } from 'react'
+import { ArrowRight, ChevronDown, Landmark, Leaf, Plus, ShieldAlert, Utensils, X } from 'lucide-react'
 import type { FlavorPreferenceId, IntensityId, ReligionDefinition, ReligionFiltersSpec, SpicinessId } from '../api/catalogApi'
 import religionFiltersRaw from '../data/religionFilters.json'
 import { standardAllergens } from '../profile/guide'
 import { label } from '../profile/options'
 import type { Settings } from './settings.js'
+import { Chip, PreferenceSection } from './PreferenceSection'
 import './modal.css'
 
 const religionSpec = religionFiltersRaw as ReligionFiltersSpec
@@ -35,8 +36,6 @@ const VEG_OPTS: readonly { id: string; zh: string; en: string }[] = [
 ]
 const VEG_EXTRA_OPTS: readonly string[] = ['必须是全素食餐厅', '必须是纯素餐厅', '避开葱蒜等五辛']
 
-type SectionKey = 'diet' | 'allergy' | 'veg' | 'taste'
-
 interface Props {
   initial: Settings
   zh?: boolean
@@ -56,42 +55,89 @@ function parseStrings(val: unknown): string[] {
   return Array.isArray(val) ? val.filter((x): x is string => typeof x === 'string' && x.trim().length > 0) : []
 }
 
+function splitAllergens(value: string) {
+  return value.split(/[,，、;；\n]/).map(name => name.trim()).filter(Boolean)
+}
+
+function OtherOption({ zh, inputLabel, placeholder, onAdd }: {
+  zh: boolean
+  inputLabel: string
+  placeholder: string
+  onAdd: (text: string) => void
+}) {
+  const [editing, setEditing] = useState(false)
+  const input = useRef<HTMLInputElement>(null)
+  const button = useRef<HTMLButtonElement>(null)
+
+  function finish(save: boolean, returnFocus: boolean) {
+    const text = input.current?.value.trim()
+    if (save && text) onAdd(text)
+    setEditing(false)
+    if (returnFocus) requestAnimationFrame(() => button.current?.focus())
+  }
+
+  if (!editing) return (
+    <button type="button" className="onb-other" ref={button} onClick={() => setEditing(true)}>
+      <Plus size={17} aria-hidden="true" />{zh ? '其他' : 'Other'}
+    </button>
+  )
+
+  return (
+    <form className="onb-new-rule"
+      onSubmit={event => { event.preventDefault(); finish(true, true) }}
+      onBlur={event => {
+        if (!event.currentTarget.contains(event.relatedTarget)) finish(true, false)
+      }}
+      onKeyDown={event => {
+        if (event.key === 'Escape' && !event.nativeEvent.isComposing) {
+          event.preventDefault()
+          finish(false, true)
+        }
+      }}>
+      <input ref={input} autoFocus aria-label={inputLabel} placeholder={placeholder} />
+      <button type="submit">{zh ? '添加' : 'Add'}</button>
+    </form>
+  )
+}
+
 export function Onboarding({ initial, zh = false, onComplete, onCancel }: Props) {
   const dialog = useRef<HTMLDialogElement>(null)
-  const [active, setActive] = useState<SectionKey | null>(null)
-  const [done, setDone] = useState<Record<string, string>>(() => {
-    const d = initial.done
-    return d && typeof d === 'object' ? { ...(d as Record<string, string>) } : {}
-  })
+  const [saveFailed, setSaveFailed] = useState(false)
+  const lang = zh ? 'zh' : 'en'
+  const done = initial.done && typeof initial.done === 'object' ? initial.done as Record<string, string> : {}
 
   // 1. Religion (single-select Level 1 -> flat editable Level 2 taboos)
   const [religionTaboos, setReligionTaboos] = useState<string[]>(() => parseStrings(initial.religionTaboos))
   const [selectedReligionId, setSelectedReligionId] = useState<string | null>(() =>
     inferReligionFromTaboos(parseStrings(initial.religionTaboos))
   )
-  const [otherNote, setOtherNote] = useState<string>(() => (typeof initial.other === 'string' ? initial.other : ''))
+  // One line per custom rule keeps the existing free-text profile format.
+  const [customRules, setCustomRules] = useState(() => {
+    const lines = typeof initial.other === 'string' ? initial.other.split('\n') : []
+    return [...new Set(lines.map(line => line.trim()).filter(Boolean))].map(text => ({ text, selected: true }))
+  })
+  const selectedRules = customRules.filter(rule => rule.selected)
+  const ruleCount = religionTaboos.length + selectedRules.length
 
   // 2. Allergies
   const [selectedAllergens, setSelectedAllergens] = useState<string[]>(() => {
     const a = initial.allergy
-    if (a && typeof a === 'object' && !Array.isArray(a)) {
-      return Object.entries(a as Record<string, number>)
-        .filter(([, v]) => v === 1)
-        .map(([k]) => k)
-    }
-    return parseStrings(a)
+    const selected = a && typeof a === 'object' && !Array.isArray(a)
+      ? Object.entries(a).filter(([, status]) => status === 1).map(([name]) => name)
+      : parseStrings(a)
+    const custom = typeof initial.custom === 'string' ? splitAllergens(initial.custom) : []
+    return [...new Set([...selected, ...custom])]
   })
-  const [customAllergensText, setCustomAllergensText] = useState<string>(() =>
-    typeof initial.custom === 'string' ? initial.custom : ''
-  )
+  // Keep deselected custom chips available until the questionnaire is closed.
+  const [allergenOptions, setAllergenOptions] = useState(() => [...new Set([...standardAllergens, ...selectedAllergens])])
   const [allergyUncertain, setAllergyUncertain] = useState<boolean>(() => initial.allergyUncertain === true)
 
   // 3. Vegetarian
   const [veg, setVeg] = useState<string>(() => (typeof initial.veg === 'string' ? initial.veg : ''))
-  const [vegAvoid, setVegAvoid] = useState<string[]>(() => parseStrings(initial.vegAvoid))
+  const vegAvoid = parseStrings(initial.vegAvoid)
   const [vegExtra, setVegExtra] = useState<string[]>(() => parseStrings(initial.vegExtra))
 
-  // 4. New 3-Axis Taste Preferences
+  // 4. Taste intensity, flavours and spiciness
   const [tasteIntensity, setTasteIntensity] = useState<IntensityId | ''>(() => {
     const v = typeof initial.tasteIntensity === 'string' ? initial.tasteIntensity : ''
     return v === 'light' || v === 'balanced' || v === 'bold' ? v : ''
@@ -106,24 +152,24 @@ export function Onboarding({ initial, zh = false, onComplete, onCancel }: Props)
     return v === 'not_spicy' || v === 'spicy' ? v : ''
   })
 
-  useEffect(() => {
-    const modal = dialog.current
-    if (!modal) return
-    if (!modal.open) modal.showModal()
-    return () => { if (modal.open) modal.close() }
-  }, [])
-
-  const activeReligion: ReligionDefinition | undefined = selectedReligionId
-    ? religionSpec.religions.find(r => r.id === selectedReligionId)
-    : undefined
-
-  const tabooLabelMap = useMemo(() => {
-    const m = new Map<string, { zh: string; en: string }>()
-    for (const r of religionSpec.religions) {
-      for (const tb of r.taboos) m.set(tb.id, { zh: tb.nameZh, en: tb.nameEn })
+  useLayoutEffect(() => {
+    const modal = dialog.current!
+    const opener = document.activeElement
+    modal.showModal()
+    modal.querySelector('h1')?.focus({ preventScroll: true })
+    return () => {
+      modal.close()
+      if (opener instanceof HTMLElement && opener.isConnected) opener.focus({ preventScroll: true })
     }
-    return m
   }, [])
+
+  const activeReligion = religionSpec.religions.find(r => r.id === selectedReligionId)
+
+  function dismiss() {
+    // Discard the draft. On first visit, complete with the original, empty profile.
+    if (onCancel) onCancel()
+    else setSaveFailed(!onComplete(initial))
+  }
 
   function selectSingleReligion(rel: ReligionDefinition) {
     if (selectedReligionId === rel.id) {
@@ -135,47 +181,58 @@ export function Onboarding({ initial, zh = false, onComplete, onCancel }: Props)
     }
   }
 
-  function toggleTaboo(id: string) {
-    setReligionTaboos(prev => (prev.includes(id) ? prev.filter(x => x !== id) : [...prev, id]))
-  }
-
   function toggleListItem<T extends string>(setter: React.Dispatch<React.SetStateAction<T[]>>, item: T) {
     setter(prev => (prev.includes(item) ? prev.filter(x => x !== item) : [...prev, item]))
   }
 
-  function finishSection() {
-    if (active) {
-      setDone(prev => ({ ...prev, [active]: 'answered' }))
-      setActive(null)
+  function addCustomRule(text: string) {
+    setCustomRules(rules => rules.some(rule => rule.text === text)
+      ? rules.map(rule => rule.text === text ? { text, selected: true } : rule)
+      : [...rules, { text, selected: true }])
+  }
+
+  function clearRules() {
+    setReligionTaboos([])
+    setCustomRules(rules => rules.map(rule => ({ ...rule, selected: false })))
+  }
+
+  function addAllergens(text: string) {
+    const options = new Set(allergenOptions)
+    const selected = new Set(selectedAllergens)
+    for (const name of splitAllergens(text)) {
+      const key = name.toLowerCase()
+      const existing = [...options].find(item => item.toLowerCase() === key ||
+        (standardAllergens.includes(item) && label(item, false).toLowerCase() === key))
+      const item = existing ?? name
+      options.add(item)
+      selected.add(item)
     }
+    setAllergenOptions([...options])
+    setSelectedAllergens([...selected])
   }
 
   function submitAll() {
-    const customNames = customAllergensText
-      .split(/[,，、;；\n]/)
-      .map(s => s.trim())
-      .filter(Boolean)
-    const allAllergens = [...new Set([...selectedAllergens.filter(x => standardAllergens.includes(x)), ...customNames])]
-    const allergyObj: Record<string, number> = {}
-    for (const a of allAllergens) allergyObj[a] = 1
+    const otherNote = selectedRules.map(rule => rule.text).join('\n')
+    const customNames = selectedAllergens.filter(item => !standardAllergens.includes(item))
+    const allergyObj = Object.fromEntries(selectedAllergens.map(item => [item, 1]))
 
     const nextDone = { ...done }
-    if (religionTaboos.length || otherNote.trim()) nextDone.diet = 'answered'
-    if (allAllergens.length || allergyUncertain) nextDone.allergy = 'answered'
+    if (ruleCount) nextDone.diet = 'answered'
+    if (selectedAllergens.length || allergyUncertain) nextDone.allergy = 'answered'
     if (veg) nextDone.veg = 'answered'
     if (tasteIntensity || tasteFlavors.length || tasteSpiciness) nextDone.taste = 'answered'
 
-    onComplete({
+    const saved = onComplete({
       // Preserve answers edited in Settings outside this shorter questionnaire.
       ...initial,
       done: nextDone,
       religionTaboos,
-      other: otherNote.trim(),
+      other: otherNote,
       allergy: allergyObj,
       allergyUncertain,
       custom: customNames.join('、'),
       customSelected: customNames.length > 0,
-      otherSelected: Boolean(otherNote.trim()),
+      otherSelected: Boolean(otherNote),
       veg,
       vegAvoid: veg === '自定义' ? vegAvoid : [],
       vegExtra: veg && veg !== '非素食' ? vegExtra : [],
@@ -183,367 +240,146 @@ export function Onboarding({ initial, zh = false, onComplete, onCancel }: Props)
       tasteFlavors,
       tasteSpiciness,
     })
+    setSaveFailed(!saved)
   }
-
-  function sectionSummary(key: SectionKey) {
-    if (key === 'diet') {
-      if (religionTaboos.length) {
-        return religionTaboos.slice(0, 2).map(id => {
-          const info = tabooLabelMap.get(id)
-          return info ? (zh ? info.zh : info.en) : id
-        }).join(zh ? '、' : ', ') + (religionTaboos.length > 2 ? ` +${religionTaboos.length - 2}` : '')
-      }
-      return done.diet ? (zh ? '已设置' : 'Completed') : (zh ? '7 大宗教单选与细分禁忌' : '7 major religions & custom taboos')
-    }
-    if (key === 'allergy') {
-      if (selectedAllergens.length) {
-        return selectedAllergens.slice(0, 3).map(v => label(v, zh)).join(zh ? '、' : ', ')
-      }
-      return allergyUncertain ? (zh ? '还不确定' : 'Not sure yet') : (zh ? '选择常见过敏原' : 'Select food allergies')
-    }
-    if (key === 'veg') {
-      return veg ? label(veg, zh) : (zh ? '纯素 / 蛋奶素 / 奶素 / 蛋素' : 'Vegan, lacto-ovo, lacto, ovo')
-    }
-    const tasteParts = [
-      tasteIntensity && INTENSITY_OPTS.find(o => o.id === tasteIntensity)?.[zh ? 'zh' : 'en'],
-      ...tasteFlavors.map(f => FLAVOR_OPTS.find(o => o.id === f)?.[zh ? 'zh' : 'en']),
-      tasteSpiciness && SPICINESS_OPTS.find(o => o.id === tasteSpiciness)?.[zh ? 'zh' : 'en'],
-    ].filter(Boolean)
-    return tasteParts.length
-      ? tasteParts.join(' · ')
-      : (zh ? '口味轻重 · 风味偏好 · 辣度' : 'Intensity · Flavour · Spiciness')
-  }
-
-  const sections: { key: SectionKey; zh: string; en: string; Icon: typeof Landmark }[] = [
-    { key: 'diet', zh: '宗教信仰', en: 'Religion', Icon: Landmark },
-    { key: 'veg', zh: '素食', en: 'Vegetarian', Icon: Leaf },
-    { key: 'allergy', zh: '过敏原', en: 'Allergies', Icon: NutOff },
-    { key: 'taste', zh: '个人偏好', en: 'Preferences', Icon: Sparkles },
-  ]
-
-  const activeTitle = active
-    ? sections.find(s => s.key === active)?.[zh ? 'zh' : 'en']
-    : (zh ? '设置你的广州饮食偏好' : 'What do you like to eat?')
 
   return (
-    <dialog
-      className="user-onboarding"
-      ref={dialog}
-      aria-labelledby="step-title"
-      onCancel={event => { event.preventDefault(); onCancel?.() }}
-    >
-      <div className="setup-shade">
-        <section className="setup-window">
-          <div className="window-body">
-            <h1 id="step-title">{activeTitle}</h1>
+    <dialog className="user-onboarding" ref={dialog} aria-labelledby="onb-title" aria-describedby="onb-subtitle"
+      onCancel={event => { event.preventDefault(); dismiss() }}>
+      <div className="onb-photo">
+        <img src="/images/morning-dim-sum.jpg" alt={zh ? '竹蒸笼里的虾饺和烧卖' : 'Har gow and siu mai in bamboo steamers'} />
+        <div>
+          <p>{zh ? '寻味当地，' : 'Discover local food.'}<br />{zh ? '自在如家。' : 'Feel at home.'}</p>
+          <span>{zh ? '安心探索中国美食。' : 'Explore Chinese cuisine with confidence.'}</span>
+        </div>
+      </div>
 
-            {!active && <>
-              <p className="window-subtitle">
-                {zh
-                  ? '可按需选择任意板块（保存后自动同步至主页筛选器），也可直接进入探索。'
-                  : 'Choose what matters to you (syncs directly to homepage filters), or jump straight to exploring.'}
-              </p>
-              <div className="pick-grid">
-                {sections.map(({ key, zh: zTitle, en: eTitle, Icon }) => {
-                  const isDone = Boolean(done[key]) ||
-                    (key === 'diet' && religionTaboos.length > 0) ||
-                    (key === 'allergy' && (selectedAllergens.length > 0 || allergyUncertain)) ||
-                    (key === 'veg' && Boolean(veg)) ||
-                    (key === 'taste' && Boolean(tasteIntensity || tasteFlavors.length || tasteSpiciness))
-                  return (
-                    <button
-                      type="button"
-                      key={key}
-                      className={'pick section-card' + (isDone ? ' completed' : '')}
-                      onClick={() => setActive(key)}
-                    >
-                      <Icon className="section-icon" size={22} aria-hidden="true" />
-                      <span>
-                        <strong>{zh ? zTitle : eTitle}</strong>
-                        <small>{sectionSummary(key)}</small>
-                      </span>
-                    </button>
-                  )
-                })}
-              </div>
-            </>}
+      <div className="onb-panel">
+        <header>
+          <h1 id="onb-title" tabIndex={-1}>{zh ? '选出你的口味。' : 'Make it yours.'}</h1>
+          <p id="onb-subtitle">{zh ? '告诉我们你的饮食偏好，帮你找到喜欢的菜。'
+            : "Tell us what you eat, and we'll help you find dishes you'll love."}</p>
+          <button type="button" className="onb-close" aria-label={zh ? '关闭' : 'Close'} onClick={dismiss}>
+            <X size={20} aria-hidden="true" />
+          </button>
+        </header>
 
-            {/* Section 1: 7 Major Religions (Single-Select Level 1 -> Editable Level 2 Taboos) */}
-            {active === 'diet' && (
-              <div className="onb-section">
-                <p className="hint">
-                  {zh
-                    ? '一级单选一种宗教（再次点击可取消），系统自动勾选默认禁忌，二级可自由勾选或取消任意条目。'
-                    : 'Select one religion (click again to clear) to load default taboos, then freely edit any item below.'}
-                </p>
-                <div className="religion-two-level onb-religion">
-                  <div className="religion-level1" role="radiogroup">
-                    {religionSpec.religions.map(rel => {
-                      const isSel = selectedReligionId === rel.id
-                      const cnt = isSel ? rel.taboos.filter(t => religionTaboos.includes(t.id)).length : 0
-                      return (
-                        <button
-                          type="button"
-                          key={rel.id}
-                          role="radio"
-                          aria-checked={isSel}
-                          aria-selected={isSel}
-                          className={'religion-l1-btn' + (isSel ? ' has-active' : '')}
-                          onClick={() => selectSingleReligion(rel)}
-                        >
-                          <span>{zh ? rel.nameZh : rel.nameEn}</span>
-                          {isSel && cnt > 0 && <span className="religion-l1-count">{cnt}</span>}
-                        </button>
-                      )
-                    })}
-                  </div>
-
-                  <div className="religion-level2">
-                    {activeReligion ? <>
-                      <div className="religion-l2-head">
-                        <strong>{zh ? activeReligion.nameZh : activeReligion.nameEn}</strong>
-                        {religionTaboos.length > 0 && (
-                          <button type="button" className="clear-filters" onClick={() => setReligionTaboos([])}>
-                            {zh ? '取消全部勾选' : 'Uncheck all'}
-                          </button>
-                        )}
-                      </div>
-                      <div className="religion-taboo-list">
-                        {activeReligion.taboos.map(tb => (
-                          <div key={tb.id} className="religion-taboo-item">
-                            <label>
-                              <input
-                                type="checkbox"
-                                checked={religionTaboos.includes(tb.id)}
-                                onChange={() => toggleTaboo(tb.id)}
-                              />
-                              <span className="religion-taboo-copy">
-                                <span className="religion-taboo-title">{zh ? tb.nameZh : tb.nameEn}</span>
-                              </span>
-                            </label>
-                            {tb.ruleType === 'certification_filter' && tb.certificationRule && (
-                              <p className="religion-cert-notice">
-                                <Info size={13} aria-hidden="true" />
-                                <span>{zh ? tb.certificationRule.noticeZh : tb.certificationRule.noticeEn}</span>
-                              </p>
-                            )}
-                          </div>
-                        ))}
-                      </div>
-                    </> : (
-                      <div className="religion-empty-l2">
-                        <p>{zh ? '未选择宗教（不限）。' : 'No religion selected.'}</p>
-                        <p>{zh ? '点击左侧任意宗教即可展开对应禁忌清单。' : 'Select a religion on the left to view its taboo checklist.'}</p>
-                      </div>
-                    )}
-                  </div>
-                </div>
-
-                <label className="onb-field">
-                  <span>{zh ? '其他补充要求（选填）' : 'Other dietary notes (optional)'}</span>
-                  <textarea
-                    rows={2}
-                    value={otherNote}
-                    onChange={e => setOtherNote(e.target.value)}
-                    placeholder={zh ? '如：不吃内脏、不要香菜…' : 'e.g. No offal, no cilantro…'}
-                  />
-                </label>
-              </div>
+        <div className="onb-preferences">
+          <PreferenceSection id="diet" title={zh ? '饮食与宗教' : 'Dietary & Religious'} icon={Landmark} zh={zh} limit={3}
+            choices={religionSpec.religions.map(rel => ({
+              id: rel.id, text: zh ? rel.nameZh : rel.nameEn,
+              selected: rel === activeReligion, toggle: () => selectSingleReligion(rel),
+            }))}>
+            {expanded => (activeReligion || customRules.length > 0 || expanded) && (
+              <details className="onb-rules" key={activeReligion?.id} open>
+                <summary>
+                  {zh ? `饮食禁忌（已选 ${ruleCount} 项）` : `Dietary restrictions · ${ruleCount} selected`}
+                  <ChevronDown size={16} aria-hidden="true" />
+                </summary>
+                <button type="button" className="onb-clear" onClick={clearRules} disabled={!ruleCount}>
+                  {zh ? '清除全部' : 'Clear all'}
+                </button>
+                {activeReligion?.taboos.map(tb => (
+                  <label key={tb.id}>
+                    <input type="checkbox" checked={religionTaboos.includes(tb.id)}
+                      onChange={() => toggleListItem(setReligionTaboos, tb.id)} />
+                    <span>
+                      {zh ? tb.nameZh : tb.nameEn}
+                      {tb.ruleType === 'certification_filter' && tb.certificationRule && (
+                        <small>{zh ? tb.certificationRule.noticeZh : tb.certificationRule.noticeEn}</small>
+                      )}
+                    </span>
+                  </label>
+                ))}
+                {customRules.map(rule => (
+                  <label key={rule.text}>
+                    <input type="checkbox" checked={rule.selected} onChange={() =>
+                      setCustomRules(rules => rules.map(item => item.text === rule.text
+                        ? { ...item, selected: !item.selected } : item))} />
+                    <span>{rule.text}</span>
+                  </label>
+                ))}
+                <OtherOption zh={zh} onAdd={addCustomRule} inputLabel={zh ? '其他饮食要求' : 'Other dietary restriction'}
+                  placeholder={zh ? '如：不要香菜' : 'e.g. No cilantro'} />
+              </details>
             )}
+          </PreferenceSection>
 
-            {/* Section 2: Food Allergies */}
-            {active === 'allergy' && (
-              <div className="onb-section">
-                <p className="hint">{zh ? '可多选，再次点击即可取消勾选。' : 'Select all that apply; tap again to deselect.'}</p>
-                <div className="pick-grid">
-                  {standardAllergens.map(item => {
-                    const chosen = selectedAllergens.includes(item)
-                    return (
-                      <button
-                        type="button"
-                        key={item}
-                        className={'pick' + (chosen ? ' chosen' : '')}
-                        aria-pressed={chosen}
-                        onClick={() => toggleListItem(setSelectedAllergens, item)}
-                      >
-                        <strong>{label(item, zh)}</strong>
-                        <b>{chosen ? <Check size={16} /> : '+'}</b>
-                      </button>
-                    )
-                  })}
-                  <button
-                    type="button"
-                    className={'pick' + (allergyUncertain ? ' chosen' : '')}
-                    aria-pressed={allergyUncertain}
-                    onClick={() => setAllergyUncertain(prev => !prev)}
-                  >
-                    <strong>{zh ? '还不确定过敏原' : 'Not sure yet'}</strong>
-                    <b>{allergyUncertain ? <Check size={16} /> : '+'}</b>
-                  </button>
-                </div>
-                <label className="onb-field">
-                  <span>{zh ? '其他过敏原（选填，逗号分隔）' : 'Other allergens (comma-separated)'}</span>
-                  <input
-                    value={customAllergensText}
-                    onChange={e => setCustomAllergensText(e.target.value)}
-                    placeholder={zh ? '如：芒果、荞麦' : 'e.g. mango, buckwheat'}
-                  />
-                </label>
+          <PreferenceSection id="allergy" title={zh ? '食物过敏' : 'Food Allergies'} icon={ShieldAlert} zh={zh} limit={4}
+            choices={allergenOptions.map(item => ({
+              id: 'allergen:' + item, text: standardAllergens.includes(item) ? label(item, zh) : item,
+              selected: selectedAllergens.includes(item),
+              toggle: () => toggleListItem(setSelectedAllergens, item),
+            })).concat({
+              id: 'uncertain', text: zh ? '还不确定过敏原' : 'Not sure yet',
+              selected: allergyUncertain, toggle: () => setAllergyUncertain(prev => !prev),
+            })}>
+            <OtherOption zh={zh} onAdd={addAllergens} inputLabel={zh ? '其他过敏原' : 'Other allergens'}
+              placeholder={zh ? '如：芒果、荞麦' : 'e.g. Mango, buckwheat'} />
+          </PreferenceSection>
+
+          <PreferenceSection id="veg" title={zh ? '素食偏好' : 'Plant-based Diet'} icon={Leaf} zh={zh} limit={3}
+            summary={vegExtra.map(item => label(item, zh)).join(' · ')}
+            choices={VEG_OPTS.map(opt => ({
+              id: opt.id, text: opt[lang], selected: veg === opt.id,
+              toggle: () => {
+                const next = veg === opt.id ? '' : opt.id
+                setVeg(next)
+                if (!next) setVegExtra([])
+              },
+            }))}>
+            <fieldset>
+              <legend>{zh ? '额外要求（选填）' : 'Additional requirements (optional)'}</legend>
+              <div className="onb-chips">
+                {VEG_EXTRA_OPTS.map(opt => (
+                  <Chip key={opt} text={label(opt, zh)} selected={vegExtra.includes(opt)}
+                    toggle={() => toggleListItem(setVegExtra, opt)} />
+                ))}
               </div>
-            )}
+            </fieldset>
+          </PreferenceSection>
 
-            {/* Section 3: Vegetarian Preferences (Synced 1-to-1 with Homepage Filter) */}
-            {active === 'veg' && (
-              <div className="onb-section">
-                <p className="hint">{zh ? '单选素食流派（再次点击可取消选择），与主页「素食」筛选器完全一致。' : 'Select one vegetarian diet (tap again to clear), synced with homepage filter.'}</p>
-                <div className="pick-grid">
-                  {VEG_OPTS.map(opt => {
-                    const chosen = veg === opt.id
-                    return (
-                      <button
-                        type="button"
-                        key={opt.id}
-                        className={'pick' + (chosen ? ' chosen' : '')}
-                        aria-pressed={chosen}
-                        onClick={() => {
-                          const next = chosen ? '' : opt.id
-                          setVeg(next)
-                          if (!next) setVegExtra([])
-                        }}
-                      >
-                        <strong>{zh ? opt.zh : opt.en}</strong>
-                        <b>{chosen ? <Check size={16} /> : '+'}</b>
-                      </button>
-                    )
-                  })}
-                </div>
-
-                <div className="onb-subblock">
-                  <h3>{zh ? '额外要求（可多选 / 取消）' : 'Additional requirements (optional)'}</h3>
-                  <div className="pick-grid">
-                    {VEG_EXTRA_OPTS.map(opt => {
-                      const chosen = vegExtra.includes(opt)
-                      return (
-                        <button
-                          type="button"
-                          key={opt}
-                          className={'pick' + (chosen ? ' chosen' : '')}
-                          aria-pressed={chosen}
-                          onClick={() => toggleListItem(setVegExtra, opt)}
-                        >
-                          <strong>{label(opt, zh)}</strong>
-                          <b>{chosen ? <Check size={16} /> : '+'}</b>
-                        </button>
-                      )
-                    })}
-                  </div>
-                </div>
+          <PreferenceSection id="taste" title={zh ? '口味偏好' : 'Taste Preferences'} icon={Utensils} zh={zh} limit={4}
+            summary={[
+              INTENSITY_OPTS.find(opt => opt.id === tasteIntensity)?.[lang],
+              SPICINESS_OPTS.find(opt => opt.id === tasteSpiciness)?.[lang],
+            ].filter(Boolean).join(' · ')}
+            choices={FLAVOR_OPTS.map(opt => ({
+              id: opt.id, text: opt[lang], tip: zh ? opt.tipZh : opt.tipEn,
+              selected: tasteFlavors.includes(opt.id), toggle: () => toggleListItem(setTasteFlavors, opt.id),
+            }))}>
+            <fieldset>
+              <legend>{zh ? '口味轻重' : 'Intensity'}</legend>
+              <div className="onb-chips">
+                {INTENSITY_OPTS.map(opt => (
+                  <Chip key={opt.id} text={opt[lang]} tip={zh ? opt.tipZh : opt.tipEn}
+                    selected={tasteIntensity === opt.id}
+                    toggle={() => setTasteIntensity(prev => prev === opt.id ? '' : opt.id)} />
+                ))}
               </div>
-            )}
-
-            {/* Section 4: New 3-Axis Taste System */}
-            {active === 'taste' && (
-              <div className="onb-section">
-                <p className="hint">
-                  {zh
-                    ? '按三轴口味体系选择个人偏好（所有选项再次点击均可取消），保存后将自动同步至主页「个人偏好」筛选器。'
-                    : 'Choose your taste preferences (tap any active option again to clear); syncs straight to homepage filters.'}
-                </p>
-
-                <div className="onb-subblock">
-                  <h3>{zh ? '① 口味轻重（单选）' : '1. Intensity (Single select)'}</h3>
-                  <div className="pick-grid">
-                    {INTENSITY_OPTS.map(opt => {
-                      const chosen = tasteIntensity === opt.id
-                      return (
-                        <button
-                          type="button"
-                          key={opt.id}
-                          className={'pick' + (chosen ? ' chosen' : '')}
-                          aria-pressed={chosen}
-                          onClick={() => setTasteIntensity(prev => (prev === opt.id ? '' : opt.id))}
-                        >
-                          <span>
-                            <strong>{zh ? opt.zh : opt.en}</strong>
-                            <small>{zh ? opt.tipZh : opt.tipEn}</small>
-                          </span>
-                          <b>{chosen ? <Check size={16} /> : '+'}</b>
-                        </button>
-                      )
-                    })}
-                  </div>
-                </div>
-
-                <div className="onb-subblock">
-                  <h3>{zh ? '② 风味偏好（多选）' : '2. Flavour preferences (Multi-select)'}</h3>
-                  <div className="pick-grid">
-                    {FLAVOR_OPTS.map(opt => {
-                      const chosen = tasteFlavors.includes(opt.id)
-                      return (
-                        <button
-                          type="button"
-                          key={opt.id}
-                          className={'pick' + (chosen ? ' chosen' : '')}
-                          aria-pressed={chosen}
-                          onClick={() => toggleListItem(setTasteFlavors, opt.id)}
-                        >
-                          <span>
-                            <strong>{zh ? opt.zh : opt.en}</strong>
-                            <small>{zh ? opt.tipZh : opt.tipEn}</small>
-                          </span>
-                          <b>{chosen ? <Check size={16} /> : '+'}</b>
-                        </button>
-                      )
-                    })}
-                  </div>
-                </div>
-
-                <div className="onb-subblock">
-                  <h3>{zh ? '③ 辣度（单选）' : '3. Spiciness (Single select)'}</h3>
-                  <div className="pick-grid">
-                    {SPICINESS_OPTS.map(opt => {
-                      const chosen = tasteSpiciness === opt.id
-                      return (
-                        <button
-                          type="button"
-                          key={opt.id}
-                          className={'pick' + (chosen ? ' chosen' : '')}
-                          aria-pressed={chosen}
-                          onClick={() => setTasteSpiciness(prev => (prev === opt.id ? '' : opt.id))}
-                        >
-                          <strong>{zh ? opt.zh : opt.en}</strong>
-                          <b>{chosen ? <Check size={16} /> : '+'}</b>
-                        </button>
-                      )
-                    })}
-                  </div>
-                </div>
+            </fieldset>
+            <fieldset>
+              <legend>{zh ? '辣度' : 'Spiciness'}</legend>
+              <div className="onb-chips">
+                {SPICINESS_OPTS.map(opt => (
+                  <Chip key={opt.id} text={opt[lang]} selected={tasteSpiciness === opt.id}
+                    toggle={() => setTasteSpiciness(prev => prev === opt.id ? '' : opt.id)} />
+                ))}
               </div>
-            )}
-          </div>
+            </fieldset>
+          </PreferenceSection>
+        </div>
 
-          <footer>
-            <button
-              type="button"
-              disabled={!active && !onCancel}
-              onClick={() => {
-                if (active) setActive(null)
-                else onCancel?.()
-              }}
-            >
-              ← {active ? (zh ? '返回总览' : 'Back to overview') : (zh ? '取消' : 'Cancel')}
-            </button>
-            <button
-              type="button"
-              className="next"
-              onClick={() => (active ? finishSection() : submitAll())}
-            >
-              {active ? (zh ? '完成本项' : 'Done section')
-                : onCancel ? (zh ? '保存修改' : 'Save changes')
-                : (zh ? '开始探索广州美食' : 'Explore dishes')} <span>↗</span>
-            </button>
-          </footer>
-        </section>
+        {saveFailed && <p role="alert">{zh ? '请检查你的选择后重试。' : 'Please check your answers and try again.'}</p>}
+        <footer>
+          <button type="button" className="onb-skip" onClick={dismiss}>
+            {onCancel ? (zh ? '取消' : 'Cancel') : (zh ? '暂时跳过' : 'Skip for now')}
+          </button>
+          <button type="button" className="onb-submit" onClick={submitAll}>
+            {onCancel ? (zh ? '保存修改' : 'Save changes') : (zh ? '探索美食' : 'Explore dishes')}
+            <ArrowRight size={19} aria-hidden="true" />
+          </button>
+        </footer>
       </div>
     </dialog>
   )
