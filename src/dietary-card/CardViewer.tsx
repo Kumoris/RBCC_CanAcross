@@ -28,7 +28,13 @@ export function CardViewer({ children, mode, close, zh }: {
     return () => dialog.close()
   }, [])
   const title = mode === 'image' ? zh ? '图片预览' : 'Image preview' : zh ? '饮食沟通卡' : 'Dietary Card'
+  const exitLabel = zh ? '退出' : 'Exit'
   return createPortal(<dialog ref={ref} aria-label={title} className={'dc-viewer dc-viewer-' + mode}
+    onClick={event => {
+      if (mode !== 'staff' || !(event.target instanceof Element)) return
+      if (event.target.matches('.dc-viewer, .dc-viewer-inner, .dc-dismiss, .dc-paper, .dc-section, .dc-pair')
+        && !window.getSelection()?.toString()) close()
+    }}
     onCancel={event => {
       event.preventDefault()
       event.stopPropagation()
@@ -37,7 +43,9 @@ export function CardViewer({ children, mode, close, zh }: {
     <div className="dc-viewer-inner">
       <div className="dc-dismiss">
         {mode === 'context' && <h1>{zh ? '我的饮食沟通卡' : 'My Dietary Card'}</h1>}
-        <button type="button" aria-label={zh ? '退出' : 'Exit'} onClick={close}><X size={23} /></button>
+        <button type="button" aria-label={exitLabel} onClick={close}>
+          <X size={23} />{mode === 'staff' && exitLabel}
+        </button>
       </div>
       {children}
     </div>
