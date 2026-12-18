@@ -10,6 +10,14 @@ export function mapSearch(r: Restaurant) {
 }
 
 export function RestaurantLocation({ restaurant: r, zh }: { restaurant: Restaurant; zh: boolean }) {
+  return <section className="rd-location">
+    <h2><MapPin size={19} />{zh ? '餐厅位置' : 'Location'}</h2>
+    <p>{r.address || (zh ? '暂未收录详细地址' : 'Street address not listed')}</p>
+    <RestaurantLocationActions restaurant={r} zh={zh} />
+  </section>
+}
+
+export function RestaurantLocationActions({ restaurant: r, zh }: { restaurant: Restaurant; zh: boolean }) {
   const [copy, setCopy] = useState<'idle' | 'done' | 'failed'>('idle')
   const href = mapSearch(r)
   const t = (en: string, cn: string) => zh ? cn : en
@@ -19,16 +27,13 @@ export function RestaurantLocation({ restaurant: r, zh }: { restaurant: Restaura
       setCopy('done')
     } catch { setCopy('failed') }
   }
-  return <section className="rd-location">
-    <h2><MapPin size={19} />{t('Location', '餐厅位置')}</h2>
-    <p>{r.address || t('Street address not listed', '暂未收录详细地址')}</p>
-    {href && <div className="rd-location-actions">
-      <button type="button" onClick={copyAddress}>
-        {copy === 'done' ? <Check size={16} /> : <Copy size={16} />}
-        <span role="status">{copy === 'done' ? t('Copied', '已复制') : t('Copy address', '复制中文地址')}</span>
-      </button>
-      <a href={href} target="_blank" rel="noopener noreferrer">{t('Open in Amap', '在高德地图中查看')}<ArrowUpRight size={16} /></a>
-      {copy === 'failed' && <span role="alert">{t('Select the address above to copy it.', '请选中上方地址手动复制。')}</span>}
-    </div>}
-  </section>
+  if (!href) return null
+  return <div className="rd-location-actions">
+    <button type="button" onClick={copyAddress}>
+      {copy === 'done' ? <Check size={16} /> : <Copy size={16} />}
+      <span role="status">{copy === 'done' ? t('Copied', '已复制') : t('Copy address', '复制中文地址')}</span>
+    </button>
+    <a href={href} target="_blank" rel="noopener noreferrer">{t('Open in Amap', '在高德地图中查看')}<ArrowUpRight size={16} /></a>
+    {copy === 'failed' && <span role="alert">{t('Select the address above to copy it.', '请选中上方地址手动复制。')}</span>}
+  </div>
 }

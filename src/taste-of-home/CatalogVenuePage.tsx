@@ -1,8 +1,8 @@
-import { useEffect, useRef, useState, useSyncExternalStore } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import {
-  ArrowLeft, ArrowUpRight, BadgeCheck, Check, ChevronDown, ChevronRight, CircleAlert, CircleHelp,
-  ClipboardList, Clock, Copy, Info, Languages, MapPin, Phone, ShieldCheck, ShieldX, Star, Store,
+  ArrowLeft, BadgeCheck, ChevronDown, ChevronRight, CircleAlert, CircleHelp,
+  ClipboardList, Clock, Info, Languages, MapPin, Phone, ShieldCheck, ShieldX, Star, Store,
 } from 'lucide-react'
 import { fetchVenueDetail, type DishDetailRecord, type VenueDetailResponse } from '../api/catalogApi'
 import { ContextCard } from '../dietary-card/DietaryCardPage'
@@ -13,7 +13,8 @@ import type { Profile } from '../profile/guide'
 import { staffQuestions, type CommunicationData } from '../restaurant/communication'
 import { Photo, ReasonList, statusIcon, statusName } from '../restaurant/presentation'
 import '../restaurant/restaurant.css'
-import { DesktopVenue } from './DesktopVenue'
+import { CatalogLocationActions } from './CatalogLocationActions'
+import { DesktopVenue, useDesktopVenue } from './DesktopVenue'
 
 import type { SharedCatalogFilters } from '../UnifiedFilterBar'
 import type { catalogSearchNeeds } from '../search/catalogSearch'
@@ -64,13 +65,6 @@ function certLabel(status: string | undefined, zh: boolean) {
   return zh ? '门头/品类线索（L2，需现场核证）' : 'Signage / Category Clue (L2, confirm on site)'
 }
 
-const desktopQuery = '(min-width: 960px)'
-function subscribeDesktop(change: () => void) {
-  const query = window.matchMedia(desktopQuery)
-  query.addEventListener('change', change)
-  return () => query.removeEventListener('change', change)
-}
-
 function certificationRows(venue: VenueDetailResponse['venue'], zh: boolean) {
   const positiveCertRows: { key: string; label: string; value: string }[] = []
   if (hasPositiveCert(venue.certifications?.halal_certified?.status)) {
@@ -105,7 +99,7 @@ function certificationRows(venue: VenueDetailResponse['venue'], zh: boolean) {
 }
 
 export function CatalogVenuePage({ filters, searchNeeds, profile, userId, zh, back, switchLanguage }: CatalogVenueProps) {
-  const desktop = useSyncExternalStore(subscribeDesktop, () => window.matchMedia(desktopQuery).matches, () => false)
+  const desktop = useDesktopVenue()
   const { restaurantId } = useParams()
   const { location } = useUserLocation()
   const [detail, setDetail] = useState<VenueDetailResponse | null>(null)
@@ -113,7 +107,6 @@ export function CatalogVenuePage({ filters, searchNeeds, profile, userId, zh, ba
   const [notFound, setNotFound] = useState(false)
   const [group, setGroup] = useState<MatchStatus>('MATCHED')
   const [selectedDish, setSelectedDish] = useState<DishDetailRecord | null>(null)
-  const [copyState, setCopyState] = useState<'idle' | 'done' | 'failed'>('idle')
   const heading = useRef<HTMLHeadingElement>(null)
 
   useEffect(() => {
@@ -196,18 +189,6 @@ export function CatalogVenuePage({ filters, searchNeeds, profile, userId, zh, ba
   }[matchStatus]
 
   const allReasons = [...venue.conflicts, ...venue.pendingChecks, ...venue.matchedRules]
-  const amapUrl = `https://uri.amap.com/marker?position=${venue.lonGcj02},${venue.latGcj02}&name=${encodeURIComponent(venue.nameZh)}&coordinate=gaode&callnative=0`
-
-  async function copyAddress() {
-    if (!venue) return
-    try {
-      await navigator.clipboard.writeText(venue.address)
-      setCopyState('done')
-    } catch {
-      setCopyState('failed')
-    }
-  }
-
   const counts: Record<MatchStatus, number> = {
     MATCHED: venue.matchedDishCount,
     NEEDS_CONFIRMATION: venue.pendingDishCount,
@@ -216,22 +197,7 @@ export function CatalogVenuePage({ filters, searchNeeds, profile, userId, zh, ba
   const visibleDishes = browse ? detail.dishes : detail.dishes.filter(d => d.status === group)
 
   const positiveCertRows = certificationRows(venue, zh)
-  const locationActions = (
-    <div className="rd-location-actions">
-      <button type="button" onClick={copyAddress}>
-        {copyState === 'done' ? <Check size={16} /> : <Copy size={16} />}
-        <span role="status">
-          {desktop && copyState === 'failed' ? (zh ? '复制失败，请重试' : 'Copy failed. Try again')
-            : copyState === 'done' ? (zh ? '已复制地址' : 'Copied') : (zh ? '复制中文地址' : 'Copy address')}
-        </span>
-      </button>
-      <a href={amapUrl} target="_blank" rel="noopener noreferrer">
-        {zh ? '高德地图坐标导航' : 'Open in Amap'}
-        <ArrowUpRight size={16} />
-      </a>
-    </div>
-  )
-
+  const locationActions = <CatalogLocationActions venue={venue} zh={zh} desktop={desktop} />
   const content = desktop ? (
     <DesktopVenue key={venue.venueId} detail={detail} profile={profile} userId={userId} zh={zh}
       filters={filters} searchNeeds={searchNeeds} back={back} languageButton={languageBtn}

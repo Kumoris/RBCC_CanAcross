@@ -1,4 +1,4 @@
-/* The catalog route renders .venue-desktop at the restaurant layout breakpoint. */
+/* Both restaurant routes render .venue-desktop at the restaurant layout breakpoint. */
 body:has(.venue-desktop) {
   --venue-ink: #30251f;
   --venue-muted: #716359;
@@ -90,7 +90,7 @@ body:has(.venue-desktop) nav a.active { color: var(--venue-hover); }
 .venue-metrics, .venue-tags { flex-wrap: wrap; margin-top: 12px; }
 .venue-metrics { font-weight: 560; }
 .venue-metrics > *, .venue-tags span { display: inline-flex; align-items: center; gap: 6px; }
-.venue-metrics span::before { content: '·'; margin-right: 5px; color: var(--venue-muted); }
+.venue-metrics > * + *::before { content: '·'; margin-right: 5px; color: var(--venue-muted); }
 .venue-metrics svg, .venue-diet > svg { color: var(--venue-action); }
 .venue-tags { gap: 7px; }
 .venue-tags span {
@@ -107,29 +107,34 @@ body:has(.venue-desktop) nav a.active { color: var(--venue-hover); }
 .venue-info .rd-location-actions { margin-top: 17px; gap: 10px; }
 
 .venue-context { margin-block: 36px 38px; }
-.venue-diet, .venue-risks summary {
+.venue-diet, .venue-risks > summary {
   display: flex;
   align-items: center;
   gap: 14px;
   padding: 18px 24px;
 }
 .venue-diet { background: var(--venue-oat); border-radius: 16px; }
-.venue-diet h2, .venue-risks strong { font-weight: 700; font-size: 17px; letter-spacing: -.015em; }
+.venue-diet h2, .venue-risks > summary strong { font-weight: 700; font-size: 17px; letter-spacing: -.015em; }
 .venue-diet p, .venue-menu-header p { margin-top: 3px; font-size: 14px; color: var(--venue-muted); }
 .venue-diet a { flex: none; margin-left: auto; color: var(--venue-hover); gap: 4px; }
 .venue-diet .venue-tags { margin-top: 7px; }
 .venue-diet .venue-tags span { background: #fff; }
-.venue-desktop :is([data-match], [data-check]) { --accent: #47643b; }
-.venue-desktop :is([data-match=NEEDS_CONFIRMATION], [data-check=NEEDS_CONFIRMATION]) { --accent: #925510; }
-.venue-desktop :is([data-match=EXCLUDED], [data-check=EXCLUDED]) { --accent: #af3636; }
+.venue-desktop :is([data-match], [data-check]) { --accent: #47643b; --tint: #eff3e5; }
+.venue-desktop [data-match=BROWSE] { --accent: var(--venue-muted); --tint: var(--venue-oat); }
+.venue-desktop :is([data-match=NEEDS_CONFIRMATION], [data-check=NEEDS_CONFIRMATION]) { --accent: #925510; --tint: #fff1da; }
+.venue-desktop :is([data-match=EXCLUDED], [data-check=EXCLUDED]) { --accent: #af3636; --tint: #fcebe6; }
 .venue-diet .rd-reasons li { font-size: 14px; color: var(--accent); }
 .venue-risks { border-bottom: var(--rule); }
-.venue-risks summary { list-style: none; cursor: pointer; min-height: 64px; }
-.venue-risks summary::-webkit-details-marker { display: none; }
-.venue-risks summary svg:first-child { color: #925510; }
-.venue-risks summary svg:last-child { margin-left: auto; }
-.venue-risks[open] summary svg:last-child, .venue-expand[aria-expanded=true] svg { transform: rotate(180deg); }
-.venue-risks summary span { color: var(--venue-muted); font-size: 14px; }
+.venue-risks > summary { list-style: none; cursor: pointer; min-height: 64px; }
+.venue-risks > summary::-webkit-details-marker { display: none; }
+.venue-risks > summary svg:first-child { color: #925510; }
+.venue-risks > summary svg:last-child { margin-left: auto; }
+.venue-risks[open] > summary svg:last-child, .venue-expand[aria-expanded=true] svg { transform: rotate(180deg); }
+.venue-risks > summary span { color: var(--venue-muted); font-size: 14px; }
+.venue-risks .rd-facts-body { --muted: var(--venue-muted); padding: 0; }
+.venue-risks .rd-certificate summary { display: flex; gap: 10px; align-items: center; cursor: pointer; }
+.venue-risks .rd-certificate[open] svg { transform: rotate(180deg); }
+.venue-risks h3 { font-weight: 650; margin-top: 8px; }
 .venue-risks > div { padding: 0 58px 20px; display: grid; gap: 10px; line-height: 1.6; }
 .venue-risks ul { list-style: disc; padding-left: 20px; }
 .venue-risks li::marker { color: var(--venue-action); }
@@ -198,5 +203,5 @@ body:has(.venue-desktop) nav a.active { color: var(--venue-hover); }
 }
 @media (prefers-reduced-motion: no-preference) {
   .venue-desktop :is(button, a, summary) { transition: background-color 160ms, border-color 160ms, color 160ms; }
-  .venue-risks summary svg:last-child, .venue-expand svg { transition: transform 160ms; }
+  .venue-risks > summary svg:last-child, .venue-expand svg { transition: transform 160ms; }
 }

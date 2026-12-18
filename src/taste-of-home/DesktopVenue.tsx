@@ -1,9 +1,10 @@
-import { useState, type ReactNode } from 'react'
+import { useState, useSyncExternalStore, type ReactNode } from 'react'
 import { Link } from 'react-router-dom'
 import {
   ArrowLeft, BadgeCheck, ChevronDown, ChevronRight, Clock, Info, MapPin, Navigation,
   Phone, SlidersHorizontal, Star,
 } from 'lucide-react'
+import type { MatchReason, MatchStatus } from '../matching'
 import type { DishDetailRecord, VenueDetailResponse } from '../api/catalogApi'
 import { allergenName, bundledReligionSpec, filterChoices, filtersFromProfile } from '../discover/filters/model'
 import { formatDistance, useUserLocation } from '../location/LocationProvider'
@@ -11,6 +12,17 @@ import { Photo, ReasonList } from '../restaurant/presentation'
 import type { CatalogVenueProps } from './CatalogVenuePage'
 import { CatalogVenueMenu } from './CatalogVenueMenu'
 import './desktop-venue.css'
+
+const desktopQuery = '(min-width: 960px)'
+function subscribeDesktop(change: () => void) {
+  const query = window.matchMedia(desktopQuery)
+  query.addEventListener('change', change)
+  return () => query.removeEventListener('change', change)
+}
+
+export function useDesktopVenue() {
+  return useSyncExternalStore(subscribeDesktop, () => window.matchMedia(desktopQuery).matches, () => false)
+}
 
 type Props = Omit<CatalogVenueProps, 'switchLanguage'> & {
   detail: VenueDetailResponse
@@ -35,33 +47,41 @@ function VenueCover({ detail, zh }: Pick<Props, 'detail' | 'zh'>) {
   </>
 }
 
-function VenueOverview({ detail, zh, locationActions }: Pick<Props, 'detail' | 'zh' | 'locationActions'>) {
+type Venue = VenueDetailResponse['venue']
+type Overview = Pick<Venue, 'nameZh' | 'nameEn' | 'cuisineZh' | 'cuisineEn' | 'badges' |
+  'signageBadges' | 'phones'> & Partial<Pick<Venue, 'district' | 'businessArea' | 'zoneName' |
+    'priceRmb' | 'distanceMeters' | 'rating' | 'address' | 'openingHours'>> & { priceLabel?: string }
+
+export function VenueOverview({ venue, cover, zh, locationActions }: Pick<Props, 'zh' | 'locationActions'> & {
+  venue: Overview
+  cover: ReactNode
+}) {
   const { location } = useUserLocation()
-  const { venue } = detail
   const title = zh ? venue.nameZh || venue.nameEn : venue.nameEn || venue.nameZh
   const translation = zh ? venue.nameEn : venue.nameZh
   // Only split an explicitly labelled branch. Parentheses can also be part of a name.
   const branch = title.match(/^(.+?)\s*[(（]([^()（）]+(?:\bBranch|分店))[)）]$/i)
   const area = [venue.district, venue.businessArea, venue.zoneName].filter(Boolean).join(' · ')
+  const price = venue.priceLabel || (venue.priceRmb && venue.priceRmb > 0 ? '¥' + Math.round(venue.priceRmb) + (zh ? '/人' : '/person') : '')
   const distance = formatDistance(venue.distanceMeters, zh)
   return (
     <section className="venue-overview" aria-labelledby="venue-title">
-      <div className="venue-cover"><VenueCover detail={detail} zh={zh} /></div>
+      <div className="venue-cover">{cover}</div>
       <div className="venue-info">
         <h1 id="venue-title">{branch ? <>{branch[1]} <span>{branch[2]}</span></> : title}</h1>
         {translation && translation !== title && <p lang={zh ? 'en' : 'zh-CN'}>{translation}</p>}
         <div className="venue-metrics">
-          <strong><Star size={17} fill="currentColor" />{venue.rating.toFixed(1)}</strong>
-          <span>¥{Math.round(venue.priceRmb)}/{zh ? '人' : 'person'}</span>
+          {!!venue.rating && <strong><Star size={17} fill="currentColor" />{venue.rating.toFixed(1)}</strong>}
+          {price && <span>{price}</span>}
           {distance && <span><Navigation size={15} />{zh ? `距${location.labelZh} ${distance}` : `${distance} from ${location.labelEn}`}</span>}
         </div>
         <div className="venue-tags">
-          <span>{zh ? venue.cuisineZh : venue.cuisineEn}</span>
+          {(venue.cuisineZh || venue.cuisineEn) && <span>{zh ? venue.cuisineZh : venue.cuisineEn}</span>}
           {venue.signageBadges.map(b => <span key={b.id}><BadgeCheck size={15} />{zh ? b.zh : b.en}</span>)}
           {venue.badges.map(b => <span key={b}><BadgeCheck size={15} />{b}</span>)}
         </div>
         <div className="venue-contact">
-          <p><MapPin size={18} /><span>{venue.address}{area && <small>{area}</small>}</span></p>
+          <p><MapPin size={18} /><span>{venue.address || (zh ? '暂未收录详细地址' : 'Street address not listed')}{area && <small>{area}</small>}</span></p>
           {venue.openingHours && <p><Clock size={18} />{venue.openingHours}</p>}
           {venue.phones.length > 0 && <p><Phone size={18} />{venue.phones.join(' / ')}</p>}
         </div>
@@ -103,11 +123,6 @@ function DietarySummary(props: DietaryProps) {
   const { venue, criteria, dishes } = detail
   const restricted = criteria.mode === 'restricted'
   const labels = restricted ? restrictionLabels(props) : []
-  const title = {
-    MATCHED: zh ? '有符合偏好的菜品' : 'Matching dishes available',
-    NEEDS_CONFIRMATION: zh ? '部分信息需要核实' : 'Confirmation needed',
-    EXCLUDED: zh ? '存在饮食要求冲突' : 'Dietary conflicts found',
-  }[venue.status]
   const checks = [...venue.conflicts, ...venue.pendingChecks, ...venue.matchedRules].map(check => {
     if (check.ruleId !== 'MENU_PENDING_ONLY') return check
     const count = venue.pendingDishCount
@@ -120,6 +135,25 @@ function DietarySummary(props: DietaryProps) {
       if (sharedWarnings.delete(warning.ruleId) && !checks.some(r => r.ruleId === warning.ruleId)) checks.push(warning)
     }
   }
+  return <DietaryBanner zh={zh} userId={userId} restricted={restricted} labels={labels} checks={checks}
+    status={venue.status} count={venue.matchedDishCount} />
+}
+
+export function DietaryBanner({ zh, userId, restricted, labels, checks, status, count, children }: {
+  zh: boolean
+  userId: string
+  restricted: boolean
+  labels: string[]
+  checks: MatchReason[]
+  status: MatchStatus
+  count: number
+  children?: ReactNode
+}) {
+  const title = {
+    MATCHED: zh ? '有符合偏好的菜品' : 'Matching dishes available',
+    NEEDS_CONFIRMATION: zh ? '部分信息需要核实' : 'Confirmation needed',
+    EXCLUDED: zh ? '存在饮食要求冲突' : 'Dietary conflicts found',
+  }[status]
   return (
     <section className="venue-diet" aria-live="polite">
       <SlidersHorizontal size={22} />
@@ -128,7 +162,8 @@ function DietarySummary(props: DietaryProps) {
         {!restricted && <p>{zh ? '设置饮食偏好，查看哪些菜品符合您的需求。'
           : 'Set your dietary preferences to check which dishes match your needs.'}</p>}
         {labels.length > 0 && <div className="venue-tags">{labels.map(text => <span key={text}>{text}</span>)}</div>}
-        {restricted && <ReasonList checks={checks} zh={zh} count={venue.matchedDishCount} />}
+        {restricted && <ReasonList checks={checks} zh={zh} count={count} />}
+        {children}
       </div>
       <Link to="/settings" state={{ fromRestaurant: true }} onClick={() => window.scrollTo(0, 0)}>
         {userId !== 'mine' ? (zh ? '查看演示用户偏好' : 'View demo preferences')
@@ -147,8 +182,12 @@ const riskTopics: Record<string, [string, string]> = {
   likely_cooking_wine_in_marinades: ['腌料中的料酒', 'cooking wine in marinades'],
 }
 
-function KitchenRisks({ detail, zh, certifications }: Pick<Props, 'detail' | 'zh' | 'certifications'>) {
-  const risks = detail.venue.kitchenRiskPriors
+export function KitchenRisks({ risks = [], zh, certifications = [], children }: {
+  risks?: VenueDetailResponse['venue']['kitchenRiskPriors']
+  zh: boolean
+  certifications?: Props['certifications']
+  children?: ReactNode
+}) {
   const topics = risks.map(r => riskTopics[r.id]?.[zh ? 0 : 1]).filter(Boolean)
   return (
     <details className="venue-risks">
@@ -159,6 +198,7 @@ function KitchenRisks({ detail, zh, certifications }: Pick<Props, 'detail' | 'zh
         <ChevronDown size={19} />
       </summary>
       <div>
+        {children}
         {certifications.map(row => <p key={row.key}><b>{row.label}</b> · {row.value}</p>)}
         {risks.length > 0 && <>
           <p>{zh ? '以下为同类餐厅常见的做法，本店情况尚未核实。'
@@ -179,10 +219,10 @@ export function DesktopVenue(props: Props) {
       <button type="button" onClick={back}><ArrowLeft size={19} />{zh ? '返回列表' : 'Back to list'}</button>
       {languageButton}
     </div>
-    <VenueOverview detail={detail} zh={zh} locationActions={locationActions} />
+    <VenueOverview venue={detail.venue} cover={<VenueCover detail={detail} zh={zh} />} zh={zh} locationActions={locationActions} />
     <div className="venue-context">
       <DietarySummary {...props} />
-      <KitchenRisks detail={detail} zh={zh} certifications={certifications} />
+      <KitchenRisks risks={detail.venue.kitchenRiskPriors} zh={zh} certifications={certifications} />
     </div>
     <CatalogVenueMenu detail={detail} zh={zh} onSelect={onSelect} />
   </>

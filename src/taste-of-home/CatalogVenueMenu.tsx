@@ -1,6 +1,6 @@
 import { useRef, useState } from 'react'
 import { ChevronDown, ChevronRight, ClipboardList, Search, X } from 'lucide-react'
-import type { DishDetailRecord, VenueDetailResponse } from '../api/catalogApi'
+import type { DishDetailRecord, TasteTags, VenueDetailResponse } from '../api/catalogApi'
 import { Photo, statusIcon, statusName } from '../restaurant/presentation'
 
 const previewSize = 6
@@ -12,7 +12,22 @@ type Props = {
   onSelect: (dish: DishDetailRecord) => void
 }
 
-export function menuResults(dishes: DishDetailRecord[], query: string, group: Group, expanded: boolean) {
+export type MenuRow = Pick<DishDetailRecord, 'dishId' | 'nameEn' | 'nameZh' | 'status'> & {
+  image?: string
+  price?: string | number
+  description: string
+  reason?: string
+  select: () => void
+}
+
+export function tasteDescription(taste: TasteTags, zh: boolean) {
+  const tags = zh
+    ? [taste.intensityZh, ...taste.flavorPreferencesZh, taste.spicinessZh]
+    : [taste.intensityEn, ...taste.flavorPreferencesEn, taste.spicinessEn]
+  return tags.filter(Boolean).join(' · ')
+}
+
+export function menuResults<T extends Pick<MenuRow, 'nameEn' | 'nameZh' | 'status'>>(dishes: T[], query: string, group: Group, expanded: boolean) {
   const term = query.trim().toLowerCase()
   // Searching always spans the restaurant. Clearing restores the previous group and preview.
   const results = term
@@ -25,31 +40,22 @@ export function menuResults(dishes: DishDetailRecord[], query: string, group: Gr
   }
 }
 
-function MenuItem({ dish, zh, onSelect, restricted }: Omit<Props, 'detail'> & {
-  dish: DishDetailRecord
-  restricted: boolean
-}) {
-  const { nameEn, nameZh, tasteTags: taste, status } = dish
-  const tags = zh
-    ? [taste.intensityZh, ...taste.flavorPreferencesZh, taste.spicinessZh]
-    : [taste.intensityEn, ...taste.flavorPreferencesEn, taste.spicinessEn]
+function MenuItem({ dish, zh, restricted }: { dish: MenuRow; zh: boolean; restricted: boolean }) {
+  const { nameEn, nameZh, status } = dish
   const Icon = statusIcon[status]
-  const reason = dish.conflicts[0] ?? dish.pendingChecks[0]
   return (
     <button type="button" className="venue-dish" data-item={dish.dishId} data-match={status}
-      aria-haspopup="dialog" onClick={() => onSelect(dish)}>
-      <span className="venue-thumb"><Photo src={dish.dishImage ?? undefined} food /></span>
+      aria-haspopup="dialog" onClick={dish.select}>
+      <span className="venue-thumb"><Photo src={dish.image} food /></span>
       <span className="venue-dish-copy">
-        <strong>{zh ? nameZh || nameEn : nameEn || nameZh}</strong>
+        <strong>{zh ? nameZh || nameEn : nameEn || nameZh}{dish.price && <span> · {dish.price}</span>}</strong>
         {nameEn && nameZh && nameEn !== nameZh && <span lang={zh ? 'en' : 'zh-CN'}>{zh ? nameEn : nameZh}</span>}
-        <span className="venue-taste">{tags.filter(Boolean).join(' · ')}</span>
+        {dish.description && <span className="venue-taste">{dish.description}</span>}
         {restricted && <span className="venue-check">
           <Icon size={16} aria-hidden="true" />
           <span>
             <b>{statusName(status, zh)}</b>
-            {status === 'MATCHED'
-              ? (zh ? ' · 参考配方符合要求，点单前请向门店核实。' : ' · Based on the usual recipe. Confirm with staff.')
-              : reason && ' · ' + (zh ? reason.messageZh : reason.messageEn)}
+            {dish.reason && ' · ' + dish.reason}
           </span>
         </span>}
       </span>
@@ -59,8 +65,26 @@ function MenuItem({ dish, zh, onSelect, restricted }: Omit<Props, 'detail'> & {
 }
 
 export function CatalogVenueMenu({ detail, zh, onSelect }: Props) {
-  const { dishes, criteria } = detail
-  const restricted = criteria.mode === 'restricted'
+  const dishes = detail.dishes.map(dish => {
+    const reason = dish.conflicts[0] ?? dish.pendingChecks[0]
+    return {
+      dishId: dish.dishId, nameEn: dish.nameEn, nameZh: dish.nameZh, status: dish.status,
+      image: dish.dishImage ?? undefined, description: tasteDescription(dish.tasteTags, zh),
+      reason: dish.status === 'MATCHED'
+        ? (zh ? '参考配方符合要求，点单前请向门店核实。' : 'Based on the usual recipe. Confirm with staff.')
+        : zh ? reason?.messageZh : reason?.messageEn,
+      select: () => onSelect(dish),
+    }
+  })
+  return <DesktopMenu dishes={dishes} zh={zh} restricted={detail.criteria.mode === 'restricted'} />
+}
+
+export function DesktopMenu({ dishes, zh, restricted, notice }: {
+  dishes: MenuRow[]
+  zh: boolean
+  restricted: boolean
+  notice?: string
+}) {
   const [query, setQuery] = useState('')
   const [expanded, setExpanded] = useState(false)
   const [group, setGroup] = useState<Group>('all')
@@ -80,7 +104,7 @@ export function CatalogVenueMenu({ detail, zh, onSelect }: Props) {
       <div className="venue-menu-header">
         <div>
           <h2 id="venue-menu-title">{zh ? `菜单（${total}）` : `Menu (${total})`}</h2>
-          {total > 0 && <p role="status">{note}</p>}
+          {total > 0 && <p role="status">{notice && !searching && group === 'all' ? notice : note}</p>}
         </div>
         {total > 0 && <div className="venue-search" role="search" aria-label={searchLabel}>
           <Search size={19} aria-hidden="true" />
@@ -110,7 +134,7 @@ export function CatalogVenueMenu({ detail, zh, onSelect }: Props) {
             : (zh ? '该分组下暂无菜品。' : 'No dishes in this group.')}
       </p>}
       <div className="venue-grid" id="venue-dishes" ref={grid}>
-        {visible.map(dish => <MenuItem key={dish.dishId} dish={dish} restricted={restricted} zh={zh} onSelect={onSelect} />)}
+        {visible.map(dish => <MenuItem key={dish.dishId} dish={dish} restricted={restricted} zh={zh} />)}
       </div>
       {canExpand && <button type="button" className="venue-outline venue-expand" aria-expanded={expanded}
         aria-controls="venue-dishes" onClick={event => {

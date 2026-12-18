@@ -25,9 +25,13 @@ export function districtName(r: Restaurant, zh: boolean) {
   return zh && r.district ? districts.get(r.district) ?? r.district : r.district
 }
 
-export function venueMeta(r: Restaurant, zh: boolean) {
+export function restaurantCuisine(r: Restaurant, zh: boolean) {
   const tags = r.cuisineTags?.map(id => cuisineName(id, zh)).join(zh ? '、' : ', ')
-  const cuisine = zh ? tags || r.cuisine : r.cuisine || tags
+  return zh ? tags || r.cuisine : r.cuisine || tags
+}
+
+export function venueMeta(r: Restaurant, zh: boolean) {
+  const cuisine = restaurantCuisine(r, zh)
   const price = r.priceLevel ?? (r.priceRmb && r.priceRmb > 0 ? '¥' + Math.round(r.priceRmb) + (zh ? '/人' : '/person') : undefined)
   return [cuisine, districtName(r, zh), price].filter(Boolean)
 }
