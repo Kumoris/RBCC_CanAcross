@@ -69,7 +69,8 @@ try {
   await ready()
   if (!live) {
     await click('.brand')
-    await click('main>.quick .q-store')
+    await click('.composer-toolbar button:has(.lucide-camera)')
+    await click('dialog[open] .q-store')
     await entry.waitFor()
     await click('.cap-example button')
     await loc('.sg-fields').waitFor()
@@ -83,7 +84,7 @@ try {
     assert.equal(await field('cuisine'),'')
     await loc('#sg-nameZh').fill('')
     assert.equal(calls.length,0)
-    console.log('PASS store quick action, offline sample isolation, opt-in switch with manual edits intact')
+    console.log('PASS home camera entry, offline sample isolation, opt-in switch with manual edits intact')
   }
   assert.equal(await field('nameZh'),'')
   assert.equal(await field('spend'),'')

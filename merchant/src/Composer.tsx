@@ -14,7 +14,7 @@ type Props = {
   raw:string
   setRaw:Dispatch<SetStateAction<string>>
   reply:(result:AssistantReply,text:string)=>void
-  manual:(mode:Mode,kind?:Kind)=>void
+  manual:(mode:Mode,kind?:Kind,shortcut?:()=>void)=>void
 }
 
 export function Composer({t,raw,setRaw,reply,manual}:Props) {
@@ -34,7 +34,7 @@ export function Composer({t,raw,setRaw,reply,manual}:Props) {
   }[task]
   const kind=task==='auto'?undefined:task
   const ai=useComposerAnalysis(t,task,raw,reply)
-  const voice=useDictation(t,text=>setRaw(before=>[before,text].filter(Boolean).join(' ')),()=>manual('audio',kind))
+  const voice=useDictation(t,text=>setRaw(before=>[before,text].filter(Boolean).join(' ')))
   const {loading,error}=ai
   const recording=voice.state!=='idle'
   const canComplete=task==='auto'&&!raw&&!photo&&!reading&&!recording&&!loading
@@ -123,11 +123,15 @@ export function Composer({t,raw,setRaw,reply,manual}:Props) {
           event.target.value=''
           if (image) readImage(image)
         }}/>
-        <button type="button" disabled={loading||reading} onClick={()=>aiEnabled?file.current?.click():manual('photo',kind)}>
+        <button type="button" aria-haspopup="dialog" disabled={loading||reading||recording}
+          onClick={()=>manual('photo',kind,aiEnabled?()=>file.current?.click():undefined)}>
           <Camera size={19}/>{t('上传图片','Upload image')}
         </button>
-        <button type="button" disabled={loading||voice.state==='stopping'} aria-pressed={recording}
-          onClick={()=>{clear();if (aiEnabled) voice.toggle();else manual('audio',kind)}}>
+        <button type="button" disabled={loading||reading||voice.state==='stopping'} aria-pressed={recording}
+          aria-haspopup={recording?undefined:'dialog'} onClick={()=>{
+            if (recording) return voice.toggle()
+            manual('audio',kind,aiEnabled&&voice.supported?()=>{clear();voice.toggle()}:undefined)
+          }}>
           {recording?<Square size={16} fill="currentColor"/>:<Mic size={19}/>}
           {voice.state==='stopping'?t('识别中…','Transcribing…'):recording?t('录音中 · 停止','Stop recording'):t('语音输入','Voice input')}
         </button>

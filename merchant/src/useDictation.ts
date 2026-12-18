@@ -16,7 +16,9 @@ type SpeechWindow = Window & {
   webkitSpeechRecognition?:new()=>Recognition
 }
 
-export function useDictation(t:T,append:(text:string)=>void,fallback:()=>void) {
+export function useDictation(t:T,append:(text:string)=>void) {
+  const browser=window as SpeechWindow
+  const Speech=browser.SpeechRecognition??browser.webkitSpeechRecognition
   const active=useRef<Recognition|null>(null)
   const [state,setState]=useState<'idle'|'recording'|'stopping'>('idle')
   const [error,setError]=useState('')
@@ -32,9 +34,7 @@ export function useDictation(t:T,append:(text:string)=>void,fallback:()=>void) {
       active.current.stop()
       return
     }
-    const browser=window as SpeechWindow
-    const Speech=browser.SpeechRecognition??browser.webkitSpeechRecognition
-    if (!Speech) return fallback()
+    if (!Speech) return
     setError('')
     try {
       const recognition=new Speech()
@@ -75,5 +75,5 @@ export function useDictation(t:T,append:(text:string)=>void,fallback:()=>void) {
   const message=error==='no-speech' ? t('没有听清，请重试。','No speech detected. Try again.') :
     error==='network' ? t('语音识别连接失败，请重试或输入文字。','Voice service unavailable. Try again or type your message.') :
     error ? t('无法录音，请检查麦克风权限或输入文字。','Check microphone permissions or type your message.') : ''
-  return {state,toggle,message,clear:()=>setError('')}
+  return {state,toggle,supported:!!Speech,message,clear:()=>setError('')}
 }

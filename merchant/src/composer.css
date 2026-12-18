@@ -129,3 +129,9 @@
   .pending-summary a { padding-left: 6px; }
 }
 .composer [role=alert] button { display: inline-flex; margin-left: 6px; text-decoration: underline; }
+.chooser-shortcut {
+  display: flex; align-items: center; justify-content: center; gap: 8px;
+  width: 100%; min-height: 42px; margin: 18px 0; border-radius: 10px;
+  background: #d95f02; color: white; font-size: 15px; font-weight: 500;
+}
+.chooser-shortcut:hover { background: #bf5000; }
