@@ -11,9 +11,8 @@ body:has(.search-page) {
 body:has(.search-page) .wrap { width: min(1296px, 90%); }
 body:has(.search-page) header { background: transparent; border: 0; }
 body:has(.search-page) .header-content {
-  grid-template-columns: auto minmax(0, 1fr);
+  display: flex;
   padding-block: 10px 4px;
-  gap: 12px;
 }
 body:has(.search-page) .brand {
   font: 750 clamp(20px, 2vw, 27px)/1 var(--font-sans);
@@ -21,8 +20,6 @@ body:has(.search-page) .brand {
   color: var(--search-green);
   min-height: 44px;
 }
-body:has(.search-page) .persona { min-width: 0; max-width: 100%; min-height: 44px; }
-body:has(.search-page) .persona .font-bold,
 .search-preference, .search-place { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
 body:has(.search-page) nav { box-shadow: none; z-index: 4; }
 main:has(.search-page) { padding-top: 16px; }
