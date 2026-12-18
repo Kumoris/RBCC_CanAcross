@@ -65,6 +65,7 @@ export function SettingsPage({ editGuide, state, setDemoLanguage, fromCard, ...p
   return <div className="settings-view">
     <div className="settings-title">
       <h1>{t('Settings', '设置')}</h1>
+      <a href="/" className="ca-replay">{t('Return to the welcome page', '???????')} ?</a>
       {mine && (failed
         ? <button className="sync error" onClick={retry}><CloudOff size={16} />{syncLabel}</button>
         : <span className="sync" role="status">{sync === 'saving' ? <LoaderCircle size={16} /> : <CircleCheck size={17} />}{syncLabel}</span>)}
