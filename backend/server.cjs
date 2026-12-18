@@ -42,11 +42,11 @@ async function readJsonBody(req, maxBytes = 512 * 1024) {
 function createProfileServer(file = dataFile, catalogDir = process.env.CATALOG_DATA_DIR, aiOptions) {
   const interpret = createInterpretHandler({ readJsonBody, respond }, aiOptions)
   const { searchTask } = require('./ai/searchIntent.mjs')
-  const { chatTask } = require('./ai/searchChat.mjs')
-  const searchChat = createInterpretHandler({ readJsonBody, respond }, aiOptions, chatTask)
+  const { createCatalogAgent } = require('./ai/catalogAgent.mjs')
   const interpretSearch = createInterpretHandler({ readJsonBody, respond }, aiOptions, searchTask)
   let pending = Promise.resolve()
   const store = new CatalogStore(catalogDir)
+  const searchChat = createInterpretHandler({ readJsonBody, respond }, aiOptions, createCatalogAgent(store))
   const tasteCatalog = createTasteCatalogHandler(store)
   // Pre-warm catalog in the background so first request is instant.
   store.ensureLoaded().catch(err => {

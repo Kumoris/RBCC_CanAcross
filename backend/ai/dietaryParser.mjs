@@ -1,7 +1,6 @@
 import { parseDraft } from '../../src/ai/contract.js'
 import { createProvider } from './provider.mjs'
 
-const bodyLimit = 8192
 const fields = ['text', 'locale', 'inputType']
 const inputTypes = ['dietary_requirements', 'allergens']
 
@@ -30,6 +29,7 @@ function validateInput(data) {
 }
 
 export function createInterpretHandler({ readJsonBody, respond }, options, task) {
+  const bodyLimit = task?.bodyLimit ?? 8192
   const provider = createProvider(options)
   // A single-user local demo has one quota. Never retain user text, IDs or addresses.
   let recent = []
@@ -53,9 +53,14 @@ export function createInterpretHandler({ readJsonBody, respond }, options, task)
     const cancel = new AbortController()
     const onClose = () => cancel.abort()
     res.once('close', onClose)
-    const timeout = AbortSignal.timeout(provider.timeout)
+    const timeout = AbortSignal.timeout(provider.timeout * (task?.maxSteps ?? 1))
     try {
       const signal = AbortSignal.any([cancel.signal, timeout])
+      if (task?.run) {
+        const result = await task.run(provider, input, signal)
+        signal.throwIfAborted()
+        return result.limited ? fail(429, 'rate_limited') : respond(res, 200, result)
+      }
       const result = await provider.complete(input, signal, task?.prompt)
       signal.throwIfAborted()
       if (result.limited) return fail(429, 'rate_limited')

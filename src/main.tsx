@@ -23,7 +23,7 @@ import { useRestaurantVisit } from './restaurant/navigation'
 import { searchProfile } from './search/searchIntent'
 import type { SearchVisit } from './search/SearchPage'
 import { fetchCatalogMeta, type CatalogMeta } from './api/catalogApi'
-import { filtersFromProfile } from './UnifiedFilterBar'
+import { trackTasteChanges, filtersFromProfile } from './discover/filters/model'
 import { LocationProvider } from './location/LocationProvider'
 import { catalogSearchNeeds } from './search/catalogSearch'
 import { LocationButton } from './LocationButton'
@@ -35,12 +35,12 @@ const SearchPage = lazy(() => import('./search/SearchPage').then(m => ({ default
 
 function Header({ startSearch, ...props }: Parameters<typeof UserPicker>[0] & { startSearch: () => void }) {
   const { user, zh } = props
-  const { pathname } = useLocation()
+  const { pathname, search: queryString } = useLocation()
   const home = /^\/(?:discover|taste-of-home)?\/?$/.test(pathname)
   const search = useMatch('/search')
   const showProfile = home ? pathname.startsWith('/taste-of-home') : !search
   return (
-    <header className={home ? 'discovery-header' : 'bg-white border-b border-line'}>
+    <header inert={Boolean(search && new URLSearchParams(queryString).get('mode') === 'ai')} className={home ? 'discovery-header' : 'bg-white border-b border-line'}>
       <div className={home ? 'wrap discovery-header-content' : 'wrap header-content compact'}>
         <Link to="/" className="brand flex items-center gap-2">
           <img src="/canacross-map.svg" alt="" />
@@ -49,9 +49,8 @@ function Header({ startSearch, ...props }: Parameters<typeof UserPicker>[0] & { 
         {home && (
           <div className="ca-search-launch"><Link className="discovery-search" to="/search" state={{ fromHome: true }} onClick={startSearch}>
             <span>{zh ? '搜索菜品或餐厅…' : "Search dishes or restaurants..."}</span>
-            <Search aria-hidden="true" />
           </Link>
-            <Link className="ca-ai-toggle" to="/search?mode=ai" state={{ fromHome: true }} onClick={startSearch}>{zh ? 'AI模式' : 'AI mode'}</Link>
+            <Link className="ca-ai-toggle" to="/search?mode=ai" state={{ fromHome: true }} onClick={startSearch}><Search size={16} aria-hidden="true" />AI Search</Link>
           </div>
         )}
         {showProfile && (
@@ -158,7 +157,7 @@ function App() {
           {!firstVisit && catalog && <Activity mode={onDiscover ? 'visible' : 'hidden'}>
             <Results key={scope} user={user} zh={zh}
               live={{ catalog, profile, filters: session.filters, restore: visit.nearbyEntry,
-                setFilters: update => setSession(prev => ({ ...prev, filters: update(prev.filters) })) }} />
+                setFilters: update => setSession(prev => ({ ...prev, filters: trackTasteChanges(prev.filters, update(prev.filters)) })) }} />
           </Activity>}
           {!firstVisit && <Routes>
             <Route path="/" element={<Navigate replace to="/discover" />} />

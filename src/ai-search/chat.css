@@ -1,22 +1,23 @@
-﻿.ca-search-launch {display:flex; align-items:center; gap:8px; min-width:0}
+.ca-search-launch {display:flex; align-items:center; gap:8px; min-width:0; padding-inline-end:4px}
+@media(max-width:639px){.ca-search-launch {padding-inline-end:3px}}
 .ca-search-launch .discovery-search {flex:1; min-width:0}
 .ca-ai-toggle, .search-entry button.ca-ai-toggle {
   display:inline-flex; align-items:center; justify-content:center; gap:6px; flex:none;
   width:auto; height:40px; padding-inline:14px; border:1px solid #acaeaa; border-radius:20px;
-  background:#f6f6f4; color:#42453f; font:600 14px/1 var(--font-sans,sans-serif); white-space:nowrap;
+  background:#dededb; color:#42453f; font:600 14px/1 var(--font-sans,sans-serif); white-space:nowrap;
 }
-.ca-ai-toggle.active {background:#42562b; border-color:#42562b; color:white}
+.search-entry button.ca-ai-toggle[aria-pressed="true"] {background:#42562b; border-color:#42562b; color:white}
 .ca-chat[open] {
-  position:fixed; inset:0; margin:0; width:100%; max-width:none; height:100dvh; max-height:none;
+  position:fixed; inset:0; margin:0; width:100%; max-width:none; height:auto; max-height:none;
   display:grid; grid-template-rows:auto minmax(0,1fr) auto; overflow:hidden;
-  border:0; padding:0; background:#fffcf6; color:#29291f;
+  border:0; border-radius:0; padding:0; background:#fffcf6; color:#29291f;
 }
 body:has(.ca-chat[open]) {overflow:hidden}
 .ca-chat > header, .ca-chat > footer, .ca-chat-thread {width:min(100%, 800px); margin-inline:auto; box-sizing:border-box}
-.ca-chat > header {position:static; display:flex; align-items:center; justify-content:space-between; padding:18px 20px; border-bottom:1px solid #e3ded3}
+.ca-chat > header {position:static; display:flex; align-items:center; justify-content:flex-start; gap:8px; padding:18px 20px; border-bottom:1px solid #e3ded3}
 .ca-chat h1 {font-size:20px; font-weight:650}
 .ca-chat-thread {overflow:auto; padding:20px; display:flex; flex-direction:column; gap:16px; overscroll-behavior:contain}
-.ca-chat-thread p {margin:0; padding:12px 16px; max-width:85%; white-space:pre-wrap; overflow-wrap:anywhere; line-height:1.55; border-radius:16px}
+.ca-chat-thread > p {margin:0; padding:12px 16px; max-width:85%; white-space:pre-wrap; overflow-wrap:anywhere; line-height:1.55; border-radius:16px}
 .ca-chat .assistant {align-self:flex-start; background:#f0ede5}
 .ca-chat .user {align-self:flex-end; background:#40532d; color:white}
 .ca-chat footer {padding:10px 16px max(14px,env(safe-area-inset-bottom)); background:#fffcf6}
@@ -27,3 +28,94 @@ body:has(.ca-chat[open]) {overflow:hidden}
 .ca-chat form .send {background:#42562b; color:white}
 .ca-chat form button:disabled {opacity:.45}
 @media(max-width:480px){.search-entry button.ca-ai-toggle,.ca-search-launch .ca-ai-toggle {padding-inline:9px; font-size:13px}}
+
+.ca-mode-row {display:flex; align-items:center; gap:8px}
+.ca-mode-row .search-entry {flex:1; min-width:0}
+.ca-mode-inline[open] {position:static; flex:none; margin:0; border:0; padding:0; background:transparent}
+.ca-mode-inline .ca-mode-nav {position:static; padding:0; background:transparent}
+.search-background {display:contents}
+/* Keep the shared navigation outside the frosted portion of the viewport. */
+.search-page[data-ai-mode] {--ca-nav-space:calc(var(--nav-height) + env(safe-area-inset-bottom) + 1px)}
+.search-page[data-ai-mode]:not([data-chat-open])::before {
+  content:""; position:fixed; inset:0 0 var(--ca-nav-space); z-index:2;
+  background:rgba(245,246,240,.10); -webkit-backdrop-filter:blur(3px); backdrop-filter:blur(3px);
+  pointer-events:auto;
+}
+.search-page[data-ai-mode] .ca-mode-inline[open] {position:relative; z-index:3}
+.search-page[data-ai-mode] .ca-chat[open] {
+  z-index:3; bottom:var(--ca-nav-space);
+  height:calc(100dvh - var(--ca-nav-space));
+}
+@media(max-width:600px){
+  .ca-mode-inline .ca-ai-toggle {font-size:13px; padding-inline:9px}
+}
+.ca-chat[open] {grid-template-columns:minmax(0,1fr)}
+
+.ca-mode-row > .search-entry {flex:none}
+.ca-mode-row .ca-mode-inline {flex:1; min-width:0}
+.ca-mode-row .ca-shared-field, .ca-search-launch {border:1px solid #bfc0bc; background:#f5f5f3; border-radius:32px}
+.ca-chat .ca-shared-field {display:flex; height:auto; padding:4px 8px; justify-content:flex-start}
+.ca-search-launch .discovery-search {border:0; background:transparent; box-shadow:none}
+.ca-result-bubble {align-self:flex-start; width:min(75%,315px); flex:none; display:grid; gap:8px}
+.ca-result-bubble > button {justify-self:start; padding:8px 14px; border-radius:14px; background:#e5efde; font-weight:600}
+@media(max-width:480px){.ca-mode-row {display:grid; grid-template-columns:minmax(0,1fr)} .ca-mode-inline {width:100%} .ca-mode-row .ca-mode-inline .search-field {padding-inline:9px 3px}}
+.ca-chat[open] {grid-template-rows:auto minmax(0,1fr) auto auto auto}
+.ca-chat .ca-chat-thread {grid-row:2}
+.ca-chat .ca-mode-nav {grid-row:5; padding:12px; border:0}
+.ca-chat .ca-shared-field {height:52px}
+.ca-chat-error {padding:4px 16px}
+
+.ca-chat-topbar {grid-row:1; display:flex; align-items:center; justify-content:space-between; padding:0 16px; min-height:44px; font-weight:600}
+.ca-chat-topbar button {padding:10px 4px}
+.ca-result-row {min-width:0; display:grid; grid-template-columns:minmax(0,1fr)}
+.ca-result-clip {min-width:0; min-height:0; zoom:.75}
+.ca-half-card {position:relative; grid-area:2 / 1; grid-template-rows:.5fr}
+.ca-half-card .ca-result-clip {
+  overflow:hidden;
+  -webkit-mask-image:linear-gradient(to bottom,#000 0%,rgba(0,0,0,.55) 30%,rgba(0,0,0,.14) 62%,transparent 90%);
+  mask-image:linear-gradient(to bottom,#000 0%,rgba(0,0,0,.55) 30%,rgba(0,0,0,.14) 62%,transparent 90%);
+}
+html:has(#root .ca-chat[open]) {scrollbar-gutter:auto; overflow:hidden}
+
+.ca-result-bubble > .ca-result-toggle {
+  justify-self:center; padding:0 12px; min-height:32px; border:0; border-radius:0;
+  color:#354724; background:transparent; cursor:pointer;
+}
+.ca-half-card ~ .ca-result-toggle {
+  grid-area:2 / 1; align-self:end; position:relative; height:65%; min-height:0; transform:translateY(-1lh);
+}
+.ca-result-toggle:hover {text-decoration:underline}
+
+.ca-chat[open] {--ca-rail:44px; --ca-sidebar:min(208px,70vw); padding-inline-start:var(--ca-rail); box-sizing:border-box}
+@media(min-width:700px){.ca-chat[open]:has(.ca-chat-menu[open]) {padding-inline-start:var(--ca-sidebar)}}
+.ca-view-tabs {display:flex; align-items:center; gap:12px}
+.ca-view-tabs button {border-bottom:2px solid transparent; color:#605f56}
+.ca-view-tabs button[aria-current="page"] {border-bottom-color:#42562b; color:#42562b}
+.ca-chat-menu {position:absolute; inset:0 auto 0 0; z-index:1; width:var(--ca-rail); overflow:auto; background:#f0eee6; border-inline-end:1px solid #deddd2}
+.ca-chat-menu[open] {width:var(--ca-sidebar)}
+.ca-chat-menu summary {display:grid; place-items:center; width:100%; max-width:var(--ca-rail); height:44px; list-style:none; cursor:pointer}
+.ca-chat-menu summary::-webkit-details-marker {display:none}
+.ca-chat-menu-panel {padding:8px 6px}
+.ca-chat-menu-panel button {display:block; width:100%; text-align:start; padding:9px 12px}
+.ca-chat-menu-panel button:hover {background:#eaf0e3}
+
+.ca-chat-topbar {flex-direction:column; align-items:stretch; justify-content:center}
+.ca-keyword-entry {width:min(100%,800px); margin:10px auto 4px; display:flex; flex-direction:column}
+.ca-keyword-entry .ca-shared-field {width:100%}
+
+.ca-ordinary-results {grid-row:2; min-height:0; overflow:auto; overscroll-behavior:contain; padding:8px clamp(10px,3vw,32px) 20px}
+
+.ca-chat-menu-panel h2 {margin:16px 12px 6px; font-size:14px; color:#53574f}
+.ca-chat-menu-panel p {padding:4px 12px; font-size:14px}
+.ca-chat-menu-panel button {overflow:hidden; white-space:nowrap; text-overflow:ellipsis}
+.ca-chat-menu-panel button[aria-current] {background:#e2e9dc}
+.ca-history-launch {padding:6px 12px; font-size:14px; color:#42562b}
+
+.ca-chat-menu[open] {display:flex; flex-direction:column; overflow:hidden}
+.ca-chat-menu[open]::details-content {display:flex; flex-direction:column; flex:1; min-height:0}
+.ca-chat-menu summary, .ca-clear-history {flex:none}
+.ca-chat-menu-panel {flex:1; overflow-y:auto}
+.ca-clear-history {width:100%; margin-top:auto; padding:12px; text-align:start; color:#843e32; border-top:1px solid #deddd2}
+
+.ca-chat-menu:not([open]) .ca-collapse-icon, .ca-chat-menu[open] .ca-expand-icon {display:none}
+.ca-view-tabs .ca-return-search {margin-inline-start:auto; display:grid; place-items:center; width:44px; height:44px}

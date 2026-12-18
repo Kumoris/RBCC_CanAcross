@@ -15,7 +15,16 @@ import { label as optionLabel } from '../../profile/options'
 
 export const bundledReligionSpec = religionFiltersRaw as ReligionFiltersSpec
 
+export const tasteKeys = ['intensity', 'spiciness', 'flavorPreferences', 'menuCategories'] as const
+type TasteKey = typeof tasteKeys[number]
+
+export function trackTasteChanges(previous: SharedCatalogFilters, next: SharedCatalogFilters): SharedCatalogFilters {
+  const changed = tasteKeys.filter(key => JSON.stringify(previous[key]) !== JSON.stringify(next[key]))
+  return { ...next, explicitTaste: [...new Set([...(previous.explicitTaste ?? []), ...changed])] }
+}
+
 export type SharedCatalogFilters = {
+  explicitTaste?: TasteKey[]
   menuCategories: MenuCategoryId[]
   intensity: IntensityId | null
   flavorPreferences: FlavorPreferenceId[]

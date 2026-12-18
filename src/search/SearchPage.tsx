@@ -2,18 +2,18 @@ import type { CatalogMeta } from '../api/catalogApi'
 import { CatalogSearchResults } from './CatalogSearchResults'
 import { useLayoutEffect, useMemo, useRef, useState, type RefObject } from 'react'
 import { useLocation, useNavigate } from 'react-router-dom'
-import { ArrowLeft, ArrowRight, ArrowUpRight, CircleHelp, Mic, Search, SearchX, X } from 'lucide-react'
+import { ArrowLeft, ArrowRight, ArrowUpRight, CircleHelp, PanelLeftOpen, PanelLeftClose, Mic, Search, SearchX, X } from 'lucide-react'
 import { previewDistanceMeters } from '../data/mock/discoverDistances'
 import { DishCard } from '../discover/DiscoverPage'
 import { DishDetails } from '../discover/DishDetails'
 import { dishKey } from '../discover/adapter'
 import { checkEligibility } from '../eligibility/check'
-import { filtersFromProfile, type SharedCatalogFilters } from '../discover/filters/model'
+import { trackTasteChanges, filtersFromProfile, type SharedCatalogFilters } from '../discover/filters/model'
 import { useUserLocation, type RadiusKm } from '../location/LocationProvider'
 import { useEligibility, useEligibilitySession } from '../eligibility/EligibilityProvider'
 import { RestaurantCard } from '../taste-of-home/RestaurantCard'
 import { InterpretedFilters } from './InterpretedFilters'
-import { SearchChat } from '../ai-search/SearchChat'
+import { useSearchChat } from '../ai-search/SearchChat'
 import { searchPlaceholder, searchProfile } from './searchIntent'
 import { filterControls, PersistentFilters, SearchFilterBar, SearchNavigation } from './SearchFilters'
 import { clearFilters, noFilters, searchCatalog, summary, type DishHit, type SearchFilters, type Tab } from './search'
@@ -55,14 +55,55 @@ export function SearchPage({ catalog, zh, userId, visit, initialDietary }: Props
   const [filters, change] = useState(restore?.filters ?? noFilters)
   const [dietary, setDietary] = useState(() => restore?.dietary ?? initialDietary ?? filtersFromProfile(profile))
   const [radiusKm, setRadiusKm] = useState(restore?.radiusKm === undefined ? saved.radiusKm : restore.radiusKm)
+  const chat = useSearchChat({ userId, dietary, radiusKm, setDraft })
+  const [conversationOpen, setConversationOpen] = useState(false)
+  const [searchTab, setSearchTab] = useState(false)
+  const [keyword, setKeyword] = useState('')
+  const keywordInput = useRef<HTMLInputElement>(null)
+  const historyMenu = useRef<HTMLDetailsElement>(null)
+  const openHistoryOnMount = useRef(false)
+  const modal = aiMode && conversationOpen
   const input = useRef<HTMLInputElement>(null)
   const t = (en: string, cn: string) => zh ? cn : en
   const voice = useVoiceInput(zh, text => { setDraft(text); void submit(text) }, setDraft)
   const voiceLabel = voice.listening ? t('Finish and search', '完成并搜索') : t('Voice input', '语音输入')
+  const keywordVoice = useVoiceInput(zh, searchKeyword, setKeyword)
+  useLayoutEffect(() => {
+    if (modal && openHistoryOnMount.current && historyMenu.current) {
+      openHistoryOnMount.current = false
+      historyMenu.current.open = true
+      historyMenu.current.querySelector('summary')?.focus()
+    }
+  }, [modal])
+
+  function selectHistory(id?: string) {
+    selectChatTab(false)
+    setDraft('')
+    setKeyword(chat.history.find(row => row.id === id)?.title ?? '')
+    if (id) void chat.reopen(id)
+    else chat.reset()
+    input.current?.focus()
+  }
+
+  function searchKeyword(value: string) {
+    if (!value.trim()) return
+    setKeyword(value.trim())
+    setQuery(value.trim())
+    if (filters.interpreted) { change(noFilters); setTab('all') }
+  }
+
+  function selectChatTab(showSearch: boolean) {
+    voice.cancel()
+    keywordVoice.cancel()
+    if (showSearch && !searchTab) searchKeyword(keyword)
+    setSearchTab(showSearch)
+    if (!showSearch) input.current?.focus()
+  }
+
   function edit(value: string) {
     voice.cancel()
     setDraft(value)
-    if (!value.trim()) {
+    if (!aiMode && !value.trim()) {
       setQuery('')
       change(noFilters)
       setTab('all')
@@ -72,6 +113,14 @@ export function SearchPage({ catalog, zh, userId, visit, initialDietary }: Props
   function submit(value: string) {
     voice.cancel()
     if (!value.trim()) return input.current?.focus()
+    if (aiMode) {
+      if (value.trim().length > 1000 || chat.busy) return
+      if (!conversationOpen || !chat.activeId) setKeyword(value.trim())
+      setSearchTab(false)
+      setConversationOpen(true)
+      void chat.send(value)
+      return
+    }
     setQuery(value.trim())
     if (filters.interpreted) { change(noFilters); setTab('all') }
     if (window.matchMedia('(pointer: coarse)').matches) input.current?.blur()
@@ -79,13 +128,26 @@ export function SearchPage({ catalog, zh, userId, visit, initialDietary }: Props
 
   function switchMode(active: boolean) {
     voice.cancel()
+    keywordVoice.cancel()
+    setSearchTab(false)
+    setConversationOpen(false)
+    chat.reset()
     navigate(active ? '/search?mode=ai' : '/search', { replace: true, state, preventScrollReset: true })
   }
 
   function clearSearch() {
-    edit('')
-    input.current?.focus()
+    if (modal && searchTab) {
+      updateKeyword('')
+      keywordInput.current?.focus()
+    } else {
+      edit('')
+      input.current?.focus()
+    }
   }
+
+  useLayoutEffect(() => {
+    if (searchTab) keywordInput.current?.focus({ preventScroll: true })
+  }, [searchTab])
 
   useLayoutEffect(() => {
     if (!restore && window.matchMedia('(pointer: fine)').matches) input.current?.focus({ preventScroll: true })
@@ -98,55 +160,140 @@ export function SearchPage({ catalog, zh, userId, visit, initialDietary }: Props
     return () => { snapshot.scroll = window.scrollY }
   }, [visit, key, userId, draft, query, tab, filters, dietary, radiusKm, alternate])
 
+  function updateKeyword(value: string) {
+    keywordVoice.cancel()
+    setKeyword(value)
+    if (!value.trim()) {
+      setQuery('')
+      change(noFilters)
+      setTab('all')
+    }
+  }
+
+  function searchField(ordinary: boolean) {
+    const activeAI = !ordinary && aiMode
+    const text = ordinary ? keyword : draft
+    const mic = ordinary ? keywordVoice : voice
+    const fieldRef = ordinary ? keywordInput : input
+    const micLabel = ordinary ? (mic.listening ? t('Finish and search', '完成并搜索') : t('Voice input', '语音输入')) : voiceLabel
+    const readyToSend = activeAI && text.trim().length > 0
+    const update = ordinary ? updateKeyword : edit
+    const send = ordinary ? searchKeyword : submit
+    function clearField() { update(''); fieldRef.current?.focus() }
+    return <div className="search-field ca-shared-field">
+        <input type="search" enterKeyHint={activeAI ? "send" : "search"} disabled={activeAI && chat.busy} maxLength={activeAI ? 1000 : undefined} ref={fieldRef} value={text} onChange={event => update(event.target.value)}
+          onKeyDown={event => {
+            if (event.nativeEvent.isComposing) return
+            if (event.key === 'Enter') { event.preventDefault(); send(text) }
+            if (event.key === 'Escape' && text) { event.preventDefault(); clearField() }
+          }}
+          placeholder={activeAI ? t("Ask about food or restaurants…", "询问菜品或餐厅…") : searchPlaceholder(zh)} aria-label={activeAI ? t("Message", "消息") : searchPlaceholder(zh)} autoComplete="off" />
+        {text && <button onClick={clearField} aria-label={t('Clear search', '清空搜索')}>
+          <X size={19} />
+        </button>}
+        <button className="voice-button" disabled={activeAI && chat.busy} aria-label={micLabel} title={micLabel}
+          aria-pressed={mic.listening} onClick={() => { (ordinary ? voice : keywordVoice).cancel(); mic.toggle() }}>
+          <Mic size={22} />
+        </button>
+        <button className="ca-ai-toggle" aria-pressed={activeAI} title={readyToSend ? t('Send to AI Search', '发送给 AI Search') : 'AI Search'}
+          onClick={() => readyToSend ? send(text) : (ordinary ? selectChatTab(false) : switchMode(!activeAI))}>
+          {!readyToSend && <Search size={16} aria-hidden="true" />}
+          AI Search
+          {readyToSend && <ArrowRight size={16} aria-hidden="true" />}
+        </button>
+        </div>
+  }
   const props = { zh, userId, query, tab, filters, change, clearSearch, setTab, alternate, setAlternate,
     dietary, radiusKm: filters.interpreted?.radiusKm ?? radiusKm }
-  return <div className="home-feed search-page">
-    {aiMode && <SearchChat zh={zh} dietary={dietary} radiusKm={radiusKm} leave={() => switchMode(false)} />}
+  const ordinaryResults = <>
+      <PersistentFilters catalog={catalog} profile={profile} zh={zh} dietary={dietary} setDietary={next => setDietary(prev => trackTasteChanges(prev, next))}
+        radiusKm={props.radiusKm} setRadiusKm={value => {
+          if (filters.interpreted?.radiusKm != null) {
+            change({ ...filters, interpreted: { ...filters.interpreted, radiusKm: undefined } })
+          }
+          setRadiusKm(value)
+        }} />
+      {!modal && voice.message && <p className="intent-warning" role="status">{voice.message}</p>}
+      {!query.trim() ? <section className="search-examples">
+        <h2>{t('Try searching', '试试搜索')}</h2>
+        {(zh ? ['芒果', '虾饺', '肠粉'] : ['Mango', 'Shrimp dumplings', 'Rice rolls']).map(suggestion =>
+          <button key={suggestion} onClick={() => { if (searchTab) { updateKeyword(suggestion); keywordInput.current?.focus() } else { edit(suggestion); input.current?.focus() } }}>
+            <ArrowUpRight size={19} aria-hidden="true" />
+            {suggestion}
+            <span aria-hidden="true">{t('Use suggestion', '使用建议')}</span>
+          </button>)}
+      </section> : catalog ? <CatalogSearchResults {...props} catalog={catalog} restore={restore} />
+        : <FixtureResults {...props} />}
+  </>
+  return <div className="home-feed search-page" data-ai-mode={aiMode || undefined} data-chat-open={modal || undefined}>
     <h1 className="sr-only">{t('Search', '搜索')}</h1>
-    <div className="search-entry" role="search">
+    <div className="ca-mode-row">
+    <div className="search-entry" role="search" inert={aiMode}>
       <button aria-label={t('Back', '返回')} onClick={() => state?.fromHome ? navigate(-1) : navigate('/', { replace: true })}>
         <ArrowLeft size={22} />
       </button>
-      <div className="search-field">
-        <Search size={22} aria-hidden="true" />
-        <input type="search" ref={input} value={draft} onChange={event => edit(event.target.value)}
-          onKeyDown={event => {
-            if (event.nativeEvent.isComposing) return
-            if (event.key === 'Enter') void submit(draft)
-            if (event.key === 'Escape' && draft) clearSearch()
-          }}
-          placeholder={searchPlaceholder(zh)} aria-label={searchPlaceholder(zh)} autoComplete="off" />
-        {draft && <button onClick={clearSearch} aria-label={t('Clear search', '清空搜索')}>
-          <X size={19} />
-        </button>}
-        <button className="voice-button" aria-label={voiceLabel} title={voiceLabel}
-          aria-pressed={voice.listening} onClick={voice.toggle}>
-          <Mic size={22} />
-        </button>
-        <button className="search-submit" aria-label={t('Search', '搜索')} onClick={() => submit(draft)}>
-          <Search size={20} /><span>{t('Search', '搜索')}</span>
-        </button>
-      </div>
-      <button className="ca-ai-toggle" aria-pressed="false" onClick={() => switchMode(true)}>{t('AI mode', 'AI模式')}</button>
     </div>
-    <PersistentFilters catalog={catalog} profile={profile} zh={zh} dietary={dietary} setDietary={setDietary}
-      radiusKm={props.radiusKm} setRadiusKm={value => {
-        if (filters.interpreted?.radiusKm != null) {
-          change({ ...filters, interpreted: { ...filters.interpreted, radiusKm: undefined } })
+    <dialog open className={modal ? 'ca-chat' : 'ca-mode-inline'} aria-label="AI Search"
+      onKeyDown={event => {
+        if (aiMode && !historyMenu.current?.open && event.key === 'Escape' && !event.defaultPrevented &&
+            (event.target as Element).closest('dialog') === event.currentTarget) {
+          event.preventDefault()
+          switchMode(false)
         }
-        setRadiusKm(value)
-      }} />
-    {voice.message && <p className="intent-warning" role="status">{voice.message}</p>}
-    {!query.trim() ? <section className="search-examples">
-      <h2>{t('Try searching', '试试搜索')}</h2>
-      {(zh ? ['芒果', '虾饺', '肠粉'] : ['Mango', 'Shrimp dumplings', 'Rice rolls']).map(suggestion =>
-        <button key={suggestion} onClick={() => { edit(suggestion); input.current?.focus() }}>
-          <ArrowUpRight size={19} aria-hidden="true" />
-          {suggestion}
-          <span aria-hidden="true">{t('Use suggestion', '使用建议')}</span>
-        </button>)}
-    </section> : catalog ? <CatalogSearchResults {...props} catalog={catalog} restore={restore} />
-      : <FixtureResults {...props} />}
+      }}>
+      {modal && <>
+          <details ref={historyMenu} className="ca-chat-menu">
+            <summary aria-label={t('Toggle history sidebar', '展开或收起历史侧边栏')} title={t('Toggle history sidebar', '展开或收起历史侧边栏')}>
+              <PanelLeftOpen className="ca-expand-icon" size={21} aria-hidden="true" />
+              <PanelLeftClose className="ca-collapse-icon" size={21} aria-hidden="true" />
+            </summary>
+            <div className="ca-chat-menu-panel">
+              <button onClick={() => selectHistory()}>{t('New chat', '新对话')}</button>
+              <h2>{t('Chat history', '历史对话')}</h2>
+              {chat.history.map(row => <button key={row.id} title={row.title}
+                aria-current={chat.activeId === row.id ? 'page' : undefined}
+                onClick={() => selectHistory(row.id)}>{row.title}</button>)}
+              {!chat.history.length && <p>{t('No saved conversations yet.', '还没有已保存的对话。')}</p>}
+            </div>
+            <button className="ca-clear-history" onClick={async () => {
+              if (!window.confirm(t('Clear all saved Agent conversations and recommendations in this browser?', '清空此浏览器保存的所有 Agent 对话和推荐记录？'))) return
+              if (await chat.clearHistory()) {
+                selectChatTab(false)
+                setDraft('')
+                setKeyword('')
+              }
+            }}>{t('Clear device history', '清空设备历史')}</button>
+          </details>
+        <div className="ca-chat-topbar">
+          {searchTab && <div className="ca-keyword-entry search-entry" role="search">
+            {searchField(true)}
+            {keywordVoice.message && <small role="status">{keywordVoice.message}</small>}
+          </div>}
+          <div className="ca-view-tabs" role="navigation" aria-label="Search modes">
+            <button aria-current={!searchTab ? "page" : undefined} onClick={() => selectChatTab(false)}>AI Mode</button>
+            <button aria-current={searchTab ? "page" : undefined} onClick={() => selectChatTab(true)}>Search</button>
+            {!searchTab && <button className="ca-return-search" aria-label={t('Return to search results', '返回搜索结果')}
+              title={t('Return to search results', '返回搜索结果')} onClick={() => selectChatTab(true)}>
+              <ArrowRight size={21} aria-hidden="true" />
+            </button>}
+          </div>
+        </div>
+      </>}
+      {!(modal && searchTab) && <header className="ca-mode-nav search-entry">
+        {searchField(false)}
+      </header>}
+      {aiMode && !modal && chat.history.length > 0 && <button className="ca-history-launch" onClick={() => {
+        openHistoryOnMount.current = true
+        setConversationOpen(true)
+      }}>{t('Chat history', '历史对话')}</button>}
+      {modal && chat.storageError && <small role="status">{chat.storageError}</small>}
+      {modal && (searchTab
+        ? <div className="ca-ordinary-results">{ordinaryResults}</div>
+        : chat.conversation)}
+      {modal && !searchTab && voice.message && <p role="status">{voice.message}</p>}
+    </dialog>
+    </div>
+    {!modal && <div className="search-background" inert={aiMode}>{ordinaryResults}</div>}
   </div>
 }
 
