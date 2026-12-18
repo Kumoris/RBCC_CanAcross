@@ -754,40 +754,6 @@ body:has(dialog[open]) { overflow: hidden; }
 }
 .religion-cert-notice svg { flex: none; margin-top: 2px; }
 
-.filter-panel.taste-prefs-panel {
-  width: min(320px, 88vw);
-  padding: 12px;
-}
-.taste-group { margin: 0; padding: 0; border: 0; }
-.taste-group + .taste-group { margin-top: 12px; padding-top: 10px; border-top: 1px solid #efece4; }
-.taste-group legend {
-  font-size: 12px;
-  font-weight: 700;
-  color: #55645c;
-  padding: 0 2px 7px;
-}
-.taste-pill-grid {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 7px;
-}
-.taste-opt-pill {
-  padding: 6px 13px;
-  border-radius: 999px;
-  background: #f8f9f7;
-  border: 1px solid #dce2dd;
-  color: var(--color-ink);
-  font-size: 13px;
-  font-weight: 600;
-  cursor: pointer;
-}
-.taste-opt-pill:hover { border-color: var(--color-teal); color: var(--color-teal); }
-.taste-opt-pill[aria-pressed=true] {
-  background: var(--color-teal);
-  border-color: var(--color-teal);
-  color: white;
-}
-.allergen-grid { margin: 8px 0; }
 .onb-section { display: grid; gap: 14px; }
 .onb-subblock { display: grid; gap: 8px; }
 .onb-subblock h3 { font-size: 14px; font-weight: 700; color: var(--color-ink); }

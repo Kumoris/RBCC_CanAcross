@@ -1,11 +1,10 @@
 import { useCatalogPage } from '../api/useCatalogPage'
 import { Photo } from '../restaurant/presentation'
 import { memo, useEffect, useMemo, useState } from 'react'
-import { Link } from 'react-router-dom'
-import { ArrowUpDown, CircleHelp, Info, MapPin, Settings, Sparkles, Store } from 'lucide-react'
+import { catalogParams, type SectionId } from './filters/model'
+import { ChevronDown, CircleHelp, MapPin, SearchX, Sparkles, Store } from 'lucide-react'
 import { queryDishes, type DishCardItem } from '../api/catalogApi'
-import { formatDistance, useUserLocation } from '../location/LocationProvider'
-import { cuisineName } from '../matching/catalog'
+import { formatDistance, RADIUS_OPTIONS_KM, useUserLocation } from '../location/LocationProvider'
 import type { Profile } from '../profile/guide'
 import type { SharedCatalogFilters } from '../UnifiedFilterBar'
 import { DishDetailSheet } from './DishDetailSheet'
@@ -14,6 +13,7 @@ import './discover-page.css'
 
 type Props = {
   userId: string
+  openFilters: (section: SectionId) => void
   active: boolean
   zh: boolean
   cuisines: string[]
@@ -21,29 +21,15 @@ type Props = {
   sharedFilters: SharedCatalogFilters
 }
 
-export const CatalogDiscover = memo(function CatalogDiscover({ userId, active, zh, cuisines, profile, sharedFilters }: Props) {
-  const { location, radiusKm } = useUserLocation()
+export const CatalogDiscover = memo(function CatalogDiscover({ userId, active, zh, cuisines, profile, sharedFilters, openFilters }: Props) {
+  const { location, radiusKm, setRadiusKm } = useUserLocation()
   const [statusTab, setStatusTab] = useState<'matched' | 'pending'>('matched')
   const [sortBy, setSortBy] = useState<'distance' | 'venue_count'>('distance')
   const [selectedDish, setSelectedDish] = useState<DishCardItem | null>(null)
 
   const queryParams = useMemo(() => ({
-    profile,
-    pausedNeeds: sharedFilters.pausedNeeds,
-    extras: sharedFilters.extras,
-    religionTabooIds: sharedFilters.religionTabooIds,
-    overrideVeg: sharedFilters.veg,
-    overrideVegExtra: sharedFilters.vegExtra,
-    overrideAllergens: sharedFilters.allergens,
+    ...catalogParams(profile, location, { filters: sharedFilters, radiusKm, cuisines }),
     onlyWithVerifiedImage: true,
-    lat: location.latWgs84,
-    lon: location.lonWgs84,
-    radiusKm,
-    cuisines,
-    menuCategories: sharedFilters.menuCategories,
-    intensity: sharedFilters.intensity,
-    flavorPreferences: sharedFilters.flavorPreferences,
-    spiciness: sharedFilters.spiciness,
     statusTab,
     sortBy,
   }), [profile, sharedFilters, location.latWgs84, location.lonWgs84, radiusKm, cuisines, statusTab, sortBy])
@@ -58,64 +44,44 @@ export const CatalogDiscover = memo(function CatalogDiscover({ userId, active, z
 
   const browse = data?.criteria.mode === 'browse'
   const showPending = !browse && statusTab === 'pending'
-  const matchedCount = data?.counts.matched ?? 0
+  const matchedCount = data?.counts.matched ?? '–'
   const pendingCount = data?.counts.pending ?? 0
+  const nextRadius = RADIUS_OPTIONS_KM[RADIUS_OPTIONS_KM.indexOf(radiusKm) + 1]
+  const scope = radiusKm ? zh ? `${radiusKm} km 内` : `within ${radiusKm} km` : zh ? '全广州' : 'across Guangzhou'
+  const canConfirm = !browse && pendingCount > 0 && !showPending
 
   return <>
-    <section aria-live="polite">
-      <div className="match-line">
-        {browse ? (
-          <span>
-            {zh
-              ? `仅浏览（未核对饮食限制）· 共 ${matchedCount} 道广州标准菜`
-              : `Browsing · ${matchedCount} Guangzhou dishes available`}
-          </span>
-        ) : (
-          <div className="status-picker">
-            <button type="button" aria-pressed={!showPending} onClick={() => setStatusTab('matched')}>
-              {zh ? '符合条件' : 'Matches'} · {matchedCount}
+    <section className="fit-results" aria-busy={loading}>
+      <div className="fit-result-row">
+        <div className="fit-tabs" role="group" aria-label={zh ? '匹配状态' : 'Match status'} aria-live="polite">
+          {browse ? <span>{zh ? '仅浏览' : 'Browsing'} ({matchedCount})</span> : <>
+            <button aria-pressed={!showPending} onClick={() => setStatusTab('matched')}>
+              {zh ? '符合条件' : 'Matches'} ({matchedCount})
             </button>
-            {pendingCount > 0 && (
-              <button type="button" aria-pressed={showPending} onClick={() => setStatusTab('pending')}>
-                {zh ? '待核实 / 可调整' : 'To confirm'} · {pendingCount}
-              </button>
-            )}
-          </div>
-        )}
-        <div className="match-line-right">
-          <div className="catalog-sort-bar" role="group" aria-label={zh ? '菜品排序方式' : 'Sort dishes'}>
-            <ArrowUpDown size={13} aria-hidden="true" />
-            <button type="button" aria-pressed={sortBy === 'distance'} onClick={() => setSortBy('distance')}>
-              {zh ? '距离最近' : 'Nearest'}
+            <button aria-pressed={showPending} disabled={!pendingCount && !showPending} onClick={() => setStatusTab('pending')}>
+              {zh ? '待核实' : 'To confirm'} ({data ? pendingCount : '–'})
             </button>
-            <button type="button" aria-pressed={sortBy === 'venue_count'} onClick={() => setSortBy('venue_count')}>
-              {zh ? '在售餐厅最多' : 'Most venues'}
-            </button>
-          </div>
-          <Link to="/settings"><Settings size={15} />{zh ? '修改偏好' : 'Preferences'}</Link>
+          </>}
         </div>
+        <label className="fit-sort">
+          <span>{zh ? '排序方式' : 'Sort by:'}</span>
+          <strong>{sortBy === 'distance' ? zh ? '距离最近' : 'Nearest' : zh ? '在售餐厅最多' : 'Most venues'}</strong>
+          <ChevronDown size={16} />
+          <select aria-label={zh ? '菜品排序方式' : 'Sort dishes'} value={sortBy}
+            onChange={e => setSortBy(e.target.value === 'distance' ? 'distance' : 'venue_count')}>
+            <option value="distance">{zh ? '距离最近' : 'Nearest'}</option>
+            <option value="venue_count">{zh ? '在售餐厅最多' : 'Most venues'}</option>
+          </select>
+        </label>
       </div>
-
-      <p className="scope">
-        {cuisines.length > 0 && <strong>{cuisines.map(id => cuisineName(id, zh)).join(' / ')} · </strong>}
-        <span className="dish-notice">
-          <Info size={14} aria-hidden="true" />
-          {sortBy === 'venue_count'
-            ? (zh
-                ? `当前仅展示已配齐实拍菜品图的广州经典菜，已按${radiusKm ? `「${location.labelZh}」${radiusKm} km 内` : '全广州'}在售餐厅数量由多到少排序。`
-                : `Showing dishes with verified photos, sorted by most serving venues${radiusKm ? ` within ${radiusKm} km of ${location.labelEn}` : ' across Guangzhou'}.`)
-            : (zh
-                ? `当前仅展示已配齐实拍菜品图的广州经典菜，按距「${location.labelZh}」最近在售门店由近到远排序${radiusKm ? `（半径 ${radiusKm} km）` : '（全广州）'}。`
-                : `Showing dishes with verified dish photos only, sorted nearest-first from ${location.labelEn}${radiusKm ? ` (within ${radiusKm} km)` : ' (all Guangzhou)'}.`)}
-        </span>
+      <p className="fit-scope">
+        <MapPin size={14} />{zh ? location.labelZh : location.labelEn} · {scope} · {zh ? '仅展示有实拍图的菜品' : 'Verified photos only'}
+        {showPending && <span>{zh ? '请向餐厅核实配料或制作方式。' : 'Confirm ingredients or preparation with the restaurant.'}</span>}
       </p>
-
       {error && <p className="sheet-error" role="alert">{error}</p>}
 
-      {loading && !items.length ? (
-        <div className="empty-results">
-          <p>{zh ? '正在按距离检索附近广州美食…' : 'Loading nearby Guangzhou dishes…'}</p>
-        </div>
+      {loading ? (
+        <div className="fit-empty" role="status">{zh ? '正在查找附近菜品…' : 'Finding nearby dishes…'}</div>
       ) : items.length > 0 ? <>
         <div className="cards grid sm:grid-cols-2 lg:grid-cols-3">
           {items.map(item => <CatalogDishCard key={item.dishId} item={item} zh={zh} browse={browse}
@@ -133,17 +99,26 @@ export const CatalogDiscover = memo(function CatalogDiscover({ userId, active, z
             </button>
           </div>
         )}
-      </> : (
-        <div className="empty-results">
-          <Store size={25} />
-          <h2>{zh ? '当前范围与条件下暂无匹配菜品' : 'No matching dishes in this radius'}</h2>
-          <p>{zh ? '可尝试扩大附近距离半径、清空筛选条件，或查看「待核实」菜品。' : 'Try widening the distance radius, clearing filters, or checking “To confirm”.'}</p>
-          {!browse && pendingCount > 0 && statusTab === 'matched' && (
-            <button type="button" onClick={() => setStatusTab('pending')}>
-              {zh ? `查看待核实菜品（${pendingCount}）` : `See dishes to confirm (${pendingCount})`}
-            </button>
-          )}
-          <Link to="/settings">{zh ? '查看饮食偏好' : 'Review preferences'}</Link>
+      </> : data && !showPending && (
+        <div className="fit-empty">
+          <SearchX size={30} />
+          <h2>{zh ? scope + (canConfirm ? '暂无已确认符合条件的菜品' : '暂无匹配菜品')
+            : (canConfirm ? 'No confirmed matches ' : 'No matching dishes ') + scope}</h2>
+          <p>{canConfirm
+            ? zh ? `${pendingCount} 道菜可能符合需求，部分配料或制作信息仍需核实。`
+              : `${pendingCount} ${pendingCount === 1 ? 'dish' : 'dishes'} may match your needs, but some details still need confirmation.`
+            : zh ? '可调整口味或菜系，保留饮食要求。' : 'Try a different taste or cuisine while keeping your dietary needs.'}</p>
+          <div>
+            {canConfirm && <button className="fit-primary" onClick={() => setStatusTab('pending')}>
+              {zh ? `查看 ${pendingCount} 道待核实菜品` : `View ${pendingCount} ${pendingCount === 1 ? 'dish' : 'dishes'} to confirm`}
+            </button>}
+            {nextRadius !== undefined && <button onClick={() => setRadiusKm(nextRadius)}>
+              {nextRadius ? zh ? `扩大至 ${nextRadius} km` : `Expand to ${nextRadius} km` : zh ? '扩大至全广州' : 'Search all Guangzhou'}
+            </button>}
+            {!canConfirm && <button onClick={() => openFilters(cuisines.length ? 'cuisine' : 'taste')}>
+              {cuisines.length ? zh ? '调整菜系' : 'Adjust cuisine' : zh ? '调整口味' : 'Adjust taste'}
+            </button>}
+          </div>
         </div>
       )}
     </section>
