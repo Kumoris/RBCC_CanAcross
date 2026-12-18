@@ -1,6 +1,6 @@
 import { LandingEntry } from './landing/LandingEntry'
 import { fromGuide, toGuide } from './profile/guide'
-import { Activity, lazy, StrictMode, Suspense, useEffect, useMemo, useRef, useState } from 'react'
+import { Activity, lazy, StrictMode, Suspense, useEffect, useMemo, useState } from 'react'
 import { createRoot } from 'react-dom/client'
 import { BrowserRouter, Link, NavLink, Route, Routes, useLocation, useNavigate } from 'react-router-dom'
 import { ArrowLeft, ChevronDown, House, IdCard, Search, Settings } from 'lucide-react'
@@ -86,7 +86,6 @@ function App() {
   const fromCard = origin?.fromDietaryCard === true
   const [editing, setEditing] = useState(false)
   const visit = useRestaurantVisit()
-  const search = useRef<SearchVisit | null>(null)
   const { userId, change, onCard, clearTaste } = visit
   // Let a first-time visitor open a shared restaurant URL in browse mode.
   const [direct, setDirect] = useState(visit.onDetail || visit.fromDetails || visit.tasteHome)
@@ -103,6 +102,7 @@ function App() {
   const profile = useMemo(() => effectiveProfile(user, state.profile), [user, state.profile])
   // Keep temporary filters in memory across list/detail visits, scoped to the active answers.
   const scope = JSON.stringify([userId, profile.answers])
+  const search = useMemo<{ current: SearchVisit | null }>(() => ({ current: null }), [scope])
   const [session, setSession] = useState(() => ({ scope, filters: filtersFromProfile(profile) }))
   if (session.scope !== scope) setSession({ scope, filters: filtersFromProfile(profile) })
   function switchLanguage() {
@@ -114,12 +114,14 @@ function App() {
   // Keep additional checks on the restaurant opened from this exact search.
   // Only the history key travels with the link. Dietary data stays in memory.
   const source = search.current
-  const searchIntent = visit.fromSearch && source?.key === origin?.searchKey && source?.userId === user.id
-    ? source.filters.interpreted : undefined
-  const searchNeeds = useMemo(() => catalogSearchNeeds(profile, searchIntent), [profile, searchIntent])
+  const searchVisit = visit.fromSearch && source?.key === origin?.searchKey && source?.userId === user.id
+    ? source : undefined
+  const searchIntent = searchVisit?.filters.interpreted
+  const dietary = searchVisit?.dietary
+  const searchNeeds = useMemo(() => catalogSearchNeeds(profile, searchIntent, dietary), [profile, searchIntent, dietary])
   const loading = <div className="loading-profile"><img src="/bowl.svg" alt="Beyond the Menu" /></div>
   if (state.sync === 'loading') return loading
-  const activeProfile = searchProfile(profile, searchIntent)
+  const activeProfile = searchProfile(profile, searchIntent, dietary)
   const fromList = visit.onDetail && (visit.fromDiscover || origin?.tasteList) && (origin?.tasteList?.userId ?? origin?.discoverUser) === userId
   const detailNeeds = fromList ? session.filters : undefined
   const firstVisit = state.showGuide && !direct && !onCard && !fromCard
@@ -167,7 +169,8 @@ function App() {
               </button>}
               <SettingsPage editGuide={() => setEditing(true)} key={userId} {...picker} state={state} setDemoLanguage={setDemoLanguage} fromCard={fromCard} />
             </>} />
-            <Route path="/search" element={catalog === undefined ? loading : <SearchPage catalog={catalog} key={userId} userId={userId} zh={zh} visit={search} />} />
+            <Route path="/search" element={catalog === undefined ? loading : <SearchPage catalog={catalog} key={scope}
+              initialDietary={catalog ? session.filters : undefined} userId={userId} zh={zh} visit={search} />} />
           </Routes>}
         </EligibilityProvider>
       </main>

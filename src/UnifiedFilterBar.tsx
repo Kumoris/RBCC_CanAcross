@@ -1,6 +1,7 @@
 import { lazy, Suspense, useEffect, useRef, useState } from 'react'
 import { Check, ChevronDown, Coffee, LayoutGrid, ListChecks, MapPin, Shield, SlidersHorizontal, Utensils, X } from 'lucide-react'
-import { RADIUS_OPTIONS_KM, useUserLocation } from './location/LocationProvider'
+import { LocationButton } from './LocationButton'
+import { RADIUS_OPTIONS_KM, useUserLocation, type RadiusKm } from './location/LocationProvider'
 import { sections } from './discover/filters/sections'
 import type { FilterContext } from './discover/filters/FilterDialog'
 import { filterChoices, type SectionId, type Selection } from './discover/filters/model'
@@ -12,8 +13,12 @@ const FilterDialog = lazy(() => import('./discover/filters/FilterDialog').then(m
 
 const shortcutIcons = { diet: ListChecks, allergies: Shield, taste: Coffee, cuisine: Utensils, category: LayoutGrid, distance: MapPin }
 
-function DistanceMenu({ zh }: { zh: boolean }) {
-  const { radiusKm, setRadiusKm } = useUserLocation()
+export function DistanceMenu({ zh, search }: {
+  zh: boolean
+  search?: { radiusKm: RadiusKm; setRadiusKm: (radius: RadiusKm) => void }
+}) {
+  const saved = useUserLocation()
+  const { radiusKm, setRadiusKm } = search ?? saved
   const trigger = useRef<HTMLButtonElement>(null)
   const menu = useRef<HTMLDivElement>(null)
   const [open, setOpen] = useState(false)
@@ -37,11 +42,11 @@ function DistanceMenu({ zh }: { zh: boolean }) {
     }
   }, [open])
   return <div className="fit-radius" onKeyDown={e => {
-    if (!open) return
+    if (!open || menu.current?.querySelector('dialog[open]')) return
     if (e.key === 'Escape') close()
     if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
       e.preventDefault()
-      const items = Array.from(menu.current!.querySelectorAll('button'))
+      const items = Array.from(menu.current!.querySelectorAll<HTMLButtonElement>(':scope > button'))
       const index = items.findIndex(item => item === document.activeElement)
       const step = e.key === 'ArrowDown' ? 1 : -1
       items[(index + step + items.length) % items.length].focus()
@@ -53,7 +58,9 @@ function DistanceMenu({ zh }: { zh: boolean }) {
       setOpen(!open)
     }}>
       <MapPin size={18} />
-      {radiusKm ? zh ? `${radiusKm} km 内` : `Within ${radiusKm} km` : zh ? '全广州' : 'All Guangzhou'}
+      {search && <span className="search-place">{zh ? saved.location.labelZh : saved.location.labelEn}</span>}
+      {search && <span>·</span>}
+      {radiusKm && search ? radiusKm + ' km' : radiusKm ? zh ? `${radiusKm} km 内` : `Within ${radiusKm} km` : zh ? '全广州' : 'All Guangzhou'}
       <ChevronDown size={16} />
     </button>
     {open && <div className="fit-menu" data-above={above} ref={menu} role="group" aria-label={zh ? '距离' : 'Distance'}>
@@ -61,6 +68,7 @@ function DistanceMenu({ zh }: { zh: boolean }) {
         onClick={() => { setRadiusKm(km); close() }}>
         {km ? `${km} km` : zh ? '全广州' : 'All Guangzhou'}{km === radiusKm && <Check size={16} />}
       </button>)}
+      {search && <LocationButton zh={zh} onClose={close} />}
     </div>}
   </div>
 }

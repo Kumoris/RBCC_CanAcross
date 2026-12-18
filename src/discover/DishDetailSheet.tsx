@@ -10,7 +10,7 @@ import '../restaurant/restaurant.css'
 
 type Props = {
   userId: string
-  radiusOverride?: number
+  radiusOverride?: number | null
   cuisines?: string[]
   dishId: string
   /** If opened from inside a restaurant page, pass the already-loaded dish detail directly */
@@ -46,7 +46,7 @@ export function DishDetailSheet({
   const dialog = useRef<HTMLDialogElement>(null)
   const navigate = useNavigate()
   const { location, radiusKm: defaultRadius } = useUserLocation()
-  const radiusKm = radiusOverride ?? defaultRadius
+  const radiusKm = radiusOverride === undefined ? defaultRadius : radiusOverride
   const { key, pathname } = useLocation()
   const [detail, setDetail] = useState<DishDetailResponse | null>(null)
   const [loading, setLoading] = useState(!preloadedDish || showNearbyVenues)

@@ -26,6 +26,20 @@ describe('Guangzhou search and saved answers', () => {
     expect(profile.answers.allergy).toEqual(['牛奶'])
   })
 
+  it('applies the same temporary needs and request-specific exclusions to dishes and venues', () => {
+    const profile = buildProfile(fallbackInfo, normalizeAnswers({ allergy: ['牛奶'], avoid: ['不吃牛肉'] }))
+    const dietary = { ...filtersFromProfile(profile), veg: '纯素', extras: ['pork'], pausedNeeds: ['diet:不吃牛肉'] }
+    const filters = intentFilters({ intent: 'dishes', extras: ['pork', 'beef'], additionalAllergens: ['花生'] }, true)
+    const params = catalogSearchParams(profile, '', filters, dietary)
+    for (const query of [params.dishes, params.venues]) {
+      expect(query).toMatchObject({ extras: ['pork', 'beef'], overrideVeg: '纯素', pausedNeeds: dietary.pausedNeeds,
+        overrideAllergens: ['牛奶', '花生'] })
+    }
+    expect(dietary.allergens).toEqual(['牛奶'])
+    expect(dietary.extras).toEqual(['pork'])
+    expect(profile.answers.veg).toBe('')
+  })
+
   it('round-trips old and new preferences without inferring religion from certification', () => {
     const original = buildProfile(fallbackInfo, normalizeAnswers({
       completed: ['diet', 'taste'], avoid: ['餐厅须有清真认证', '不吃猪肉'], porkDetails: ['猪油'],

@@ -53,8 +53,10 @@ function venueMatch(r: Restaurant, keyword: string) {
 export type DishHit = DishResult & { restaurant: Restaurant; restaurantId: string; score: number }
 type VenueHit = RestaurantResult & { score: number; signatureOnly: boolean }
 
-function group<T extends { score: number; status: DishResult['status'] }>(hits: T[], filtered: T[]) {
+function group<T extends { score: number; status: DishResult['status']; restaurantId: string }>(hits: T[], filtered: T[], nearest?: boolean) {
   const ranked = filtered.filter(row => row.status !== 'EXCLUDED').sort((a, b) => b.score - a.score)
+  if (nearest) ranked.sort((a, b) =>
+    (previewDistanceMeters[a.restaurantId] ?? Infinity) - (previewDistanceMeters[b.restaurantId] ?? Infinity))
   return {
     matches: ranked.filter(row => row.status === 'MATCHED'),
     pending: ranked.filter(row => row.status === 'NEEDS_CONFIRMATION'),
@@ -64,7 +66,7 @@ function group<T extends { score: number; status: DishResult['status'] }>(hits: 
 }
 
 export function searchCatalog(result: MatchingResult, ingredients: ReadonlyMap<string, Ingredient>,
-  query: string, filters: SearchFilters = noFilters) {
+  query: string, filters: SearchFilters = noFilters, options?: { radiusKm: number | null; nearest: boolean }) {
   const { interpreted, cuisines, districts } = filters
   const keyword = normalize(interpreted ? interpreted.search ?? '' : query)
   const dishes = new Map<string, DishHit>()
@@ -85,12 +87,15 @@ export function searchCatalog(result: MatchingResult, ingredients: ReadonlyMap<s
   }
   const food = [...dishes.values()]
   const places = [...restaurants.values()]
+  function withinRadius(restaurant: Restaurant) {
+    const radius = interpreted?.radiusKm ?? options?.radiusKm
+    if (radius == null) return true
+    const meters = restaurant.mock ? previewDistanceMeters[restaurant.id] : undefined
+    return meters != null && meters <= radius * 1000
+  }
   function matchesPlace(restaurant: Restaurant, dish?: Dish) {
     if (districts.length && !districts.includes(restaurant.district ?? '')) return false
-    if (interpreted?.radiusKm != null) {
-      const meters = restaurant.mock ? previewDistanceMeters[restaurant.id] : undefined
-      if (meters == null || meters > interpreted.radiusKm * 1000) return false
-    }
+    if (!withinRadius(restaurant)) return false
     if (!cuisines.length) return true
     const tags = searchCuisines(restaurant)
     if (!interpreted) return tags.some(id => cuisines.includes(id))
@@ -102,7 +107,7 @@ export function searchCatalog(result: MatchingResult, ingredients: ReadonlyMap<s
   // For interpreted requests, a menu preference must match an eligible
   // dish at the venue, never an excluded dish or a signature listing.
   const filtered = filterDishes(food, filters.dishes, searchDimensions).filter(({ dish, restaurant }) =>
-    !interpreted || matchesPlace(restaurant, dish) && matchesTaste(dish, ingredients, interpreted))
+    !interpreted ? withinRadius(restaurant) : matchesPlace(restaurant, dish) && matchesTaste(dish, ingredients, interpreted))
   const needsMenu = interpreted && (interpreted.intensity || interpreted.spiciness ||
     Object.values(filters.dishes).some(values => values.length))
   const menuMatches = new Set<string>()
@@ -114,8 +119,8 @@ export function searchCatalog(result: MatchingResult, ingredients: ReadonlyMap<s
   const venues = places.filter(venue => matchesPlace(venue.restaurant) && (!needsMenu || menuMatches.has(venue.restaurantId)))
   return {
     hasKeyword: !!keyword,
-    dishes: group(food, filtered),
-    restaurants: group(places, venues),
+    dishes: group(food, filtered, options?.nearest),
+    restaurants: group(places, venues, options?.nearest),
   }
 }
 
