@@ -21,12 +21,3 @@
 .cap-error {display:flex;gap:6px;font-size:14px;color:#ae3727}
 .cap-error svg {flex-shrink:0}
 @media(max-width:460px){.cap-example {gap:8px;padding:8px}.cap-example img {width:40px;height:43px}.cap-example button {padding:7px}.cap-example b {font-size:13px}.cap-commands button {font-size:13px}}
-
-.cap-zoom { position:absolute; left:10px; bottom:10px; display:flex; align-items:center; gap:6px; background:#fffdf9; padding:8px 12px; color:var(--brown); border-radius:22px; box-shadow:0 1px 6px #32190526; font-weight:670; font-size:13px }
-.cap-viewer { width:min(1100px,94vw); margin:auto; background:var(--cream); color:var(--ink); border-radius:16px; padding:12px }
-.cap-viewer::backdrop { background:#24180dc9 }
-.cap-viewer>div,.cap-viewer button { display:flex; gap:8px; align-items:center; justify-content:space-between }
-.cap-viewer button { padding:10px; font-size:14px; font-weight:650 }
-.cap-viewer section { max-height:76vh; overflow:auto }
-.cap-viewer img { margin:auto; max-height:75vh; width:100%; object-fit:contain }
-.cap-viewer img.large { max-height:none; max-width:none; width:max(140%,960px) }

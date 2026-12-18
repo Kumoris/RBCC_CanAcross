@@ -6,4 +6,10 @@ dist
 .env
 .env.*
 *.local
+**/.env
+**/.env.*
+**/*.local
+merchant/screenshots
+merchant/CanAcross-Merchant*.html
+backend/merchant-dist
 backend/data

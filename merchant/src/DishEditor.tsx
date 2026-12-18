@@ -1,3 +1,4 @@
+import { aiEnabled } from './ai/enabled'
 import {media} from './media'
 import { useState } from 'react'
 import {
@@ -5,6 +6,7 @@ import {
   FileImage, Mic, NotebookPen, Sparkles, Soup,
 } from 'lucide-react'
 import { Capture } from './Capture'
+import { AnalyzeDishText, AnalyzePhoto, PhotoQuestion } from './ai/DishAssistant'
 import { categories, category, facts } from './model'
 import type { Category, Dish, DishProps, Fact, Input, Status, T } from './model'
 import { applyDishSample, applyOilReply, displayValue, fixtureLabel, reviewDish, supportsDishSample, replaceDishSource } from './dishReview'
@@ -91,10 +93,15 @@ export function DishEditor({ t, dish, dishes, initialMode, onChange, onSave, onC
   const [existing] = useState(() => dishes.some(item => item.id === dish.id))
   const update = (patch: Partial<Dish>) => onChange({ ...dish, ...patch, status:'draft' })
   const { duplicate, invalidName, invalidPrice, conflicts, pending, verified } = reviewDish(dish, dishes)
-  const current = conflicts[0] ?? pending.find(key => !skipped.includes(key))
+  const followUp = dish.textReview?.question
+  const suggestedQuestion = pending.find(key => key===followUp?.field && !dish.details[key]?.value.trim() && !skipped.includes(key))
+  const current = conflicts[0] ?? suggestedQuestion ?? pending.find(key => !skipped.includes(key))
+  const missingBasic = !conflicts.length && followUp &&
+    ((followUp.field==='price' && invalidPrice) || (followUp.field==='name' && invalidName)) ? followUp : undefined
   const simulated = dish.input.demo && dish.input.photo === '/images/rolls.webp'
+  const hasDescription = !dish.input.demo && !!dish.input.text?.trim()
   const replaceSample = (input: Input) => {
-    if (!supportsDishSample(dish)) return setWrongSample(true)
+    if (dish.photoReview || dish.textReview || !supportsDishSample(dish)) return setWrongSample(true)
     setWrongSample(false)
     setSkipped([])
     setVoice(false)
@@ -112,26 +119,33 @@ export function DishEditor({ t, dish, dishes, initialMode, onChange, onSave, onC
     if (invalidName || duplicate) return focusEditor(duplicate && !dish.nameZh ? 'de-en' : 'de-zh')
     if (invalidPrice) return focusEditor('de-price')
     if (conflicts.length) return focusEditor('fact-' + conflicts[0])
-    onSave({ ...dish, nameZh:dish.nameZh.trim(), nameEn:dish.nameEn.trim(), price:dish.price.trim(), status:'saved' })
+    const {textReview:_,...reviewed}=dish
+    onSave({ ...reviewed, nameZh:dish.nameZh.trim(), nameEn:dish.nameEn.trim(), price:dish.price.trim(), status:'saved' })
   }
   return <section className="de-shell">
     <button type="button" className="back" onClick={onClose}><ArrowLeft size={17}/>{t('返回','Back')}</button>
     <div className="de-title">
       <h1>{existing ? t('编辑菜品','Edit dish') : t('添加菜品','Add a dish')}</h1>
       {dish.demo && <span className="de-tag suggested"><Sparkles size={14}/>{t('模拟演示','Demo')}</span>}
+      {dish.photoReview && <span className="de-tag suggested"><Sparkles size={14}/>{t('AI 照片分析','AI photo analysis')}</span>}
+      {dish.textReview && <span className="de-tag suggested"><Sparkles size={14}/>{t('AI 文字分析','AI text analysis')}</span>}
     </div>
     <div className="de-grid">
       <div className="de-stack">
         <section className="panel de-card de-source">
           <h2><FileImage size={20}/>{t('菜品素材','Dish source')}</h2>
           <Capture t={t} initialMode={initialMode} kind="dish" value={{ ...dish.input, photo: dish.input.photo || dish.image, demo: dish.input.demo ?? dish.demo }}
+            photoAction={aiEnabled ? <AnalyzePhoto {...{dish,t,onChange}}/> : undefined}
+            textAction={aiEnabled ? <AnalyzeDishText {...{dish,t,onChange}}/> : undefined}
+            hideSample={Boolean(dish.photoReview || dish.textReview)}
             onChange={input => {
+              setWrongSample(false)
               setVoice(false)
               setApplied(false)
               onChange(replaceDishSource(dish, input))
             }}
             onDemo={replaceSample} />
-          {wrongSample && !supportsDishSample(dish) && <p role="alert" className="de-error">
+          {wrongSample && <p role="alert" className="de-error">
             {t('此样例仅演示鲜虾肠粉。请新建菜品后试用，以免混入当前配方。',
               'This example is for shrimp rice rolls. Try it in a new dish to keep this recipe separate.')}
           </p>}
@@ -142,11 +156,18 @@ export function DishEditor({ t, dish, dishes, initialMode, onChange, onSave, onC
             <span className="de-count">{verified.length} / {facts.length}</span>
           </div>
           <div className="de-track" aria-hidden><span style={{width: (verified.length / facts.length * 100) + '%'}}/></div>
+          {missingBasic ? <div className="ai-question" aria-live="polite">
+            <p className="de-question">{t(missingBasic.zh,missingBasic.en)}</p>
+            <button type="button" className="de-link" onClick={()=>focusEditor(missingBasic.field==='price'?'de-price':'de-zh')}>
+              {missingBasic.field==='price' ? t('填写价格','Add price') : t('填写菜名','Add dish name')} →
+            </button>
+          </div> : dish.photoReview ? <PhotoQuestion {...{dish,t,onChange}} label={t(...fields[dish.photoReview.question.field])}
+            focus={()=>focusEditor('fact-' + dish.photoReview!.question.field)} /> : <>
           <div aria-live="polite">
             {applied && <p className="de-notice">{t('已更新用油、酱料和过敏原建议，请逐项核对。','Review the updated suggestions for oil, sauces and allergens.')}</p>}
             <p className="de-question">{current
               ? conflicts.length ? t('新建议与原记录有差异，请核对', 'Resolve the conflicting entry for ') + t(...fields[current]) + t('。', '.')
-                : t(...questions[current])
+                : suggestedQuestion && followUp ? t(followUp.zh,followUp.en) : t(...questions[current])
               : pending.length ? t('其余项目已留待核实。', 'The remaining items are set aside for review.')
                 : t('本次配料与厨房信息已核对完毕。','You’ve reviewed the ingredient and kitchen information.')}</p>
           </div>
@@ -175,20 +196,23 @@ export function DishEditor({ t, dish, dishes, initialMode, onChange, onSave, onC
               }}>{t('应用回答', 'Apply reply')}<ArrowRight size={15}/></button>
             </div>}
           </>}
+          </>}
         </section>
       </div>
       <div className="de-stack">
         <section className="panel de-card de-basic">
           <h2><NotebookPen size={20}/>{t('菜品信息', 'Dish details')}</h2>
+          {dish.textReview ? <p className="ai-summary">{t('请核对菜品信息和配料，已有内容已保留。','Review the dish and ingredients. Existing entries were preserved.')}</p>
+            : dish.photoReview && <p className="ai-summary">{t('AI 建议可直接修改，请按本店售价填写价格。','Edit the AI suggestions and enter your own price.')}</p>}
           <div className="de-basics">
             <label className="field">{t('中文菜名', 'Chinese name')}
-              <input id="de-zh" value={dish.nameZh} placeholder="鲜虾肠粉" onChange={e => update({nameZh:e.target.value})}/>
+              <input id="de-zh" value={dish.nameZh} placeholder={hasDescription ? t('填写中文菜名','Chinese dish name') : '鲜虾肠粉'} onChange={e => update({nameZh:e.target.value})}/>
             </label>
             <label className="field">{t('英文菜名', 'English name')}
-              <input id="de-en" value={dish.nameEn} placeholder="Shrimp Rice Rolls" onChange={e => update({nameEn:e.target.value})}/>
+              <input id="de-en" value={dish.nameEn} placeholder={hasDescription ? t('如有，请填写英文菜名','English name, if available') : 'Shrimp Rice Rolls'} onChange={e => update({nameEn:e.target.value})}/>
             </label>
             <label className="field">{t('价格（元）', 'Price (CNY)')}
-              <input id="de-price" inputMode="decimal" value={dish.price} placeholder="15.00" onChange={e => update({price:e.target.value.normalize('NFKC').replace(/^¥\s*/, '').replace(/\s*元$/, '')})} />
+              <input id="de-price" inputMode="decimal" value={dish.price} placeholder={dish.photoReview || hasDescription ? t('请填写售价','Enter price') : '15.00'} onChange={e => update({price:e.target.value.normalize('NFKC').replace(/^¥\s*/, '').replace(/\s*元$/, '')})} />
             </label>
             <label className="field">{t('分类', 'Category')}
               <select value={dish.category} onChange={e => update({category:e.target.value as Category})}>

@@ -1,4 +1,5 @@
 import {blankDish,facts,type Batch,type Dish,type Store,type Category,type T} from './model'
+import type {Conversation} from './ai/assistant'
 import { refreshStoreExample } from './storeFlow'
 
 export type Data = {
@@ -8,6 +9,7 @@ export type Data = {
   batch:Batch
   store:Store
   storeDraft?:Store
+  conversations?:Conversation[]
 }
 
 export function seed():Data {
@@ -16,7 +18,7 @@ export function seed():Data {
     return {...blankDish(),id,nameZh,nameEn,price,category,image,details:details??{},status:details?'draft':'saved',demo:true,input:{photo:image,demo:true}}
   }
   return {
-    lang:'zh', store:{nameZh:'榕记点心',nameEn:'Rong Ji Dim Sum',spend:'40',address:'',phone:'',hours:'',cuisine:'',kitchen:'',certification:'',evidence:'',confirmed:false,step:0,input:{}},
+    lang:'zh', store:{nameZh:'榕记点心',nameEn:'Rong Ji Dim Sum',spend:'40',address:'',phone:'',hours:'',cuisine:'',kitchen:'',certification:'',evidence:'',confirmed:false,step:0,input:{},initialExample:true},
     drafts:[
       item('chow-fun','干炒牛河','Beef Chow Fun','32','rice',{cookingOil:{value:'',status:'unknown'}}),
       item('tarts','酥皮蛋挞','Flaky Egg Tarts','16','dessert',{allergens:{value:'鸡蛋、牛奶 / Egg, milk',status:'suggested'}}),
@@ -55,6 +57,9 @@ export function updateDish(data:Data,item:Dish,saved=false):Data{
 }
 export function hasBatch(b:Batch){
   return Boolean(b.rows.length||b.input.text||b.input.photo||b.input.audio)
+}
+export function pendingCount(data:Data){
+  return data.drafts.length+Number(hasBatch(data.batch))+Number(!!data.storeDraft)+(data.conversations?.length??0)
 }
 export function chooseTask(raw:string){
   if(/门店|店铺|电话|营业|地址|餐厅|商户|商家|店名|store|hours|shop|restaurant|address/i.test(raw))return 'store'

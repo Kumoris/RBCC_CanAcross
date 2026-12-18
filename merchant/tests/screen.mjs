@@ -1,8 +1,10 @@
 import {createRequire} from 'node:module'
 import {existsSync} from 'node:fs'
+import {homedir} from 'node:os'
 import assert from 'node:assert/strict'
 const require=createRequire(import.meta.url)
-const lib=require('playwright')
+let lib
+try{lib=require('playwright')}catch{lib=require(homedir()+'/.cache/codex-runtimes/codex-primary-runtime/dependencies/node/node_modules/playwright')}
 const mac='/Applications/Google Chrome.app/Contents/MacOS/Google Chrome'
 export const base=process.env.APP_URL||'http://localhost:5186/'
 assert.ok(['localhost','127.0.0.1','[::1]'].includes(new URL(base).hostname))

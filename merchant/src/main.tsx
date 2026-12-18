@@ -7,13 +7,13 @@ import '@fontsource-variable/dm-sans'
 import '@fontsource-variable/fraunces'
 import './styles.css'
 import { uid, blankDish, type Kind, type Mode, type T, type Input } from './model'
-import { seed, persist, loadData, nameOf, hasBatch, updateDish, type Data } from './data'
+import { seed, persist, loadData, nameOf, pendingCount, updateDish, type Data } from './data'
 import { Dashboard, Review } from './Home'
 import { Menu, MyStore } from './Management'
 import { DishEditor } from './DishEditor'
 import { MenuImport } from './MenuImport'
 import { StoreGuide } from './StoreGuide'
-import { canLoadExample } from './storeFlow'
+import { canLoadExample, captureStore } from './storeFlow'
 
 function App({initial,failed}:{initial:Data;failed:boolean}) {
   const [data,showData]=useState(initial)
@@ -44,9 +44,7 @@ function App({initial,failed}:{initial:Data;failed:boolean}) {
   const existing=drafts.find(item=>item.id===id)||dishes.find(item=>item.id===id)
   const dish=existing||{...blankDish(),id}
   const combined=[...drafts,...dishes]
-  // The dashboard's example identity is not evidence for a new store.
-  const editingStore=data.storeDraft ?? (canLoadExample(store) ? {...store,nameZh:'',nameEn:'',spend:''} : store)
-  const pending=drafts.length+Number(hasBatch(batch))+Number(!!data.storeDraft)
+  const pending=pendingCount(data)
   const topPage=page==='/setup'?'/store':id||page==='/import'||page==='/review'?'/menu':page
   const navItems=[['/',House,t('首页','Home')],['/menu',BookOpen,t('菜单','Menu')],['/store',Store,t('我的门店','My store')]] as const
   const from=location.state?.from
@@ -55,7 +53,8 @@ function App({initial,failed}:{initial:Data;failed:boolean}) {
     clearTimeout(timer.current);setMessage(text)
     timer.current=window.setTimeout(()=>setMessage(''),2100)
   }
-  useEffect(()=>{window.scrollTo({top:0,behavior:'instant'})},[page])
+  const chatId=page==='/'?new URLSearchParams(location.search).get('chat'):null
+  useEffect(()=>{window.scrollTo({top:0,behavior:'instant'})},[page,chatId])
   useEffect(()=>{
     document.documentElement.lang=t('zh-CN','en')
     document.title='CanAcross Merchant · '+t('商家工作台','Merchant workspace')
@@ -64,11 +63,16 @@ function App({initial,failed}:{initial:Data;failed:boolean}) {
     const key=uid()
     const next=kind==='dish'?'/dish/'+key:kind==='menu'?'/import':'/setup'
     if(text){
-      const append=(input:Input)=>({...input,text:[input.text,text].filter(Boolean).join('\n'),demo:false})
+      const append=(input:Input)=>input.demo ? {text,demo:false} : {...input,text:[input.text,text].filter(Boolean).join('\n'),demo:false}
       if(kind==='dish')setData(updateDish(data,{...blankDish(),id:key,input:{text}}))
-      if(kind==='menu')setData({...data,batch:{...batch,input:append(batch.input)}})
+      if(kind==='menu'){
+        const hasSample=batch.rows.some(row=>row.dish.demo)
+        if(hasSample && !confirm(t('使用新文字会替换本批样例菜品，继续吗？','Replace the sample review list with your text?')))return
+        setData({...data,batch:hasSample ? {input:{text},rows:[]} : {...batch,input:append(batch.input)}})
+      }
       if(kind==='store'){
-        setData({...data,storeDraft:{...editingStore,input:append(editingStore.input),confirmed:false}})
+        const edit=data.storeDraft||store
+        setData({...data,storeDraft:captureStore(edit,append(edit.input))})
       }
     }
     navigate(next,{state:{mode,from:page+location.search}})
@@ -91,7 +95,7 @@ function App({initial,failed}:{initial:Data;failed:boolean}) {
     <main className="shell" data-storage={error?"error":saving?"writing":"ready"}>
       {error&&<p role="alert" className="storage-alert"><AlertTriangle size={18}/>{t('浏览器无法保存，刷新前请检查存储空间及权限。','Local save failed. Check storage and permissions before refreshing.')}</p>}
       <Routes>
-        <Route path="/" element={<Dashboard {...shared}/>}/>
+        <Route path="/" element={<Dashboard key={chatId} {...shared} chatId={chatId}/>}/>
         <Route path="/review" element={<Review {...shared}/>}/>
         <Route path="/menu" element={<Menu {...shared}/>}/>
         <Route path="/store" element={<MyStore {...shared} reset={reset}/>}/>
@@ -101,7 +105,7 @@ function App({initial,failed}:{initial:Data;failed:boolean}) {
         <Route path="/import" element={<MenuImport {...{batch,t,initialMode}} dishes={combined}
           onClose={()=>close('/menu')} onChange={batch=>setData({...data,batch})}
           onImport={(items,batch)=>{setData({...data,dishes:[...items,...dishes],batch});navigate('/menu?filter=saved',{replace:true});notice(t('已导入 '+items.length+' 道菜','Imported '+items.length+' dishes'))}}/>}/>
-        <Route path="/setup" element={<StoreGuide store={editingStore} {...{t,initialMode}}
+        <Route path="/setup" element={<StoreGuide store={data.storeDraft ?? (canLoadExample(store) ? captureStore(store,store.input) : store)} {...{t,initialMode}}
           onClose={()=>close('/store')} onChange={storeDraft=>setData({...data,storeDraft})}
           onSave={store=>{setData({...data,store,storeDraft:undefined});navigate('/store',{replace:true});notice(t('门店资料已保存','Store saved'))}}/>}/>
         <Route path="*" element={<Navigate replace to="/"/>}/>

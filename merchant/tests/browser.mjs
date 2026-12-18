@@ -98,6 +98,8 @@ async function run(){
   assert.equal(await loc('.batch-link').count(),0)
   console.log('PASS batch demo, missing price, duplicate prevention, partial import and resume')
   await loc('.search-box input').fill('Shrimp Rice')
+  // Search is a router transition. Wait for the old result set to leave the DOM.
+  await loc('.dish-card').nth(1).waitFor({state:'detached'})
   assert.equal(await loc('.dish-card').count(),1)
   await click('.dish-card>a')
   await demo()
@@ -148,7 +150,7 @@ async function run(){
   await loc('.empty').waitFor()
   await click('.brand')
   await loc('.assist-bar input').fill('萝卜饺 15')
-  await click('.assist-bar .send')
+  await click('.assist-manual')
   await click('dialog .q-menu')
   await button('按行拆分文字').click()
   assert.equal(await field('.mi-price input'),'15')

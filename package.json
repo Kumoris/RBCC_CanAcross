@@ -5,7 +5,8 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
-    "build": "tsc --noEmit && vite build",
+    "build": "tsc --noEmit && vite build && vite build --ssr merchant/server/deepseek.ts --outDir backend/merchant-dist",
+    "build:merchant": "npm --prefix merchant run build && node -e \"require('node:fs').copyFileSync('merchant/CanAcross-Merchant.html','public/landing/merchant.html')\"",
     "preview": "vite preview",
     "test": "vitest run",
     "dev:backend": "node backend/server.cjs"
@@ -23,6 +24,7 @@
   },
   "devDependencies": {
     "@tailwindcss/vite": "^4.2.0",
+    "@types/node": "^22.20.8",
     "@types/react": "^19.2.0",
     "@types/react-dom": "^19.2.0",
     "@vitejs/plugin-react": "^5.1.0",

@@ -8,3 +8,4 @@ dist/
 
 # Local demo state (never publish personal answers)
 backend/data/
+backend/merchant-dist/

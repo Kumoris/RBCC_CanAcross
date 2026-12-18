@@ -82,3 +82,19 @@
   .de-check, .de-undo { min-width: 67px; padding-inline: 8px; font-size: 13px; }
   .de-save > div > button { flex: 1 1 auto; padding-inline: 6px; font-size: 14px; }
 }
+
+.ai-input { display: grid; gap: 7px; text-align: center; }
+.ai-input .de-error { margin-top: 2px; text-align: left; overflow-wrap: anywhere; }
+.ai-analyze { width: 100%; min-height: 46px; }
+.ai-spin { animation: ai-spin 1.4s linear infinite; }
+@keyframes ai-spin { to { transform:rotate(360deg); } }
+@media (prefers-reduced-motion:reduce) { .ai-spin { animation:none; } }
+.ai-done,.ai-actions { display:flex; align-items:center; gap:10px; }
+.ai-done { font-size:14px; color:#386831; background:#f1f8ea; border-radius:12px; padding:10px 12px; }
+.ai-summary { margin:-7px 0 15px; font-size:13px; color:var(--brown); }
+.ai-question { display:grid; gap:10px; overflow-wrap:anywhere; }
+.ai-question textarea { border-color:#e5cfac; font-size:15px; }
+.ai-kicker { font-size:13px; font-weight:710; color:#974109; }
+.ai-answer { background:#fff; padding:12px; border-radius:10px; font-size:15px; }
+.ai-actions { gap:16px; flex-wrap:wrap; }
+.ai-actions .primary { min-height:42px; padding:8px 16px; }

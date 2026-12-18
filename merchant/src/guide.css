@@ -118,3 +118,19 @@
   .sg-actions .ghost svg { display: none; }
   .sg-actions .primary { min-width: 0; }
 }
+
+.sg-summary { border:1px solid var(--line); background:#fffefa; border-radius:15px; padding:12px 17px; margin-bottom:16px; font-size:14px }
+.sg-summary>div,.sg-summary strong,.sg-summary button { display:flex; align-items:center; gap:6px; color:var(--brown) }
+.sg-summary>div { justify-content:space-between; flex-wrap:wrap }
+.sg-summary button { font-size:13px; font-weight:680; min-height:32px }
+.sg-summary dl { margin:8px 0 4px; display:grid; gap:7px }
+.sg-summary dl>div { display:grid; gap:10px; grid-template-columns:minmax(86px,30%) 1fr }
+.sg-summary dt { font-size:13px; color:var(--muted) }
+.sg-summary dd,.sg-conflict p,.sg-question h2 { overflow-wrap:anywhere; white-space:pre-line }
+.sg-summary p { color:#a03522; margin-top:8px }
+.sg-conflict { font-weight:500; margin-top:2px }
+.sg-conflict button { font-size:13px; padding:6px 10px; min-height:36px }
+@media(max-width:540px) {
+  .sg-summary dl>div { display:block }
+  .sg-review-row .sg-badge { margin:4px 0 }
+}

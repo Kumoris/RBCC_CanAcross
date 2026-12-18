@@ -94,17 +94,37 @@ export function reviewDish(dish: Dish, dishes: Dish[]) {
   return { conflicts, verified, duplicate, invalidName, invalidPrice, pending: pending.filter(k => !verified.includes(k)) }
 }
 
-// Media supplied by the merchant never generates fresh AI guesses.
-// Preserve their own corrections and any explicitly confirmed recipe facts.
+// Keep merchant edits and suggestions from the other source when replacing a photo or note.
 export function replaceDishSource(dish: Dish, input: Input): Dish {
   const details = {...dish.details}
-  const newMedia = input.photo && input.photo !== dish.image || input.audio && input.audio !== dish.input.audio
-  if (dish.demo && !input.demo && newMedia) {
+  const next: Dish = {...dish, input, image:input.photo, details, status:'draft'}
+  const leavesSample = dish.input.demo && !input.demo
+  if (dish.textReview && input.text !== dish.input.text) {
+    const {filled} = dish.textReview
+    for (const key of ['nameZh','nameEn','price'] as const) {
+      if (next[key]===filled[key]) next[key]=''
+    }
+    if (next.category===filled.category) next.category='other'
+    for (const key of facts) {
+      const detail=details[key]
+      if (detail?.status==='suggested' && detail.value===filled[key]) delete details[key]
+    }
+    delete next.textReview
+  }
+  if ((dish.photoReview && input.photo !== dish.input.photo) || leavesSample) {
+    const defaults = dish.photoReview?.filled ?? (dish.input.photo === '/images/rolls.webp'
+      ? {nameZh:'鲜虾肠粉',nameEn:'Shrimp Rice Rolls',category:'rice'} : {})
+    if (next.nameZh === defaults.nameZh) next.nameZh = ''
+    if (next.nameEn === defaults.nameEn) next.nameEn = ''
+    if (next.category === defaults.category) next.category = 'other'
+    if (leavesSample && dish.input.photo === '/images/rolls.webp' && next.price === '15') next.price = ''
+    delete next.photoReview
+    next.demo = false
     for (const key of facts) {
       const detail: ReviewDetail | undefined = details[key]
-      if (detail?.status === 'suggested') delete details[key]
+      if (detail?.status === 'suggested' && !next.textReview?.filled[key]) delete details[key]
       if (detail?.alternative) details[key] = {value:detail.value, status:'unknown'}
     }
   }
-  return {...dish, input, image:input.photo, details, status:'draft'}
+  return next
 }

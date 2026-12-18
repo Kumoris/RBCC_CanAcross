@@ -13,7 +13,7 @@ export function sampleDishes(): Dish[] {
   }))
 }
 
-const amount = (text: string) => text.normalize('NFKC').trim().replace(/^¥\s*/, '').replace(/\s*元$/, '').trim()
+export const amount = (text: string) => text.normalize('NFKC').trim().replace(/^¥\s*/, '').replace(/\s*元$/, '').trim()
 
 // Explicitly split typed lines only. A number without a delimiter may be part of a dish name.
 export function typedDishes(text: string): Dish[] {
@@ -64,5 +64,5 @@ export function reviewBatch(batch: Batch, existing: Dish[]) {
     ...dish, status: 'saved', nameZh: dish.nameZh.trim(), nameEn: dish.nameEn.trim(), price: amount(dish.price),
   }))
   const rows = batch.rows.filter(row => !row.selected || blocked)
-  return { issues, blocked, saved, remaining: { input: rows.length ? batch.input : {}, rows } }
+  return { issues, blocked, saved, remaining: rows.length ? {...batch,rows} : {input:{},rows} }
 }

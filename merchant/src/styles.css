@@ -66,6 +66,8 @@ main.shell {padding-block:30px 54px}
 .assist-bar {margin-top:25px;display:flex;gap:1px;align-items:center;background:white;border-radius:32px;width:96%;max-width:547px;padding:8px 9px 8px 23px;box-shadow:0 5px 18px #89340012,0 1px 2px #963b0010}
 .assist-bar:focus-within,.search-box:focus-within {outline:2px solid var(--orange)}
 .assist-bar input,.search-box input {border:0;background:transparent;font-size:15px;min-height:0;padding:0;flex:1;outline:none}
+/* The outer bar owns the pill. Rounded corners on the input clip its first glyph and caret. */
+.assist-bar input {border-radius:0;min-width:0;height:2.25em;padding-inline:3px 4px;caret-color:var(--ink)}
 .assist-bar button,.controls button,.x-btn {width:38px;height:38px;display:grid;place-items:center;border-radius:50%;flex:none;color:#6f5c4e}
 .assist-bar button:hover,.controls button:hover,.x-btn:hover {background:#fff3df;color:var(--brown)}
 .assist-bar svg {width:21px;height:21px}

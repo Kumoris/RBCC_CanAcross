@@ -2,6 +2,11 @@ import { createServer } from 'node:http'
 import { fileURLToPath } from 'node:url'
 import sirv from 'sirv'
 import api from './server.cjs'
+import { merchantMiddleware } from './merchant-dist/deepseek.js'
+
+const merchant = merchantMiddleware(
+  () => process.env.MERCHANT_DEEPSEEK_API_KEY, fetch, process.env.MERCHANT_ORIGIN
+)
 
 const dist = fileURLToPath(new URL('../dist/', import.meta.url))
 const serve = sirv(dist)
@@ -9,7 +14,7 @@ const handleApi = api.createProfileServer(process.env.PROFILE_FILE).listeners('r
 
 const server = createServer((req, res) => {
   const path = req.url.split('?')[0]
-  if (path === '/api' || path.startsWith('/api/')) return handleApi(req, res)
+  if (path === '/api' || path.startsWith('/api/')) return merchant(req, res, () => handleApi(req, res))
   if (!['GET', 'HEAD'].includes(req.method)) {
     res.writeHead(405, { Allow: 'GET, HEAD' }).end()
     return

@@ -1,4 +1,4 @@
-import type { Input, Store, T } from './model'
+import { norm, type Input, type Store, type StoreAnalysis, type T } from './model'
 
 export const sections = [
   ['nameZh', 'nameEn'],
@@ -50,7 +50,7 @@ export function suggested(store: Store, key: StoreField) {
 }
 
 export function canLoadExample(store: Store) {
-  return !store.confirmed &&
+  return !store.confirmed && !store.agent?.draft.trim() && !store.agent?.turns.length &&
     !store.input.photo && !store.input.audio && !store.input.text?.trim() &&
     sections.flat().every(key => !store[key].trim() ||
       (['nameZh', 'nameEn', 'spend'].includes(key) &&
@@ -65,9 +65,82 @@ export function validSpend(spend: string) {
   return !spend.trim() || /^\d+(\.\d{1,2})?$/.test(spend.trim())
 }
 
+// Seed data was saved without a marker in older workspaces. Only the untouched
+// first-run form or explicit demo suggestions can be cleared automatically.
+export function captureStore(store:Store, input:Input):Store {
+  const next = {...store, input, confirmed:false}
+  if (!input.demo && !store.confirmed) {
+    if (store.initialExample || canLoadExample(store)) {
+      const defaults = sampleStore({}, zh=>zh)
+      for (const key of ['nameZh','nameEn','spend'] as const) {
+        if (store[key] === defaults[key]) next[key] = ''
+      }
+    }
+    for (const key of sections.flat()) if (suggested(store,key)) next[key] = ''
+  }
+  delete next.initialExample
+  return next
+}
+
+export function missingFields(store:Store, step:number): StoreField[] {
+  if (step === 0) return hasName(store) ? [] : ['nameZh']
+  return (sections[step] ?? []).filter(key => {
+    if (key === 'certification') return false
+    if (key === 'evidence' && !store.certification.trim()) return false
+    return !store[key].trim()
+  })
+}
+
+export function nextGuideStep(store:Store, start=0) {
+  for (let i=start; i<reviewStep; i++) {
+    if (sections[i].some(key=>store.guide?.conflicts[key]) || missingFields(store,i).length) return i
+  }
+  return reviewStep
+}
+
+export function mergeStore(store:Store, result:StoreAnalysis):Store {
+  const guide:NonNullable<Store['guide']> = {
+    fields:{...store.guide?.fields}, conflicts:{...store.guide?.conflicts}, questions:result.questions,
+  }
+  const next = {...store, confirmed:false, guide}
+  for (const key of sections.flat()) {
+    const value = result.fields[key]
+    if (!value) continue
+    if (!store[key].trim()) {
+      next[key] = value
+      guide.fields[key] = value
+    } else if (norm(store[key]) !== norm(value)) {
+      guide.conflicts[key] = value
+    } else {
+      delete guide.conflicts[key]
+    }
+  }
+  next.step = nextGuideStep(next)
+  return next
+}
+
+export function setStoreField(store:Store, key:StoreField, value:string):Store {
+  const next = {...store,[key]:value,confirmed:false}
+  if (store.agent?.skipped.includes(key)) {
+    next.agent = {...store.agent,skipped:store.agent.skipped.filter(k=>k!==key)}
+  }
+  if (store.guide) {
+    const fields = {...store.guide.fields}
+    const conflicts = {...store.guide.conflicts}
+    delete fields[key]
+    delete conflicts[key]
+    const questions = key==='nameZh'||key==='nameEn' ? [] : store.guide.questions
+    next.guide = {...store.guide, fields, conflicts, questions}
+  }
+  return next
+}
+
 // Partial records can be kept. Neither a claim nor supporting text verifies certification.
 export function confirmStore(store: Store): Store {
   const next = { ...store, confirmed: true, step: 0 }
   for (const key of sections.flat()) next[key] = next[key].trim()
+  delete next.guide
+  delete next.agent
+  delete next.initialExample
   return next
 }

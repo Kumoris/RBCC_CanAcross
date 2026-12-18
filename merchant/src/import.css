@@ -65,3 +65,16 @@
   .mi-empty { min-height: 265px; padding: 24px 0 8px; }
   .mi-row-head button, .mi-row-head label { min-height: 42px; }
 }
+
+.mi-note { font-size:13px; margin:0 0 8px; color:#8b470d; overflow-wrap:anywhere }
+.cap-zoom { position:absolute; left:10px; bottom:10px; display:flex; align-items:center; gap:6px; background:#fffdf9; padding:8px 12px; color:var(--brown); border-radius:22px; box-shadow:0 1px 6px #32190526; font-weight:670; font-size:13px }
+.cap-viewer { width:min(1100px,94vw); margin:auto; background:var(--cream); color:var(--ink); border-radius:16px; padding:12px }
+.cap-viewer::backdrop { background:#24180dc9 }
+.cap-viewer>div,.cap-viewer button { display:flex; gap:8px; align-items:center; justify-content:space-between }
+.cap-viewer button { padding:10px; font-size:14px; font-weight:650 }
+.cap-viewer section { max-height:76vh; overflow:auto }
+.cap-viewer img { margin:auto; max-height:75vh; width:100%; object-fit:contain }
+.cap-viewer img.large { max-height:none; max-width:none; width:max(140%,960px) }
+@media(min-width:900px) {
+  .mi-with-photo { position:sticky; top:14px; max-height:calc(100dvh - 28px); overflow:auto }
+}

@@ -9,9 +9,19 @@
     "preview": "vite preview",
     "test": "vitest run",
     "test:browser": "node tests/browser.mjs",
-    "test:media": "node tests/media.mjs",
     "test:store": "node tests/store-example.mjs",
-    "test:all": "npm test && node tests/layout.mjs && npm run test:browser && npm run test:media && npm run test:store && node tests/offline.mjs"
+    "test:agent": "node tests/store-agent.mjs",
+    "test:agent:live": "node tests/store-agent.mjs --live",
+    "test:media": "node tests/media.mjs",
+    "test:ai": "node tests/dish-ai.mjs",
+    "test:ai:live": "node tests/dish-ai.mjs --live",
+    "test:dish-text": "node tests/dish-text.mjs",
+    "test:dish-text:live": "node tests/dish-text.mjs --live",
+    "test:import": "node tests/import-ai.mjs",
+    "test:import:live": "node tests/import-ai.mjs --live",
+    "test:home": "node tests/home-ai.mjs",
+    "test:home:live": "node tests/home-ai.mjs --live",
+    "test:all": "npm test && node tests/layout.mjs && npm run test:browser && npm run test:media && npm run test:ai && npm run test:dish-text && npm run test:import && npm run test:home && npm run test:store && npm run test:agent && node tests/offline.mjs"
   },
   "dependencies": {
     "@fontsource-variable/dm-sans": "^5.2.5",
@@ -23,6 +33,7 @@
   },
   "devDependencies": {
     "@tailwindcss/vite": "^4.2.0",
+    "@types/node": "^22.20.8",
     "@types/react": "^19.2.0",
     "@types/react-dom": "^19.2.0",
     "@vitejs/plugin-react": "^5.1.0",
