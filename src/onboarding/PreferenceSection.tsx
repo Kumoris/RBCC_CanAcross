@@ -1,5 +1,5 @@
 import { useRef, useState, type ReactNode } from 'react'
-import { Check, Minus, Plus, type LucideIcon } from 'lucide-react'
+import { Minus, Plus, type LucideIcon } from 'lucide-react'
 
 type Choice = {
   text: string
@@ -11,7 +11,6 @@ type Choice = {
 export function Chip({ text, selected, toggle, tip }: Choice) {
   return (
     <button type="button" className="onb-chip" aria-pressed={selected} onClick={toggle} title={tip}>
-      <Check size={14} strokeWidth={2.5} aria-hidden="true" />
       <span data-label={text}>{text}</span>
     </button>
   )
@@ -24,12 +23,11 @@ type Props = {
   zh: boolean
   choices: (Choice & { id: string })[]
   limit: number
-  children: ReactNode
-  detail?: ReactNode
+  children: ReactNode | ((expanded: boolean) => ReactNode)
   summary?: string
 }
 
-export function PreferenceSection({ id, title, icon: Icon, zh, choices, limit, children, detail, summary }: Props) {
+export function PreferenceSection({ id, title, icon: Icon, zh, choices, limit, children, summary }: Props) {
   const [expanded, setExpanded] = useState(false)
   const section = useRef<HTMLElement>(null)
   const action = expanded ? (zh ? '收起' : 'Show less') : (zh ? '更多' : 'More')
@@ -62,8 +60,7 @@ export function PreferenceSection({ id, title, icon: Icon, zh, choices, limit, c
         </button>
       </div>
       {!expanded && summary && <p className="onb-summary">{summary}</p>}
-      {detail}
-      {expanded && <div className="onb-extra">{children}</div>}
+      {typeof children === 'function' ? children(expanded) : expanded && <div className="onb-extra">{children}</div>}
     </section>
   )
 }

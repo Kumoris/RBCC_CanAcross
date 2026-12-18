@@ -141,10 +141,9 @@ dialog.user-onboarding {
   background: white;
   color: #42372f;
 }
-/* Reserve the semibold label width so a check never pushes its neighbours. */
-.onb-chip span { display: grid; overflow-wrap: anywhere; transition: transform .15s; }
+/* Reserve the selected label width to keep neighbouring chips in place. */
+.onb-chip span { display: grid; overflow-wrap: anywhere; }
 .onb-chip span::after { content: attr(data-label); font-weight: 600; height: 0; visibility: hidden; }
-.onb-chip svg { position: absolute; left: 7px; opacity: 0; transition: opacity .15s; }
 .onb-chip:hover { background: #fff8f1; border-color: #d7a579; }
 .onb-chip[aria-pressed=true] {
   color: #a94b0d;
@@ -152,8 +151,6 @@ dialog.user-onboarding {
   background: #fff0e3;
   font-weight: 600;
 }
-.onb-chip[aria-pressed=true] span { transform: translateX(8px); }
-.onb-chip[aria-pressed=true] svg { opacity: 1; }
 .onb-more { gap: 4px; padding-inline: 6px; color: var(--muted); font-weight: 600; }
 .onb-more:hover, .onb-skip:hover { color: #30251f; text-decoration: underline; }
 
@@ -162,7 +159,7 @@ dialog.user-onboarding {
 .onb-extra legend, .onb-field { font-size: 14px; font-weight: 600; }
 .onb-extra legend { margin-bottom: 8px; }
 .onb-field { display: grid; gap: 6px; }
-.onb-field input, .onb-field textarea {
+.onb-field input, .onb-new-rule input {
   min-width: 0;
   width: 100%;
   padding: 10px 14px;
@@ -171,16 +168,21 @@ dialog.user-onboarding {
   border-radius: 12px;
   font-size: 15px;
   font-weight: 400;
-  resize: vertical;
 }
 .onb-rules { margin-top: 12px; font-size: 14px; }
 .onb-rules summary, .onb-rules button { cursor: pointer; font-weight: 600; }
 .onb-rules summary { display: inline-flex; align-items: center; gap: 6px; min-height: 32px; }
 .onb-rules[open] summary svg { transform: rotate(180deg); }
-.onb-rules button { min-height: 32px; color: var(--muted); text-decoration: underline; }
-.onb-rules button:disabled { visibility: hidden; }
+.onb-clear { min-height: 32px; color: var(--muted); text-decoration: underline; }
+.onb-clear:disabled { display: none; }
 .onb-rules label { display: flex; gap: 10px; padding-block: 9px; cursor: pointer; }
-.onb-rules input { width: 17px; height: 17px; margin-top: 2px; accent-color: #b94c0e; flex: none; }
+.onb-rules input[type=checkbox] { width: 17px; height: 17px; margin-top: 2px; accent-color: #b94c0e; flex: none; }
+.onb-rules label span { overflow-wrap: anywhere; }
+.onb-other, .onb-new-rule { display: flex; align-items: center; gap: 10px; min-height: 40px; }
+.onb-other { width: fit-content; padding-right: 8px; border-radius: 6px; color: var(--muted); }
+.onb-other:hover, .onb-new-rule button { color: #a94b0d; }
+.onb-new-rule input { padding: 7px 10px; border-radius: 8px; }
+.onb-new-rule button { min-height: 40px; padding-inline: 8px; flex: none; }
 .onb-rules small { display: block; color: var(--muted); margin-top: 3px; font-size: 13px; }
 .onb-panel [role=alert] { color: #972a1d; padding: 8px var(--gutter); }
 
@@ -217,7 +219,6 @@ dialog.user-onboarding {
   .onb-photo div { padding: 0 24px 32px; }
   .onb-photo p { font-size: 3vw; }
   .onb-chip { padding-inline: 14px; }
-  .onb-chip svg { left: 5px; }
   .onb-section + .onb-section { margin-top: 16px; padding-top: 16px; }
 }
 
@@ -256,7 +257,7 @@ dialog.user-onboarding {
   .onb-panel h1 { font-size: 27px; padding-right: 0; }
   .onb-panel header p { margin-top: 5px; font-size: 14px; }
   .onb-chip, .onb-more { min-height: 40px; }
-  .onb-field input, .onb-field textarea { font-size: 16px; }
+  .onb-field input, .onb-new-rule input { font-size: 16px; }
   .onb-panel footer { padding-block: 14px; font-size: 14px; }
   .onb-submit { padding-inline: 16px; gap: 8px; }
 }
@@ -275,7 +276,6 @@ dialog.user-onboarding {
   .onb-submit { gap: 4px; padding-inline: 12px; }
   .onb-chip { padding-inline: 12px; }
   .onb-more { padding-inline: 2px; }
-  .onb-chip svg { left: 3px; }
 }
 @media (max-height: 500px) {
   dialog.user-onboarding { grid-template-rows: minmax(0, 1fr); }

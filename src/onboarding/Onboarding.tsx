@@ -1,5 +1,5 @@
 import { useLayoutEffect, useRef, useState } from 'react'
-import { ArrowRight, ChevronDown, Landmark, Leaf, ShieldAlert, Utensils, X } from 'lucide-react'
+import { ArrowRight, ChevronDown, Landmark, Leaf, Plus, ShieldAlert, Utensils, X } from 'lucide-react'
 import type { FlavorPreferenceId, IntensityId, ReligionDefinition, ReligionFiltersSpec, SpicinessId } from '../api/catalogApi'
 import religionFiltersRaw from '../data/religionFilters.json'
 import { standardAllergens } from '../profile/guide'
@@ -55,6 +55,43 @@ function parseStrings(val: unknown): string[] {
   return Array.isArray(val) ? val.filter((x): x is string => typeof x === 'string' && x.trim().length > 0) : []
 }
 
+function OtherRestriction({ zh, onAdd }: { zh: boolean; onAdd: (text: string) => void }) {
+  const [editing, setEditing] = useState(false)
+  const input = useRef<HTMLInputElement>(null)
+  const button = useRef<HTMLButtonElement>(null)
+
+  function finish(save: boolean, returnFocus: boolean) {
+    const text = input.current?.value.trim()
+    if (save && text) onAdd(text)
+    setEditing(false)
+    if (returnFocus) requestAnimationFrame(() => button.current?.focus())
+  }
+
+  if (!editing) return (
+    <button type="button" className="onb-other" ref={button} onClick={() => setEditing(true)}>
+      <Plus size={17} aria-hidden="true" />{zh ? '其他' : 'Other'}
+    </button>
+  )
+
+  return (
+    <form className="onb-new-rule"
+      onSubmit={event => { event.preventDefault(); finish(true, true) }}
+      onBlur={event => {
+        if (!event.currentTarget.contains(event.relatedTarget)) finish(true, false)
+      }}
+      onKeyDown={event => {
+        if (event.key === 'Escape' && !event.nativeEvent.isComposing) {
+          event.preventDefault()
+          finish(false, true)
+        }
+      }}>
+      <input ref={input} autoFocus aria-label={zh ? '其他饮食要求' : 'Other dietary restriction'}
+        placeholder={zh ? '如：不要香菜' : 'e.g. No cilantro'} />
+      <button type="submit">{zh ? '添加' : 'Add'}</button>
+    </form>
+  )
+}
+
 export function Onboarding({ initial, zh = false, onComplete, onCancel }: Props) {
   const dialog = useRef<HTMLDialogElement>(null)
   const [saveFailed, setSaveFailed] = useState(false)
@@ -66,7 +103,13 @@ export function Onboarding({ initial, zh = false, onComplete, onCancel }: Props)
   const [selectedReligionId, setSelectedReligionId] = useState<string | null>(() =>
     inferReligionFromTaboos(parseStrings(initial.religionTaboos))
   )
-  const [otherNote, setOtherNote] = useState<string>(() => (typeof initial.other === 'string' ? initial.other : ''))
+  // One line per custom rule keeps the existing free-text profile format.
+  const [customRules, setCustomRules] = useState(() => {
+    const lines = typeof initial.other === 'string' ? initial.other.split('\n') : []
+    return [...new Set(lines.map(line => line.trim()).filter(Boolean))].map(text => ({ text, selected: true }))
+  })
+  const selectedRules = customRules.filter(rule => rule.selected)
+  const ruleCount = religionTaboos.length + selectedRules.length
 
   // 2. Allergies
   const [selectedAllergens, setSelectedAllergens] = useState<string[]>(() => {
@@ -136,7 +179,19 @@ export function Onboarding({ initial, zh = false, onComplete, onCancel }: Props)
     setter(prev => (prev.includes(item) ? prev.filter(x => x !== item) : [...prev, item]))
   }
 
+  function addCustomRule(text: string) {
+    setCustomRules(rules => rules.some(rule => rule.text === text)
+      ? rules.map(rule => rule.text === text ? { text, selected: true } : rule)
+      : [...rules, { text, selected: true }])
+  }
+
+  function clearRules() {
+    setReligionTaboos([])
+    setCustomRules(rules => rules.map(rule => ({ ...rule, selected: false })))
+  }
+
   function submitAll() {
+    const otherNote = selectedRules.map(rule => rule.text).join('\n')
     const customNames = customAllergensText
       .split(/[,，、;；\n]/)
       .map(s => s.trim())
@@ -146,7 +201,7 @@ export function Onboarding({ initial, zh = false, onComplete, onCancel }: Props)
     for (const a of allAllergens) allergyObj[a] = 1
 
     const nextDone = { ...done }
-    if (religionTaboos.length || otherNote.trim()) nextDone.diet = 'answered'
+    if (ruleCount) nextDone.diet = 'answered'
     if (allAllergens.length || allergyUncertain) nextDone.allergy = 'answered'
     if (veg) nextDone.veg = 'answered'
     if (tasteIntensity || tasteFlavors.length || tasteSpiciness) nextDone.taste = 'answered'
@@ -156,12 +211,12 @@ export function Onboarding({ initial, zh = false, onComplete, onCancel }: Props)
       ...initial,
       done: nextDone,
       religionTaboos,
-      other: otherNote.trim(),
+      other: otherNote,
       allergy: allergyObj,
       allergyUncertain,
       custom: customNames.join('、'),
       customSelected: customNames.length > 0,
-      otherSelected: Boolean(otherNote.trim()),
+      otherSelected: Boolean(otherNote),
       veg,
       vegAvoid: veg === '自定义' ? vegAvoid : [],
       vegExtra: veg && veg !== '非素食' ? vegExtra : [],
@@ -195,21 +250,20 @@ export function Onboarding({ initial, zh = false, onComplete, onCancel }: Props)
 
         <div className="onb-preferences">
           <PreferenceSection id="diet" title={zh ? '饮食与宗教' : 'Dietary & Religious'} icon={Landmark} zh={zh} limit={3}
-            summary={otherNote.trim()}
             choices={religionSpec.religions.map(rel => ({
               id: rel.id, text: zh ? rel.nameZh : rel.nameEn,
               selected: rel === activeReligion, toggle: () => selectSingleReligion(rel),
-            }))}
-            detail={activeReligion && (
-              <details className="onb-rules" key={activeReligion.id}>
+            }))}>
+            {expanded => (activeReligion || customRules.length > 0 || expanded) && (
+              <details className="onb-rules" key={activeReligion?.id} open>
                 <summary>
-                  {zh ? `饮食禁忌（已选 ${religionTaboos.length} 项）` : `Dietary restrictions · ${religionTaboos.length} selected`}
+                  {zh ? `饮食禁忌（已选 ${ruleCount} 项）` : `Dietary restrictions · ${ruleCount} selected`}
                   <ChevronDown size={16} aria-hidden="true" />
                 </summary>
-                <button type="button" onClick={() => setReligionTaboos([])} disabled={!religionTaboos.length}>
+                <button type="button" className="onb-clear" onClick={clearRules} disabled={!ruleCount}>
                   {zh ? '清除全部' : 'Clear all'}
                 </button>
-                {activeReligion.taboos.map(tb => (
+                {activeReligion?.taboos.map(tb => (
                   <label key={tb.id}>
                     <input type="checkbox" checked={religionTaboos.includes(tb.id)}
                       onChange={() => toggleListItem(setReligionTaboos, tb.id)} />
@@ -221,13 +275,17 @@ export function Onboarding({ initial, zh = false, onComplete, onCancel }: Props)
                     </span>
                   </label>
                 ))}
+                {customRules.map(rule => (
+                  <label key={rule.text}>
+                    <input type="checkbox" checked={rule.selected} onChange={() =>
+                      setCustomRules(rules => rules.map(item => item.text === rule.text
+                        ? { ...item, selected: !item.selected } : item))} />
+                    <span>{rule.text}</span>
+                  </label>
+                ))}
+                <OtherRestriction zh={zh} onAdd={addCustomRule} />
               </details>
-            )}>
-            <label className="onb-field">
-              {zh ? '其他饮食要求（选填）' : 'Other dietary notes (optional)'}
-              <textarea rows={2} value={otherNote} onChange={e => setOtherNote(e.target.value)}
-                placeholder={zh ? '如：不吃内脏、不要香菜' : 'e.g. No offal, no cilantro'} />
-            </label>
+            )}
           </PreferenceSection>
 
           <PreferenceSection id="allergy" title={zh ? '食物过敏' : 'Food Allergies'} icon={ShieldAlert} zh={zh} limit={4}
