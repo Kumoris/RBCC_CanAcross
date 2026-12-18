@@ -12,7 +12,7 @@ function url(name){
 const assets={'/canacross-map.svg':url('/canacross-map.svg')}
 for(const dir of ['/audio/','/images/']){
   for(const name of readdirSync('dist'+dir)){
-    if(!name.startsWith('.')&&mime[extname(name)])assets[dir+name]=url(dir+name)
+    if(name!=='canton-tower-dining.jpg'&&!name.startsWith('.')&&mime[extname(name)])assets[dir+name]=url(dir+name)
   }
 }
 const page=read('/index.html')

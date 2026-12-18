@@ -13,6 +13,7 @@ import { Menu, MyStore } from './Management'
 import { DishEditor } from './DishEditor'
 import { MenuImport } from './MenuImport'
 import { StoreGuide } from './StoreGuide'
+import { canLoadExample } from './storeFlow'
 
 function App({initial,failed}:{initial:Data;failed:boolean}) {
   const [data,showData]=useState(initial)
@@ -43,6 +44,8 @@ function App({initial,failed}:{initial:Data;failed:boolean}) {
   const existing=drafts.find(item=>item.id===id)||dishes.find(item=>item.id===id)
   const dish=existing||{...blankDish(),id}
   const combined=[...drafts,...dishes]
+  // The dashboard's example identity is not evidence for a new store.
+  const editingStore=data.storeDraft ?? (canLoadExample(store) ? {...store,nameZh:'',nameEn:'',spend:''} : store)
   const pending=drafts.length+Number(hasBatch(batch))+Number(!!data.storeDraft)
   const topPage=page==='/setup'?'/store':id||page==='/import'||page==='/review'?'/menu':page
   const navItems=[['/',House,t('首页','Home')],['/menu',BookOpen,t('菜单','Menu')],['/store',Store,t('我的门店','My store')]] as const
@@ -65,8 +68,7 @@ function App({initial,failed}:{initial:Data;failed:boolean}) {
       if(kind==='dish')setData(updateDish(data,{...blankDish(),id:key,input:{text}}))
       if(kind==='menu')setData({...data,batch:{...batch,input:append(batch.input)}})
       if(kind==='store'){
-        const edit=data.storeDraft||store
-        setData({...data,storeDraft:{...edit,input:append(edit.input),confirmed:false}})
+        setData({...data,storeDraft:{...editingStore,input:append(editingStore.input),confirmed:false}})
       }
     }
     navigate(next,{state:{mode,from:page+location.search}})
@@ -99,7 +101,7 @@ function App({initial,failed}:{initial:Data;failed:boolean}) {
         <Route path="/import" element={<MenuImport {...{batch,t,initialMode}} dishes={combined}
           onClose={()=>close('/menu')} onChange={batch=>setData({...data,batch})}
           onImport={(items,batch)=>{setData({...data,dishes:[...items,...dishes],batch});navigate('/menu?filter=saved',{replace:true});notice(t('已导入 '+items.length+' 道菜','Imported '+items.length+' dishes'))}}/>}/>
-        <Route path="/setup" element={<StoreGuide store={data.storeDraft||store} {...{t,initialMode}}
+        <Route path="/setup" element={<StoreGuide store={editingStore} {...{t,initialMode}}
           onClose={()=>close('/store')} onChange={storeDraft=>setData({...data,storeDraft})}
           onSave={store=>{setData({...data,store,storeDraft:undefined});navigate('/store',{replace:true});notice(t('门店资料已保存','Store saved'))}}/>}/>
         <Route path="*" element={<Navigate replace to="/"/>}/>

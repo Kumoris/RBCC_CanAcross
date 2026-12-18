@@ -1,27 +1,31 @@
 import {media} from './media'
 import {useEffect,useRef,useState} from 'react'
-import { Camera, Mic, Type, ImagePlus, Square, X, AudioLines, Sparkles, ScanLine, CircleAlert } from 'lucide-react'
+import { Camera, Mic, Type, ImagePlus, Square, X, AudioLines, Sparkles, ScanLine, CircleAlert, ZoomIn } from 'lucide-react'
 import type {CaptureProps,Input,Kind,Mode,T} from './model'
+import { storefrontPhoto } from './storeFlow'
 import './capture.css'
 
 function example(kind: Kind, mode:Mode, t:T):Input {
-  const photo = {dish:'rolls.webp',menu:'menu.svg',store:'canton-tower-dining.jpg'}[kind]
+  const photo = {dish:'/images/rolls.webp',menu:'/images/menu.svg',store:storefrontPhoto}[kind]
   const text = {
     dish:t('鲜虾肠粉，每份十五元，主要用鲜虾和米浆，淋上酱油。','Shrimp rice rolls, ¥15 per serving. Fresh shrimp, rice batter and soy sauce.'),
     menu:t('鲜虾肠粉 15\n叉烧包 12\n姜汁豆花 10\n虾饺皇','Shrimp Rice Rolls 15\nBBQ Pork Buns 12\nGinger Tofu Pudding 10\nShrimp Dumplings'),
     store:t('我们是榕记点心，在广州荔湾区，卖早茶、点心和肠粉。早上七点开门，晚上九点关门，人均四十元。','Rong Ji Dim Sum in Liwan, Guangzhou. Morning tea, dim sum and rice rolls, 7 am to 9 pm. ¥40 per person.'),
   }[kind]
-  return {demo:true,photo:'/images/'+photo, text:mode==='photo'?undefined:text,
+  return {demo:true,photo, text:mode==='photo'?undefined:text,
     audio:mode==='audio'?'/audio/'+kind+'-'+t('zh','en')+'.wav':undefined}
 }
 
 export function Capture({t,kind,value,onChange,onDemo,initialMode}:CaptureProps) {
-  const [mode,setMode]=useState<Mode>(initialMode || (value.photo?'photo':value.audio?'audio':value.text?'text':'photo'))
+  const storeIntro = kind==='store' && value.demo && (value.audio||value.text)
+  const [mode,setMode]=useState<Mode>(initialMode || (value.photo&&!storeIntro?'photo':value.audio?'audio':value.text?'text':'photo'))
   const [state,setState]=useState<'idle'|'asking'|'recording'|'camera'|'loading'>('idle')
   const [seconds,setSeconds]=useState(0)
   const [failure,setFailure]=useState<'photo'|'audio'|'file'|''>('')
   const file=useRef<HTMLInputElement>(null),video=useRef<HTMLVideoElement>(null)
   const stream=useRef<MediaStream|null>(null), recorder=useRef<MediaRecorder|null>(null)
+  const viewer = useRef<HTMLDialogElement>(null)
+  const [zoomed,setZoomed] = useState(false)
   const stamp=useRef(0)
   const refs=useRef({onChange,value})
   refs.current={onChange,value}
@@ -105,6 +109,7 @@ export function Capture({t,kind,value,onChange,onDemo,initialMode}:CaptureProps)
   const tabs=[[Camera,'photo',photoButton],[Mic,'audio',audioButton],[Type,'text',textButton]] as const
   const name={dish:t('鲜虾肠粉','Shrimp rolls'),menu:t('早茶菜单','Dim sum menu'),store:t('榕记点心','Rong Ji')}[kind]
   const demo=example(kind,mode,t)
+  const previewLabel=t('门店原图','Store photo')
   const own=!value.demo&&Boolean(value.photo||value.text?.trim()||value.audio)
   const placeholder={dish:t('介绍菜名、价格和配料…','Enter the dish name, price and ingredients…'),menu:t('每行一道菜，例如：虾饺 18','One dish per line, e.g. Shrimp dumplings 18'),store:t('介绍店名、地址、菜系和营业时间…','Describe the store, address, cuisine and hours…')}[kind]
   return <div className="capture">
@@ -116,12 +121,19 @@ export function Capture({t,kind,value,onChange,onDemo,initialMode}:CaptureProps)
         e.target.value=''
       }}/>
       {state==='camera'?<div className="cap-preview"><video muted autoPlay playsInline ref={video}/></div>:
-        value.photo?<div className="cap-preview"><img src={media(value.photo)} alt={t('原始图片','Source photo')}/>
+        value.photo?<div className="cap-preview"><img src={media(value.photo)} alt={value.photo===storefrontPhoto?t('榕记点心门头与营业时间牌','Rong Ji Dim Sum storefront and hours sign'):t('原始图片','Source photo')}/>
+          {kind==='store' && <button type="button" className="cap-zoom" onClick={()=>{setZoomed(false);viewer.current?.showModal()}}>
+            <ZoomIn size={16}/>{t('查看原图','View photo')}</button>}
           <button className="cap-clear" aria-label={t('移除图片','Remove image')} onClick={()=>update({photo:undefined})}><X size={16}/></button></div>
         :<button type="button" className="cap-empty" onClick={()=>file.current?.click()} disabled={state!=='idle'}>
           <ImagePlus size={32} strokeWidth={1.6}/><strong>{t('点击选择图片','Choose an image')}</strong>
           <small>{t('本机图片，最大 12 MB','Local image, up to 12 MB')}</small>
         </button>}
+      {kind==='store' && value.photo && <dialog className="cap-viewer" ref={viewer} aria-label={previewLabel}>
+        <div><button type="button" onClick={()=>setZoomed(!zoomed)}><ZoomIn size={17}/>{zoomed?t('适应窗口','Fit to screen'):t('放大','Zoom in')}</button>
+          <button type="button" onClick={()=>viewer.current?.close()}><X size={18}/>{t('关闭','Close')}</button></div>
+        <section><img className={zoomed?'large':''} src={media(value.photo)} alt={previewLabel}/></section>
+      </dialog>}
       <div className="cap-commands">
         {state==='camera'?<><button className="primary" onClick={snap}><ScanLine size={17}/>{t('拍摄','Take photo')}</button>
         <button className="secondary" onClick={cancel}>{t('取消','Cancel')}</button></>:

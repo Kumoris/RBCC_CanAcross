@@ -10,7 +10,8 @@
     "test": "vitest run",
     "test:browser": "node tests/browser.mjs",
     "test:media": "node tests/media.mjs",
-    "test:all": "npm test && node tests/layout.mjs && npm run test:browser && npm run test:media && node tests/offline.mjs"
+    "test:store": "node tests/store-example.mjs",
+    "test:all": "npm test && node tests/layout.mjs && npm run test:browser && npm run test:media && npm run test:store && node tests/offline.mjs"
   },
   "dependencies": {
     "@fontsource-variable/dm-sans": "^5.2.5",

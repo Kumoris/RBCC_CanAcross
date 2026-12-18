@@ -1,4 +1,5 @@
 import {blankDish,facts,type Batch,type Dish,type Store,type Category,type T} from './model'
+import { refreshStoreExample } from './storeFlow'
 
 export type Data = {
   lang:'zh'|'en'
@@ -76,7 +77,12 @@ export async function loadData():Promise<Data>{
   const db=await database()
   return new Promise((resolve,reject)=>{
     const req=db.transaction('work').objectStore('work').get('v1')
-    req.onsuccess=()=>resolve(req.result??seed())
+    req.onsuccess=()=>{
+      const data:Data = req.result??seed()
+      data.store=refreshStoreExample(data.store)
+      if(data.storeDraft)data.storeDraft=refreshStoreExample(data.storeDraft)
+      resolve(data)
+    }
     req.onerror=()=>reject(req.error)
   })
 }

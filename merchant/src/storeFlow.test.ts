@@ -1,10 +1,31 @@
 import { describe, expect, it } from 'vitest'
 import {
-  canLoadExample, confirmStore, hasName, sampleStore, suggested, validSpend,
+  canLoadExample, confirmStore, hasName, refreshStoreExample, sampleStore, storefrontPhoto, suggested, validSpend,
 } from './storeFlow'
 
 describe('Store guide', () => {
   const sample = sampleStore({ audio: '/audio/store-zh.wav' }, zh => zh)
+
+  it('limits the photo fixture to the visible bilingual sign, specialties and hours', () => {
+    const photo = sampleStore({photo:storefrontPhoto}, zh=>zh)
+    expect(photo).toMatchObject({
+      nameZh:'榕记点心', nameEn:'Rong Ji Dim Sum', cuisine:'广式早茶、点心、肠粉', hours:'07:00–21:00',
+      address:'',phone:'',spend:'',kitchen:'',certification:'',evidence:'',confirmed:false,
+    })
+    expect(suggested(photo,'cuisine')).toBe(true)
+    expect(suggested({...photo,spend:'40'},'spend')).toBe(false)
+    expect(suggested({...photo,address:'广州市荔湾区'},'address')).toBe(false)
+    expect(sampleStore({photo:storefrontPhoto,text:'介绍'},zh=>zh).spend).toBe('40')
+  })
+
+  it('updates the old photo in local drafts, keeping edits, recordings and confirmed values', () => {
+    const old = sampleStore({photo:'/images/canton-tower-dining.jpg'},zh=>zh)
+    expect(refreshStoreExample(old)).toMatchObject({input:{photo:storefrontPhoto},address:'',spend:''})
+    expect(refreshStoreExample({...old,spend:'68',address:'街道 8 号'})).toMatchObject({spend:'68',address:'街道 8 号'})
+    expect(refreshStoreExample({...old,input:{...old.input,audio:'store.wav'}}).spend).toBe('40')
+    expect(refreshStoreExample(confirmStore(old)).address).toBe('广州市荔湾区')
+    expect(refreshStoreExample({...old,input:{photo:'data:image/jpeg;base64,upload'}}).input.photo).toBe('data:image/jpeg;base64,upload')
+  })
 
   it('extracts only fixture values and leaves phone, certification and kitchen details unknown', () => {
     expect(sample).toMatchObject({
