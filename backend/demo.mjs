@@ -6,11 +6,17 @@ async function connect(server, config) {
   let target = process.env.PROFILE_API_URL
   if (!target) {
     const { createProfileServer } = createRequire(import.meta.url)('./server.cjs')
-    const api = createProfileServer(process.env.PROFILE_FILE)
+    const localMenu = process.env.LOCAL_MENU_ENABLED === '1' &&
+      ['127.0.0.1','localhost','::1'].includes(config.host)
+    const api = createProfileServer(process.env.PROFILE_FILE, undefined, undefined, localMenu
+      ? { directory: process.env.LOCAL_MENU_DIR || 'backend/data/local-menu-demo' }
+      : undefined)
     api.listen(0, '127.0.0.1')
     await once(api, 'listening')
     server.httpServer?.once('close', () => api.close())
     target = 'http://127.0.0.1:' + api.address().port
+    // Keep the browser's Host for the same-origin check on local writes.
+    if (localMenu) config.proxy = { ...config.proxy, '/api/v1/local-menu': { target, changeOrigin:false } }
   }
   config.proxy = { ...config.proxy, '/api/v1/search/voice': { target, ws: true }, '/api/v1': target }
 }
