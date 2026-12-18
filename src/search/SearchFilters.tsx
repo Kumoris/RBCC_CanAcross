@@ -1,11 +1,13 @@
 import type { CatalogMeta } from '../api/catalogApi'
-import { dietaryLabels } from '../profile/options'
-import { Check, X } from 'lucide-react'
-import { Link } from 'react-router-dom'
+import { useState } from 'react'
+import { ArrowDownWideNarrow, ChevronDown, SlidersHorizontal, X } from 'lucide-react'
+import { DistanceMenu } from '../UnifiedFilterBar'
+import { FilterDialog } from '../discover/filters/FilterDialog'
+import { appliedFilters, bundledReligionSpec, filterChoices, type SharedCatalogFilters } from '../discover/filters/model'
+import type { RadiusKm } from '../location/LocationProvider'
 import { DishFilters, Dropdown } from '../discover/FilterBar'
 import { dimensions, toggleFilter, type Dimension } from '../discover/discoverFilters'
 import { tagLabel } from '../discover/dishPresentation'
-import { sessionNeeds } from '../discover/sessionNeeds'
 import { cuisineLabel, discoveryCuisines, searchDimensions } from './searchIntent'
 import type { Catalog, MatchingProfile } from '../matching/types'
 import { districtName } from '../restaurant/presentation'
@@ -16,8 +18,6 @@ type Props = {
   tab: Tab
   zh: boolean
   data: Catalog
-  profile: MatchingProfile
-  browse: boolean
   filters: SearchFilters
   controls: ReturnType<typeof filterControls>
   clear: () => void
@@ -66,22 +66,13 @@ export function filterControls(data: Catalog, zh: boolean, filters: SearchFilter
 }
 
 export function SearchFilterBar(props: Props) {
-  const { tab, zh, data, profile, browse, filters, clear } = props
-  const needs = props.catalog ? dietaryLabels(profile.answers, zh).map(label => ({ id: label, label }))
-    : sessionNeeds(profile, [], zh).needs
+  const { tab, zh, data, filters, clear } = props
   const { options, toggle, toggleDish, dishChips, venueChips } = props.controls
   const chips = tab === 'dishes' ? dishChips : venueChips
   const count = tab === 'all' ? dishChips.length + venueChips.length : chips.length
-  return <section className="discover-filters" aria-label={zh ? '搜索筛选' : 'Search filters'}>
+  if (tab === 'all' && (!count || filters.interpreted)) return null
+  const controls = <section className="discover-filters" aria-label={zh ? '结果筛选' : 'Result filters'}>
     <div className="discover-options">
-      <Dropdown dietary count={needs.length} label={zh ? '饮食要求' : 'My Dietary Needs'}>
-        <p>{filters.interpreted && !needs.length ? zh ? '没有已保存的饮食要求。' : 'No saved dietary restrictions.'
-          : browse ? zh ? '尚未填写饮食要求，仅供浏览。' : 'Browsing without dietary checks.'
-          : needs.length ? zh ? '已应用保存的饮食要求。' : 'Your saved requirements are applied.'
-          : zh ? '未设置特殊饮食要求。' : 'No dietary restrictions selected.'}</p>
-        {needs.map(need => <div key={need.id} className="search-need"><Check size={15} />{need.label}</div>)}
-        <Link to="/settings" className="clear-filters">{zh ? '查看饮食偏好' : 'Review preferences'}</Link>
-      </Dropdown>
       {tab === 'dishes' && props.controls.groups.map(({ key, name, items }) =>
         <Dropdown key={key} label={name} count={filters.dishes[key].length}>
           {items.map(item => <label key={item.id}>
@@ -108,4 +99,74 @@ export function SearchFilterBar(props: Props) {
       <button className="clear-filters" onClick={clear}>{zh ? '清除筛选' : 'Clear filters'}</button>
     </div>}
   </section>
+  if (!filters.interpreted) return controls
+  return <details className="search-refine">
+    <summary>{zh ? '更多筛选' : 'More filters'}<ChevronDown size={16} /></summary>
+    {controls}
+  </details>
+}
+
+export function PersistentFilters({ catalog, zh, profile, dietary, setDietary, radiusKm, setRadiusKm }: {
+  catalog?: CatalogMeta | null
+  zh: boolean
+  profile: MatchingProfile
+  dietary: SharedCatalogFilters
+  setDietary: (next: SharedCatalogFilters) => void
+  radiusKm: RadiusKm
+  setRadiusKm: (next: RadiusKm) => void
+}) {
+  const [open, setOpen] = useState(false)
+  const spec = catalog?.religionFilters ?? bundledReligionSpec
+  const initial = { filters: dietary, cuisines: [], radiusKm }
+  const { applied } = filterChoices(initial, profile, spec, [], zh)
+  const needs = applied.filter(item => item.section === 'diet' || item.section === 'allergies')
+  const label = zh ? '我的饮食需求' : 'My dietary needs'
+  const summary = needs.map(item => item.chip ?? item.text)
+  return <section className="fit-bar search-persistent" aria-label={zh ? '搜索筛选' : 'Search filters'}>
+    <button className="search-diet" aria-haspopup="dialog" onClick={() => setOpen(true)}
+      aria-label={[label, ...summary].join(', ')}>
+      <SlidersHorizontal size={18} />
+      <span className="search-diet-label">{label}</span>
+      {!!needs.length && <span className="search-preference">{summary[0]}</span>}
+      {needs.length > 1 && <span>+{needs.length - 1}</span>}
+    </button>
+    <DistanceMenu zh={zh} search={{ radiusKm, setRadiusKm }} />
+    {open && <FilterDialog dietaryOnly={catalog ? 'catalog' : 'fixture'} start="diet" initial={initial}
+      spec={spec} profile={profile} zh={zh} cuisineIds={[]} close={() => setOpen(false)}
+      apply={next => { setDietary(appliedFilters(next.filters)); setOpen(false) }} />}
+  </section>
+}
+
+export function SearchNavigation({ zh, tab, setTab, counts, alternate, setAlternate, live }: {
+  zh: boolean
+  tab: Tab
+  setTab: (value: Tab) => void
+  counts?: Record<Tab, number>
+  alternate: boolean
+  setAlternate: (next: boolean) => void
+  live?: boolean
+}) {
+  const t = (en: string, cn: string) => zh ? cn : en
+  const labels = { all: t('All', '全部'), dishes: t('Dishes', '菜品'), restaurants: t('Restaurants', '餐厅') }
+  const nearest = t('Nearest first', '距离最近')
+  const other = !live ? t('Relevance', '相关度') : tab === 'dishes' ? t('Most venues', '在售餐厅最多')
+    : tab === 'restaurants' ? t('Most dishes', '已收录菜品最多') : t('Most matches', '匹配最多')
+  return <div className="search-navigation">
+    <div className="search-tabs" role="group" aria-label={t('Search results', '搜索结果')}>
+      {(['all', 'dishes', 'restaurants'] as const).map(id =>
+        <button key={id} aria-pressed={tab === id} onClick={() => setTab(id)}>
+          {labels[id]}{counts && <span> ({counts[id]})</span>}
+        </button>)}
+    </div>
+    <label className="fit-sort">
+      <span>{t('Sort by:', '排序方式')}</span>
+      <strong>{alternate ? other : nearest}</strong>
+      <ChevronDown size={16} /><ArrowDownWideNarrow size={20} />
+      <select aria-label={t('Sort results', '结果排序')} value={alternate ? 'alternate' : 'distance'}
+        onChange={event => setAlternate(event.target.value === 'alternate')}>
+        <option value="distance">{nearest}</option>
+        <option value="alternate">{other}</option>
+      </select>
+    </label>
+  </div>
 }
