@@ -25,8 +25,9 @@ export function Composer({t,raw,setRaw,reply,manual}:Props) {
   const file=useRef<HTMLInputElement>(null)
   const input=useRef<HTMLTextAreaElement>(null)
   const names=taskNames(t)
+  const example=t('加一道虾饺，28 元一份','Add shrimp dumplings for ¥28 per serving')
   const placeholder={
-    auto:t('试试说「加一道虾饺，28 元一份」','Try “Add shrimp dumplings for ¥28 per serving”'),
+    auto:t(`试试说「${example}」`,`Try “${example}”`),
     dish:t('例如「新增一份鲜虾肠粉，18 元，配料有鲜虾和米浆」','Try “Add shrimp rice rolls for ¥18 with fresh shrimp and rice batter”'),
     menu:t('上传菜单照片，或直接粘贴菜单内容','Upload a menu photo or paste your menu here'),
     store:t('例如「营业时间改为每天上午 8 点到晚上 9 点」','Try “Change opening hours to 8 am–9 pm every day”'),
@@ -36,6 +37,7 @@ export function Composer({t,raw,setRaw,reply,manual}:Props) {
   const voice=useDictation(t,text=>setRaw(before=>[before,text].filter(Boolean).join(' ')),()=>manual('audio',kind))
   const {loading,error}=ai
   const recording=voice.state!=='idle'
+  const canComplete=task==='auto'&&!raw&&!photo&&!reading&&!recording&&!loading
   const disabled=loading||reading||recording||(!raw.trim()&&!photo)
 
   useLayoutEffect(()=>{
@@ -97,9 +99,15 @@ export function Composer({t,raw,setRaw,reply,manual}:Props) {
       </div>
       <textarea ref={input} id="merchant-task" rows={1} value={raw} readOnly={loading}
         aria-label={t('输入商家任务','Enter a task')} placeholder={placeholder}
+        aria-keyshortcuts={canComplete?'Tab':undefined}
         onChange={event=>{clear();setRaw(event.target.value)}}
         onKeyDown={event=>{
-          if (event.key==='Enter'&&!event.shiftKey&&!event.nativeEvent.isComposing&&event.keyCode!==229) {
+          if (event.nativeEvent.isComposing||event.keyCode===229||event.shiftKey) return
+          if (event.key==='Tab'&&canComplete&&!event.ctrlKey&&!event.altKey&&!event.metaKey) {
+            event.preventDefault()
+            clear()
+            setRaw(example)
+          } else if (event.key==='Enter') {
             event.preventDefault()
             if (!event.repeat) submit()
           }
