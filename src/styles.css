@@ -15,7 +15,9 @@
   --color-ink: #452d21;
 }
 
-body { background: var(--color-cream); color: #392e26; }
+/* Keep the centered tabs in place when a shorter page has no scrollbar. */
+html:has(#root > nav) { scrollbar-gutter: stable; }
+body { --nav-height: 70px; background: var(--color-cream); color: #392e26; }
 button, select { cursor: pointer; }
 :focus-visible, .persona:focus-within { outline: 3px solid var(--color-tangerine); outline-offset: 3px; }
 .wrap { width: min(1160px, 92%); margin-inline: auto; }
@@ -222,14 +224,14 @@ h2 { font-weight: 730; font-size: 21px; line-height: 1.25; letter-spacing: -.034
   .home-feed .meta { margin-top: 8px; }
 }
 .restaurant:hover { border-color: var(--color-tangerine); }
-nav { padding-bottom: env(safe-area-inset-bottom); box-shadow: 0 -2px 12px #333c2806; }
+nav { z-index: 5; padding-bottom: env(safe-area-inset-bottom); box-shadow: 0 -2px 12px #333c2806; }
 nav a {
   display: flex;
   align-items: center;
   justify-content: center;
   flex-direction: column;
   gap: 4px;
-  height: 70px;
+  height: var(--nav-height);
   flex: 1 1 0;
   max-width: 240px;
   color: #69746e;
@@ -284,7 +286,7 @@ body:has(dialog[open]) { overflow: hidden; }
   .info { padding-block: 14px; }
   .meta { margin-top: 7px; }
   .card footer { padding-block: 11px; }
-  nav a { height: 62px; }
+  body { --nav-height: 62px; }
 }
 @media (min-width: 640px) and (max-width: 740px), (min-width: 1024px) and (max-width: 1140px) {
   .card footer { padding-inline: 10px; font-size: 12px; gap: 5px; }

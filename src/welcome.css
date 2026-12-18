@@ -12,7 +12,6 @@ body:has(.discovery-header) {
   --home-radius: 20px;
   --control-radius: 12px;
   --home-gap: 16px;
-  --nav-height: 80px;
   background: var(--home-paper);
 }
 .discovery-header-content, .discovery-main { width: min(1296px, 90%); color: var(--home-ink); }
@@ -26,7 +25,6 @@ body:has(.discovery-header) {
   justify-self: start;
   min-height: 44px;
   font: 750 clamp(21px, 2.1vw, 30px)/1 var(--font-sans);
-  color: var(--home-olive);
   letter-spacing: -.025em;
 }
 .discovery-header .brand img { width: clamp(40px, 4vw, 58px); margin-left: -5px; }
@@ -109,15 +107,10 @@ body:has(.discovery-header) {
 .discovery-main .tabs button[aria-pressed=true] { font-weight: 700; color: var(--home-olive); }
 .discovery-main .tabs button:hover { color: var(--home-hover); }
 .discovery-main .tabs button[aria-pressed=true]::after { height: 2px; background: var(--home-olive); }
-.discovery-nav { border-color: var(--home-edge); z-index: 5; box-shadow: none; }
-.discovery-nav a { height: var(--nav-height); color: #544e46; gap: 5px; font-size: 13px; font-weight: 500; }
-.discovery-nav a.active, .discovery-nav a:hover { color: var(--home-olive); }
-.discovery-nav a svg { stroke-width: 1.8; }
-.discovery-nav a.active svg { stroke-width: 2.2; }
 .discovery-main :is(button, a, [role=button]):not(dialog *), .discovery-search {
   scroll-margin-bottom: calc(var(--nav-height) + 16px + env(safe-area-inset-bottom));
 }
-:is(.discovery-header, .discovery-main, .discovery-nav) :focus-visible { outline-color: var(--home-olive); }
+:is(.discovery-header, .discovery-main) :focus-visible { outline-color: var(--home-olive); }
 
 @media (max-width: 1090px) {
   .discovery-header-content { grid-template-columns: 1fr 56% 1fr; }
@@ -144,7 +137,6 @@ body:has(.discovery-header) {
   .tea-photo { object-position: 24% center; mask-image: linear-gradient(to right, transparent 4%, black 54%); }
   .tea-location { font-size: 13px; gap: 5px; padding-inline: 9px; }
   .discovery-main .tabs button { height: 50px; }
-  .discovery-nav a { max-width: 140px; }
 }
 .location-editor { margin: auto; width: min(360px, 92%); padding: 24px; border-radius: 18px; }
 .location-editor form, .location-editor label { display: grid; gap: 10px; }

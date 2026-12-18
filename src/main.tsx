@@ -185,7 +185,7 @@ function App() {
           </Routes>}
         </EligibilityProvider>
       </main>
-      <nav aria-label={zh ? '主导航' : 'Main'} className={'fixed inset-x-0 bottom-0 flex justify-center bg-white border-t border-line' + (home ? ' discovery-nav' : '')}>
+      <nav aria-label={zh ? '主导航' : 'Main'} className="fixed inset-x-0 bottom-0 flex justify-center bg-white border-t border-line">
         <Link to="/" className={homeActive ? 'active' : undefined} aria-current={homeActive ? 'page' : undefined} onClick={() => window.scrollTo(0, 0)}>
           <House />{zh ? '首页' : 'Home'}
         </Link>
