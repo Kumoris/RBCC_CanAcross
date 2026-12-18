@@ -80,7 +80,8 @@ function Greeting({ zh }: { zh: boolean }) {
   )
 }
 
-function App() {
+function App({ fromWelcome }: { fromWelcome: boolean }) {
+  const [entryGuide, setEntryGuide] = useState(fromWelcome)
   const state = useProfile()
   const navigate = useNavigate()
   const { state: origin, pathname: path } = useLocation()
@@ -134,7 +135,7 @@ function App() {
   const activeProfile = searchProfile(profile, searchIntent, dietary)
   const fromList = visit.onDetail && (visit.fromDiscover || origin?.tasteList) && (origin?.tasteList?.userId ?? origin?.discoverUser) === userId
   const detailNeeds = fromList ? session.filters : undefined
-  const firstVisit = state.showGuide && !direct && !onCard && !fromCard
+  const firstVisit = entryGuide || (state.showGuide && !direct && !onCard && !fromCard)
   return (
     <Suspense fallback={loading}>
       <Header {...picker} startSearch={visit.startSearch} />
@@ -145,6 +146,10 @@ function App() {
             const imported = fromGuide({ version: 1, initialized: true, settings })
             if (!imported) return false
             state.save(buildProfile(state.profile.basicInfo, imported.answers))
+            if (entryGuide) {
+              setEntryGuide(false)
+              navigate('/discover', { replace: true })
+            }
             setEditing(false)
             return true
           }} />
@@ -217,5 +222,5 @@ function App() {
 }
 
 createRoot(document.getElementById('root')!).render(
-  <StrictMode><BrowserRouter><LandingEntry><LocationProvider><App /></LocationProvider></LandingEntry></BrowserRouter></StrictMode>
+  <StrictMode><BrowserRouter><LandingEntry>{fromWelcome => <LocationProvider><App fromWelcome={fromWelcome} /></LocationProvider>}</LandingEntry></BrowserRouter></StrictMode>
 )
