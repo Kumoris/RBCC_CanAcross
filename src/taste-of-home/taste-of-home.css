@@ -1,3 +1,31 @@
+.hometown-feed .taste-setup {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  align-items: center;
+  gap: 4px 12px;
+  margin-top: 16px;
+  padding: 12px 16px;
+  min-height: 48px;
+  border-radius: var(--control-radius);
+  background: var(--home-tint);
+  color: var(--home-olive);
+  font-size: 14px;
+  line-height: 1.45;
+}
+.hometown-feed .taste-setup:hover { background: var(--home-highlight); }
+.hometown-feed .taste-setup span { text-wrap: balance; }
+.hometown-feed .taste-setup span:lang(zh) { word-break: keep-all; overflow-wrap: anywhere; }
+.hometown-feed .taste-setup strong { display: inline-flex; align-items: center; gap: 6px; }
+@media (max-width: 639px) {
+  .hometown-feed .taste-setup {
+    grid-template-columns: auto 1fr;
+    align-items: start;
+    margin-top: 12px;
+    padding: 12px;
+    column-gap: 10px;
+  }
+  .hometown-feed .taste-setup strong { grid-column: 2; }
+}
 .taste-of-home .restaurant { scroll-margin-block: 10px 100px; }
 .taste-of-home .restaurant:hover { border-color: #95baad; }
 .taste-of-home .restaurant .demo { vertical-align: middle; font-family: var(--font-sans); letter-spacing: normal; }

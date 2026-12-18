@@ -5,13 +5,15 @@ import { Results } from '../../Results'
 import { filtersFromProfile } from '../../UnifiedFilterBar'
 import { EligibilityProvider } from '../../eligibility/EligibilityProvider'
 import { users } from '../../lib/guide'
-import { demoProfile } from '../../profile/persona'
+import { buildProfile, fallbackInfo, normalizeAnswers } from '../../profile/document.js'
+import type { Profile } from '../../profile/guide'
+import { demoProfile, myPersona } from '../../profile/persona'
 import { useRestaurantVisit, type TasteList } from '../../restaurant/navigation'
 import { TasteOfHomeRoute } from '../TasteOfHomeRoute'
 
-function renderList(view: 'taste-of-home' | 'discover', id: string, zh = false, offline = false) {
-  const user = users.find(u => u.id === id)!
-  const profile = demoProfile(user)
+function renderList(view: 'taste-of-home' | 'discover', account: string | Profile, zh = false, offline = false) {
+  const user = typeof account === 'string' ? users.find(u => u.id === account)! : myPersona(account)
+  const profile = typeof account === 'string' ? demoProfile(user) : account
   function Page() {
     const visit = useRestaurantVisit()
     return view === 'taste-of-home' ? <TasteOfHomeRoute user={user} zh={zh} taste={visit.taste} />
@@ -19,12 +21,37 @@ function renderList(view: 'taste-of-home' | 'discover', id: string, zh = false, 
         catalog: { cuisines: [] }, profile, filters: filtersFromProfile(profile), setFilters() {},
       }} />
   }
-  return renderToStaticMarkup(<MemoryRouter initialEntries={[{ pathname: '/' + view, state: { tasteUser: id } }]}>
-    <EligibilityProvider profile={profile} userId={id}><Page /></EligibilityProvider>
+  return renderToStaticMarkup(<MemoryRouter initialEntries={[{ pathname: '/' + view, state: { tasteUser: user.id } }]}>
+    <EligibilityProvider profile={profile} userId={user.id}><Page /></EligibilityProvider>
   </MemoryRouter>)
 }
 
 describe('Home and Taste of Home navigation', () => {
+  it.each([
+    [false, {}, 'Add your dietary preferences', 'Set preferences'],
+    [true, { completed: ['taste'], tasteFlavors: ['sweet'] }, '尚未设置饮食要求', '去设置'],
+  ] as const)('offers one Settings link while keeping restaurants browsable (zh=%s)', (zh, answers, message, action) => {
+    const profile = buildProfile(fallbackInfo, normalizeAnswers(answers))
+    const html = renderList('taste-of-home', profile, zh)
+    expect(html).toContain(message)
+    expect(html).toContain(action)
+    expect(html.match(/href="\/settings"/g)).toHaveLength(1)
+    expect(html).toContain('data-status="BROWSE"')
+    expect(html).not.toMatch(/Browsing without dietary checks|仅浏览，尚未核对饮食要求|status-picker/)
+    expect(renderList('discover', profile, zh, true)).not.toContain(message)
+  })
+
+  it.each([
+    { completed: ['diet'] },
+    { completed: ['allergy'], allergy: ['花生'] },
+    { completed: ['veg'], veg: '纯素' },
+  ])('skips the setup prompt for saved answers including explicit no restrictions (%o)', answers => {
+    const html = renderList('taste-of-home', buildProfile(fallbackInfo, normalizeAnswers(answers)))
+    expect(html).not.toContain('taste-setup')
+    expect(html).toContain('status-picker')
+    expect(html).not.toContain('data-status="BROWSE"')
+  })
+
   it('shows dishes and venues under one filter bar, with Taste of Home in the right tab', () => {
     const home = renderList('discover', 'amir')
     expect(home).toMatch(/aria-pressed="true".*Discover Guangzhou.*aria-pressed="false".*Taste of Home/)
