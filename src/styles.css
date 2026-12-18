@@ -177,26 +177,19 @@ h2 { font-weight: 730; font-size: 21px; line-height: 1.25; letter-spacing: -.034
   .discovery-main .home-feed .tabs button { font-size: clamp(12px, 3.55vw, 16px); }
   .discovery-main .home-feed .tabs svg { display: none; }
 }
-.city-heading { display: flex; align-items: center; justify-content: space-between; margin-top: 14px; min-height: 44px; }
-.city-heading h2, #nearby-title {
+#city-dishes-title { display: flex; align-items: center; margin-top: 14px; min-height: 44px; }
+#city-dishes-title, #nearby-title {
   color: var(--color-ink);
   font: 660 clamp(22px, 3vw, 29px)/1.2 var(--font-display);
   letter-spacing: -.035em;
 }
-.city-heading button {
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-  min-height: 44px;
-  color: var(--color-teal);
-  font-size: 14px;
-  font-weight: 680;
-}
-.city-dishes:not(:has(.dish-card:nth-child(2))) .city-heading button { display: none; }
 .city-dishes .fit-results { min-height: 0; }
-.city-dishes .fit-result-row { margin-top: 0; }
+.city-dishes .fit-result-row { margin-top: 0; column-gap: 0; flex-wrap: nowrap; }
+.city-dishes .dish-grid-toggle { flex: 0 0 40px; color: var(--home-olive); }
+.city-dishes .dish-grid-toggle:hover { background: var(--home-tint); }
+.city-dishes .fit-sort { margin-left: auto; flex-shrink: 0; }
 /* Keep both result types within reach. Expanding restores the paged dish grid. */
-.city-dishes[data-expanded=false] .fit-results .cards {
+.city-dishes .fit-results[data-expanded=false] .cards {
   display: flex;
   gap: 16px;
   overflow-x: auto;
@@ -207,11 +200,11 @@ h2 { font-weight: 730; font-size: 21px; line-height: 1.25; letter-spacing: -.034
   margin: 8px -6px 0;
   scroll-padding-inline: 6px;
 }
-.city-dishes[data-expanded=false] .dish-card {
+.city-dishes .fit-results[data-expanded=false] .dish-card {
   flex: 0 0 min(88%, 342px);
   scroll-snap-align: start;
 }
-.city-dishes[data-expanded=false] .load-more-wrap { display: none; }
+.city-dishes .fit-results[data-expanded=false] .load-more-wrap { display: none; }
 .nearby-feed { scroll-margin-top: 16px; margin-top: 18px; border-top: 1px solid var(--color-line); padding-top: 22px; }
 @media (max-width: 639px) {
   .home-feed .filters { gap: 2px; }

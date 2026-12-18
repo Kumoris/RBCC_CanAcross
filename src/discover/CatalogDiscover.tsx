@@ -2,7 +2,7 @@ import { useCatalogPage } from '../api/useCatalogPage'
 import { Photo } from '../restaurant/presentation'
 import { memo, useEffect, useMemo, useState } from 'react'
 import { allergenName, catalogParams, type SectionId } from './filters/model'
-import { CircleHelp, Info, MapPin, SearchX, Sparkles, Store } from 'lucide-react'
+import { ChevronDown, ChevronUp, CircleHelp, Info, MapPin, SearchX, Sparkles, Store } from 'lucide-react'
 import { queryDishes, type DishCardItem } from '../api/catalogApi'
 import { formatDistance, RADIUS_OPTIONS_KM, useUserLocation } from '../location/LocationProvider'
 import type { Profile } from '../profile/guide'
@@ -24,6 +24,7 @@ type Props = {
 
 export const CatalogDiscover = memo(function CatalogDiscover({ userId, active, zh, cuisines, profile, sharedFilters, openFilters }: Props) {
   const { location, radiusKm, setRadiusKm } = useUserLocation()
+  const [expanded, setExpanded] = useState(false)
   const [statusTab, setStatusTab] = useState<'matched' | 'pending'>('matched')
   const [sortBy, setSortBy] = useState<'distance' | 'venue_count'>('distance')
   const [selectedDish, setSelectedDish] = useState<DishCardItem | null>(null)
@@ -50,11 +51,20 @@ export const CatalogDiscover = memo(function CatalogDiscover({ userId, active, z
   const scope = radiusKm ? zh ? `${radiusKm} km 内` : `within ${radiusKm} km` : zh ? '全广州' : 'across Guangzhou'
   const canConfirm = !browse && pendingCount > 0 && !showPending
 
+  const Arrow = expanded ? ChevronUp : ChevronDown
+  const toggleLabel = expanded ? (zh ? '收起菜品' : 'Show fewer dishes') : (zh ? '展开全部菜品' : 'View all dishes')
+
   return <>
-    <section className="fit-results" aria-busy={loading}>
+    <section className="fit-results" aria-busy={loading} data-expanded={expanded}>
       <ResultNavigation zh={zh} browse={browse} counts={data?.counts} pending={showPending}
         setPending={pending => setStatusTab(pending ? 'pending' : 'matched')}
-        sortBy={sortBy} alternate="venue_count" setSortBy={setSortBy} />
+        sortBy={sortBy} alternate="venue_count" setSortBy={setSortBy}>
+        {!loading && items.length > 1 && <button type="button" className="dish-grid-toggle"
+          aria-label={toggleLabel} title={toggleLabel} aria-expanded={expanded} aria-controls="city-dishes"
+          onClick={() => setExpanded(!expanded)}>
+          <Arrow size={19} aria-hidden="true" />
+        </button>}
+      </ResultNavigation>
       {showPending && data && <p className="fit-scope">
         <Info size={18} aria-hidden="true" />
         {data.counts.matched === 0
@@ -66,7 +76,7 @@ export const CatalogDiscover = memo(function CatalogDiscover({ userId, active, z
       {loading ? (
         <div className="fit-empty" role="status">{zh ? '正在查找附近菜品…' : 'Finding nearby dishes…'}</div>
       ) : items.length > 0 ? <>
-        <div className="cards grid sm:grid-cols-2 lg:grid-cols-3">
+        <div id="city-dishes" className="cards grid sm:grid-cols-2 lg:grid-cols-3">
           {items.map(item => <CatalogDishCard discovery key={item.dishId} item={item} zh={zh} browse={browse}
             open={() => setSelectedDish(item)} />)}
         </div>

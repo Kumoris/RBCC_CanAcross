@@ -1,6 +1,8 @@
+import type { ReactNode } from 'react'
 import { ChevronDown } from 'lucide-react'
 
 type Props<Sort extends string> = {
+  children?: ReactNode
   zh: boolean
   browse: boolean
   counts?: { matched: number; pending: number }
@@ -12,7 +14,7 @@ type Props<Sort extends string> = {
 }
 
 export function ResultNavigation<Sort extends 'venue_count' | 'dish_count'>({
-  zh, browse, counts, pending, setPending, sortBy, alternate, setSortBy,
+  children, zh, browse, counts, pending, setPending, sortBy, alternate, setSortBy,
 }: Props<Sort>) {
   const matched = counts?.matched ?? '–'
   return <div className="fit-result-row">
@@ -26,6 +28,7 @@ export function ResultNavigation<Sort extends 'venue_count' | 'dish_count'>({
         </button>
       </>}
     </div>
+    {children}
     <ResultSort zh={zh} alternate={alternate} sortBy={sortBy} setSortBy={setSortBy} />
   </div>
 }
