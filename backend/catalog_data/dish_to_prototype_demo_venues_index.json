@@ -1,9 +1,9 @@
 {
   "dataset_role": "prototype_demo",
-  "generated_at": "2026-12-18 12:45:04",
+  "generated_at": "2026-12-18 13:21:46",
   "source_venues_file": "gz_venues_prototype_demo.jsonl",
   "total_venues": 1506,
-  "total_linked_dishes": 2444,
+  "total_linked_dishes": 2438,
   "by_dish_id": {
     "GZ_DISH_0001": {
       "venue_count": 71,
@@ -8964,9 +8964,10 @@
       ]
     },
     "GZ_DISH_0290": {
-      "venue_count": 24,
+      "venue_count": 37,
       "venue_ids": [
         "GZ_16254",
+        "GZ_01409",
         "GZ_16279",
         "GZ_16283",
         "GZ_16224",
@@ -8974,19 +8975,31 @@
         "GZ_16246",
         "GZ_16341",
         "GZ_01411",
+        "GZ_16262",
+        "GZ_16291",
+        "GZ_16321",
         "GZ_16297",
+        "GZ_16239",
         "GZ_16288",
+        "GZ_16339",
         "GZ_16206",
         "GZ_16269",
         "GZ_16281",
         "GZ_01413",
+        "GZ_16215",
+        "GZ_16199",
         "GZ_16233",
         "GZ_16338",
         "GZ_01412",
+        "GZ_16319",
         "GZ_16190",
         "GZ_16242",
         "GZ_16326",
+        "GZ_16200",
         "GZ_16194",
+        "GZ_16282",
+        "GZ_16251",
+        "GZ_16304",
         "GZ_16227",
         "GZ_16312",
         "GZ_16273"
@@ -10899,26 +10912,6 @@
         "GZ_16325",
         "GZ_16242",
         "GZ_16194"
-      ]
-    },
-    "GZ_DISH_0466": {
-      "venue_count": 15,
-      "venue_ids": [
-        "GZ_01409",
-        "GZ_16246",
-        "GZ_16262",
-        "GZ_16291",
-        "GZ_16321",
-        "GZ_16239",
-        "GZ_16339",
-        "GZ_16215",
-        "GZ_16199",
-        "GZ_16319",
-        "GZ_16200",
-        "GZ_16282",
-        "GZ_16251",
-        "GZ_16304",
-        "GZ_16227"
       ]
     },
     "GZ_DISH_0468": {
@@ -13821,9 +13814,12 @@
       ]
     },
     "GZ_DISH_0817": {
-      "venue_count": 1,
+      "venue_count": 4,
       "venue_ids": [
-        "GZ_05426"
+        "GZ_05426",
+        "GZ_08941",
+        "GZ_08943",
+        "GZ_08939"
       ]
     },
     "GZ_DISH_0822": {
@@ -13871,8 +13867,9 @@
       ]
     },
     "GZ_DISH_0829": {
-      "venue_count": 6,
+      "venue_count": 7,
       "venue_ids": [
+        "GZ_14534",
         "GZ_21334",
         "GZ_17540",
         "GZ_14535",
@@ -24524,14 +24521,6 @@
         "GZ_16297"
       ]
     },
-    "GZ_DISH_2627": {
-      "venue_count": 3,
-      "venue_ids": [
-        "GZ_00097",
-        "GZ_12772",
-        "GZ_23610"
-      ]
-    },
     "GZ_DISH_2629": {
       "venue_count": 2,
       "venue_ids": [
@@ -25433,14 +25422,6 @@
       "venue_count": 1,
       "venue_ids": [
         "GZ_00061"
-      ]
-    },
-    "GZ_DISH_2840": {
-      "venue_count": 3,
-      "venue_ids": [
-        "GZ_08941",
-        "GZ_08943",
-        "GZ_08939"
       ]
     },
     "GZ_DISH_2841": {
@@ -26719,12 +26700,6 @@
       "venue_count": 1,
       "venue_ids": [
         "GZ_12098"
-      ]
-    },
-    "GZ_DISH_3056": {
-      "venue_count": 1,
-      "venue_ids": [
-        "GZ_14534"
       ]
     },
     "GZ_DISH_3057": {
@@ -28177,12 +28152,6 @@
         "GZ_04092"
       ]
     },
-    "GZ_DISH_3397": {
-      "venue_count": 1,
-      "venue_ids": [
-        "GZ_17559"
-      ]
-    },
     "GZ_DISH_3398": {
       "venue_count": 2,
       "venue_ids": [
@@ -28194,17 +28163,6 @@
       "venue_count": 1,
       "venue_ids": [
         "GZ_01018"
-      ]
-    },
-    "GZ_DISH_3401": {
-      "venue_count": 6,
-      "venue_ids": [
-        "GZ_00062",
-        "GZ_00470",
-        "GZ_00469",
-        "GZ_00768",
-        "GZ_00792",
-        "GZ_00442"
       ]
     },
     "GZ_DISH_3403": {
