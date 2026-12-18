@@ -62,7 +62,7 @@
 .de-save .de-error { margin: 0 0 10px; }
 .de-save > div { justify-content: flex-end; }
 .de-save > div > button { min-height: 48px; padding-inline: 25px; }
-@media (max-width: 899px) {
+@container workspace (max-width: 850px) {
   .de-grid { grid-template-columns: minmax(0, 1fr); gap: 16px; }
   .de-stack { display: contents; }
   .de-source { order: 1; }

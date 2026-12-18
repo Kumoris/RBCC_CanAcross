@@ -59,7 +59,7 @@ p+.hc-question {margin-top:5px}
 .hc-empty {display:flex;align-items:center;justify-content:center;flex-direction:column;text-align:center;gap:13px;min-height:270px}
 .hc-empty svg {color:var(--ca-muted)}
 .hc-empty p {max-width:265px;font-size:14px;color:var(--ca-muted)}
-@media(max-width:880px){
+@container workspace (max-width: 810px){
   .hc-grid {grid-template-columns:1fr}
   .hc-log {min-height:130px;max-height:38vh;overscroll-behavior-y:auto}
   .hc-nav {margin-bottom:10px}

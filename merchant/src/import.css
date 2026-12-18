@@ -57,7 +57,7 @@
   .mi-layout h2 { font-size: 18px; gap: 5px; }
   .mi-toolbar .ghost { font-size: 13px; }
 }
-@media (max-width: 899px) {
+@container workspace (max-width: 850px) {
   .mi-layout { grid-template-columns: minmax(0, 1fr); gap: 16px; }
   .mi-review, .mi-source { padding: 18px; }
   .mi-edit input, .mi-edit select { height: 42px; font-size: 16px; }

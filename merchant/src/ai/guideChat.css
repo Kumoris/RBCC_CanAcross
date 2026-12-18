@@ -63,7 +63,7 @@
 .sa-manual { font-size:12px; font-weight:560; color:var(--ca-olive); gap:3px }
 .sa-tip,.sa-review-title { margin-top:15px }
 .sa-review-title { margin-bottom:18px }
-@media(max-width:899px) {
+@container workspace (max-width: 850px) {
   .sa-grid { grid-template-columns:minmax(0,1fr) }
   .sg-title:has(.sa-toggle) { gap:12px }
   .sa-toggle { order:3; width:100% }

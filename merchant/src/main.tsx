@@ -1,19 +1,26 @@
-import {media} from './media'
-import { useEffect, useRef, useState } from 'react'
+import { WorkspaceHeader } from './WorkspaceHeader'
+import { useEffect, useRef, useState, useSyncExternalStore } from 'react'
 import { createRoot } from 'react-dom/client'
-import { HashRouter, Link, Navigate, Route, Routes, useNavigate, useLocation, matchPath } from 'react-router-dom'
-import { Bell, Globe2, House, BookOpen, Store, ChevronDown, CheckCircle2, AlertTriangle } from 'lucide-react'
+import { HashRouter, Navigate, Route, Routes, useNavigate, useLocation, matchPath } from 'react-router-dom'
+import { CheckCircle2, AlertTriangle } from 'lucide-react'
 import '@fontsource-variable/dm-sans'
 import '@fontsource-variable/fraunces'
 import './styles.css'
 import { uid, blankDish, type Kind, type Mode, type T, type Input } from './model'
-import { seed, persist, loadData, nameOf, pendingCount, updateDish, type Data } from './data'
+import { seed, persist, loadData, updateDish, type Data } from './data'
 import { Dashboard, Review } from './Home'
-import { Menu, MyStore } from './Management'
+import { Menu, MyStore, StoreSettings } from './Management'
 import { DishEditor } from './DishEditor'
 import { MenuImport } from './MenuImport'
 import { StoreGuide } from './StoreGuide'
 import { canLoadExample, captureStore } from './storeFlow'
+import './workspace.css'
+
+const desktopLayout = window.matchMedia('(min-width: 1024px)')
+function subscribeLayout(notify: () => void) {
+  desktopLayout.addEventListener('change', notify)
+  return () => desktopLayout.removeEventListener('change', notify)
+}
 
 function App({initial,failed}:{initial:Data;failed:boolean}) {
   const [data,showData]=useState(initial)
@@ -44,9 +51,7 @@ function App({initial,failed}:{initial:Data;failed:boolean}) {
   const existing=drafts.find(item=>item.id===id)||dishes.find(item=>item.id===id)
   const dish=existing||{...blankDish(),id}
   const combined=[...drafts,...dishes]
-  const pending=pendingCount(data)
-  const topPage=page==='/setup'?'/store':id||page==='/import'||page==='/review'?'/menu':page
-  const navItems=[['/',House,t('首页','Home')],['/menu',BookOpen,t('菜单','Menu')],['/store',Store,t('我的门店','My store')]] as const
+  const desktop = useSyncExternalStore(subscribeLayout, () => desktopLayout.matches)
   const from=location.state?.from
   const close=(fallback:string)=>navigate(from||fallback,{replace:true})
   function notice(text:string){
@@ -82,22 +87,15 @@ function App({initial,failed}:{initial:Data;failed:boolean}) {
     setData({...seed(),lang});navigate('/');notice(t('示例已恢复','Examples restored'))
   }
   const shared={data,t,start,setData,notice}
-  return <>
-    <header className="site-head"><div className="shell head-inner">
-      <Link className="brand" to="/"><img src={media('/canacross-map.svg')} alt=""/>CanAcross<span>{t('商家版','Merchant')}</span></Link>
-      <nav aria-label={t('主导航','Navigation')}>{navItems.map(([url,Icon,name])=><Link key={url} to={url} aria-current={topPage===url?'page':undefined}><Icon size={20}/>{name}</Link>)}</nav>
-      <div className="top-right">
-        <button className="lang" aria-label={t('切换至英文','Switch to Chinese')} onClick={()=>setData({...data,lang:lang==='zh'?'en':'zh'})}><Globe2 size={18}/>{t('EN','中文')}</button>
-        <Link to="/review" className="notify" aria-label={t('待你确认','Needs review')+' '+pending}><Bell size={21}/>{pending>0&&<i/>}</Link>
-        <Link to="/store" aria-label={nameOf(store,t)} className="profile"><img src={media(store.input.photo||'/images/jade.webp')} alt=""/><ChevronDown size={15} strokeWidth={2.4}/></Link>
-      </div>
-    </div></header>
+  return <div className={desktop ? 'desktop-workspace' : undefined}>
+    <WorkspaceHeader data={data} t={t} desktop={desktop} switchLanguage={()=>setData({...data,lang:lang==='zh'?'en':'zh'})}/>
     <main className="shell" data-storage={error?"error":saving?"writing":"ready"}>
       {error&&<p role="alert" className="storage-alert"><AlertTriangle size={18}/>{t('浏览器无法保存，刷新前请检查存储空间及权限。','Local save failed. Check storage and permissions before refreshing.')}</p>}
       <Routes>
-        <Route path="/" element={<Dashboard key={chatId} {...shared} chatId={chatId}/>}/>
+        <Route path="/" element={<Dashboard desktop={desktop} key={chatId} {...shared} chatId={chatId}/>}/>
         <Route path="/review" element={<Review {...shared}/>}/>
         <Route path="/menu" element={<Menu {...shared}/>}/>
+        <Route path="/settings" element={<StoreSettings {...shared} reset={reset} standalone/>}/>
         <Route path="/store" element={<MyStore {...shared} reset={reset}/>}/>
         <Route path="/dish/:id" element={<DishEditor key={id} {...{dish,t,initialMode}} dishes={combined}
           onClose={()=>close('/menu')} onChange={d=>setData(updateDish(data,d))}
@@ -113,7 +111,7 @@ function App({initial,failed}:{initial:Data;failed:boolean}) {
       {(id||page==='/import'||page==='/setup')&&!error&&<p className="save-info" role="status">{saving?t('正在保存…','Saving…'):t('仅保存在当前浏览器 · 更改自动保存','Saved automatically in this browser only')}</p>}
     </main>
     {message&&!error&&!saving&&<div className="toast" role="status"><CheckCircle2 size={19}/>{message}</div>}
-  </>
+  </div>
 }
 const root=createRoot(document.getElementById('root')!)
 loadData().then(initial=>root.render(<HashRouter><App initial={initial} failed={false}/></HashRouter>))

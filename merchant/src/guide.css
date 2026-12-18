@@ -91,7 +91,7 @@
   border: 1px solid var(--ca-edge); padding: 14px; border-radius: 14px; margin-top: 14px;
 }
 .sg-warn > div { margin-top: 10px; justify-content: flex-end; flex-wrap: wrap; }
-@media (max-width: 899px) {
+@container workspace (max-width: 850px) {
   .sg-grid { grid-template-columns: minmax(0, 1fr); }
 }
 @media (max-width: 540px) {

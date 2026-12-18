@@ -68,10 +68,7 @@ main.shell {padding-block:20px 54px}
 .hero {position:relative;isolation:isolate;border-radius:20px;overflow:hidden;background:var(--ca-banner)}
 .hero-photo {position:absolute;z-index:-1;inset:0 0 0 48%;background:url('/images/morning-dim-sum.jpg') 47% 55% /cover;mask-image:linear-gradient(90deg,transparent,#000 35%)}
 .hero-in {padding:28px 0 29px 3%;width:51%;max-width:637px}
-.helper-kicker {display:flex;align-items:center;color:var(--ca-olive);gap:8px;font-size:14px;font-weight:660}
-.helper-kicker i {width:3px;height:3px;border-radius:50%;background:currentColor;margin-inline:1px}
 .hero h1 {font-size:clamp(32px,2.8vw,40px);margin:10px 0 6px;letter-spacing:-.02em;font-weight:800;line-height:1.26;overflow-wrap:anywhere;color:var(--ca-ink)}
-.hero em {display:inline-block;max-width:100%;font-style:normal}
 :lang(en) .hero h1 {font-size:clamp(31px,2.65vw,38px)}
 .hero p {font-size:16px;color:var(--ca-ink)}
 .assist-bar {margin-top:20px;display:flex;gap:1px;align-items:center;background:white;border-radius:32px;width:96%;max-width:547px;padding:5px 6px 5px 18px;border:1px solid var(--ca-edge)}
@@ -252,8 +249,6 @@ main.shell {padding-block:20px 54px}
   .hero-photo {left:49%;bottom:0;background-position:45% center;mask-image:linear-gradient(to right,transparent 5%,#0003 30%,black 68%)}
   .hero-photo:after {content:"";position:absolute;inset:0;background:linear-gradient(0deg,var(--ca-banner),transparent 40%)}
   :lang(en) .hero-in h1 {font-size:26px;width:65%}
-  .helper-kicker {font-size:12px;gap:6px;width:fit-content;background:var(--ca-banner);box-shadow:0 0 8px 5px var(--ca-banner);border-radius:8px}
-  .helper-kicker svg {width:16px}
   .assist-bar {margin-top:17px;margin-left:-3px;width:calc(100% + 3px);padding:6px 6px 6px 15px}
   .assist-bar button {width:33px;height:33px}
   .assist-bar .send {width:36px;height:36px}.assist-bar svg {width:19px}
