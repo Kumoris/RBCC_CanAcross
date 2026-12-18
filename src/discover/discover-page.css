@@ -169,3 +169,11 @@
   .discovery-main .home-feed .cards { gap: 32px; margin-top: 20px; }
   .discovery-main .home-feed .card .info { padding: 12px 2px; }
 }
+
+@media (max-width: 767px) {
+  main[data-discover] .tea-copy h1 { font-size: clamp(19px, calc(5.6vw - 2px), 26px); }
+  main[data-discover] .tea-intro { font-size: 13px; }
+  main[data-discover] :is(#city-dishes-title, #nearby-title) { font-size: 20px; }
+  main[data-discover] .home-feed .card h2 { font-size: 17px; }
+  main[data-discover] :is(.discovery-meta, .dish-restaurant, .dish-location) { font-size: 13px; }
+}

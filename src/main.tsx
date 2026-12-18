@@ -147,7 +147,7 @@ function App() {
             return true
           }} />
       </Suspense>}
-      <main className={home ? 'wrap discovery-main' : 'wrap'}>
+      <main data-discover={onDiscover || undefined} className={home ? 'wrap discovery-main' : 'wrap'}>
         <EligibilityProvider userId={user.id} profile={activeProfile}>
           {!firstVisit && catalog === null && import.meta.env.VITE_CATALOG !== 'mock' && (pathname === '/discover' || pathname === '/search') &&
             <p role="status">{zh ? '广州目录暂不可用，当前展示模拟数据。' : 'Guangzhou catalog unavailable. Showing mock data.'}</p>}
