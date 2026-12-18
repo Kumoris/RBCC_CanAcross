@@ -4,14 +4,25 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { createServer } from 'vite'
 import { launch } from '../merchant/tests/screen.mjs'
+import connection from '../backend/database/connection.cjs'
 
 // A fresh server, profile, menu and browser. No calls to an AI provider.
 const dir = await mkdtemp(join(tmpdir(), 'canacross-menu-'))
-const out = 'preview.local/local-menu/'
+const databaseTest = process.argv.includes('--test-postgres')
+const out = databaseTest ? 'preview.local/postgres-menu/' : 'preview.local/local-menu/'
 await mkdir(out, { recursive:true })
 process.env.PROFILE_FILE = join(dir, 'profile.json')
 process.env.LOCAL_MENU_DIR = dir
 process.env.LOCAL_MENU_ENABLED = '1'
+delete process.env.CANACROSS_STORAGE
+if (databaseTest) {
+  const url = process.env.CANACROSS_TEST_DB_URL
+  const config = connection.connectionOptions({SUPABASE_DB_URL:url})
+  assert.equal(config.host,'127.0.0.1')
+  assert.match(config.database,/^canacross_test_[a-f0-9]{16}$/)
+  process.env.SUPABASE_DB_URL = url
+  process.env.CANACROSS_STORAGE = 'supabase'
+}
 delete process.env.PROFILE_API_URL
 const viewport = { width:760, height:930 }
 const errors = [], times = []
@@ -113,6 +124,7 @@ try {
   }
   await Promise.all([merchant.goto(base+'/landing/merchant.html#/menu'), guest.goto(base+'/restaurants/GZ_M_RONGJI')])
   await m('.pub-bar').waitFor()
+  if (databaseTest) assert.equal((await menu()).storage,'postgres')
   await g('.live-venue[data-revision="0"]').waitFor()
   assert.equal((await menu()).items.length,0)
   assert.equal(await m('.pub-actions').count(),5)

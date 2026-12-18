@@ -10,7 +10,8 @@ const merchant = merchantMiddleware(
 
 const dist = fileURLToPath(new URL('../dist/', import.meta.url))
 const serve = sirv(dist)
-const handleApi = api.createProfileServer(process.env.PROFILE_FILE).listeners('request')[0]
+const backend = api.configuredServer()
+const handleApi = backend.listeners('request')[0]
 
 const server = createServer((req, res) => {
   const path = req.url.split('?')[0]
@@ -27,4 +28,6 @@ const server = createServer((req, res) => {
     res.writeHead(404).end()
   })
 })
-api.attachSpeech(server).listen(Number(process.env.PORT || 3000), '0.0.0.0')
+const host = process.env.CANACROSS_STORAGE === 'supabase' ? '127.0.0.1' : '0.0.0.0'
+server.once('close', () => backend.close())
+api.attachSpeech(server).listen(Number(process.env.PORT || 3000), host)

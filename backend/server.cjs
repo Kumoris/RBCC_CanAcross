@@ -6,6 +6,9 @@ const { randomUUID } = require('node:crypto')
 const { parseProfile } = require('../src/profile/document.js')
 const { CatalogStore } = require('./catalogStore.cjs')
 const { createLocalMenu, handleLocalMenu } = require('./localMenuStore.cjs')
+const { createPool } = require('./database/connection.cjs')
+const { createDatabaseMenu } = require('./database/menu.cjs')
+const { readCatalog, serveCatalogImage } = require('./database/catalog.cjs')
 const { createTasteCatalogHandler } = require('./tasteCatalog.cjs')
 const { createInterpretHandler } = require('./ai/dietaryParser.mjs')
 
@@ -39,18 +42,20 @@ async function readJsonBody(req, maxBytes = 512 * 1024) {
   }
 }
 
-// One shared prototype slot + local Guangzhou real catalog & distance query engine.
+// The visitor profile stays local even when the public catalog uses Supabase.
 function createProfileServer(file = dataFile, catalogDir = process.env.CATALOG_DATA_DIR, aiOptions, localOptions) {
   const interpret = createInterpretHandler({ readJsonBody, respond }, aiOptions)
   const { searchTask } = require('./ai/searchIntent.mjs')
   const interpretSearch = createInterpretHandler({ readJsonBody, respond }, aiOptions, searchTask)
   let pending = Promise.resolve()
-  const localMenu = localOptions && createLocalMenu(localOptions.directory)
-  const store = new CatalogStore(catalogDir, localMenu)
+  const pool = localOptions?.pool
+  const localMenu = pool ? createDatabaseMenu(pool) : localOptions && createLocalMenu(localOptions.directory)
+  const store = new CatalogStore(catalogDir, localMenu, pool ? () => readCatalog(pool) : undefined)
   const tasteCatalog = createTasteCatalogHandler(store)
   // Pre-warm catalog in the background so first request is instant.
-  store.ensureLoaded().catch(err => {
-    console.error('[catalog] Failed to load Guangzhou catalog:', err.message)
+  const ready = store.ensureLoaded()
+  ready.catch(err => {
+    console.error('[catalog] Failed to load Guangzhou catalog:', pool ? err.code || 'Check npm run db:check' : err.message)
   })
 
   function commit(write) {
@@ -65,6 +70,10 @@ function createProfileServer(file = dataFile, catalogDir = process.env.CATALOG_D
     const pathname = parsedUrl.pathname
 
     try {
+      if (pool && req.method === 'GET') {
+        const image = /^\/api\/v1\/catalog\/images\/([a-f0-9]{64})\.webp$/.exec(pathname)
+        if (image) return await serveCatalogImage(pool,image[1],res)
+      }
       const localPath = '/api/v1/local-menu'
       if (localMenu && (pathname === localPath || pathname.startsWith(localPath + '/'))) {
         return await handleLocalMenu(localMenu, pathname.slice(localPath.length), req, res, respond, readJsonBody)
@@ -161,17 +170,32 @@ function createProfileServer(file = dataFile, catalogDir = process.env.CATALOG_D
       return respond(res, 404, { error: 'Not found' })
     } catch (err) {
       if (err && err.statusCode) return respond(res, err.statusCode, { error: err.message })
+      if (pool) {
+        console.error('[server] Request failed', pathname, err.code || 'unavailable')
+        return respond(res, 503, { error: 'Service unavailable' })
+      }
       console.error('[server] Error handling', pathname, err)
       return respond(res, 500, { error: 'Server error' })
     }
   })
+  server.catalogReady = ready
   return attachSpeech(server)
 }
 
-module.exports = { createProfileServer, attachSpeech }
+function configuredServer(localOptions) {
+  if (process.env.CANACROSS_STORAGE !== 'supabase') {
+    return createProfileServer(process.env.PROFILE_FILE, undefined, undefined, localOptions)
+  }
+  const pool = createPool()
+  const server = createProfileServer(process.env.PROFILE_FILE, undefined, undefined, {pool})
+  server.once('close', () => pool.end())
+  return server
+}
+
+module.exports = { createProfileServer, configuredServer, attachSpeech }
 if (require.main === module) {
   const port = Number(process.env.PROFILE_PORT || 3010)
-  createProfileServer(process.env.PROFILE_FILE).listen(port, '127.0.0.1', () => {
+  configuredServer().listen(port, '127.0.0.1', () => {
     console.log('Beyond the Menu API listening on http://127.0.0.1:' + port)
   })
 }

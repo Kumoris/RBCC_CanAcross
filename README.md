@@ -1,6 +1,6 @@
 # Beyond the Menu
 
-A mobile-first Guangzhou dining guide for demos and user testing. It uses a local Guangzhou catalog, bundled dish images and a single JSON file for the current personal profile.
+A mobile-first Guangzhou dining guide for demos and user testing. Choose the bundled catalog or the shared Supabase catalog and published menu. The current visitor profile stays in a local JSON file.
 
 这就是我们的 [CanAcross](https://canacross-web-production.up.railway.app/)。
 
@@ -14,6 +14,10 @@ npm run dev
 ```
 
 Open the URL printed by Vite. The profile API starts automatically. Run `npm test` for matching, profile and dietary card tests. Run `npm run build` followed by `npm run preview` to try the production bundle with the same API. This prototype is for one person at a time. Use fictional data only.
+
+## Supabase two-window demo
+
+With the server connection in `.env.local` and the catalog imported, run `npm run dev:supabase`. Open [Merchant menu](http://127.0.0.1:5173/landing/merchant.html#/menu) and [Guest menu](http://127.0.0.1:5173/restaurants/GZ_M_RONGJI). Published items, photos and prices are shared through PostgreSQL. See [setup, verification and data boundaries](docs/supabase.md).
 
 ## Local two-window menu demo
 

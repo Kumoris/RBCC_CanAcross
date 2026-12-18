@@ -53,12 +53,14 @@ export function Publication({control,t,notice}:{control:Controller;t:T;notice:(m
   return <section className="pub-bar">
     <div className="pub-head">
       <span className="pub-icon"><Store size={21}/></span>
-      <div><strong>{t('榕记点心 · 本机发布','Rong Ji Dim Sum · Local publishing')}</strong>
+      <div><strong>{menu?.storage==='postgres'
+        ? t('榕记点心 · 云端同步','Rong Ji Dim Sum · Cloud sync')
+        : t('榕记点心 · 本机发布','Rong Ji Dim Sum · Local publishing')}</strong>
         <p>{t('仅发布已核对的菜品，本地编辑不会改动游客菜单。','Review each dish before publishing. Edits stay local.')}</p></div>
       {menu && <a target="_blank" rel="noopener" href={'/restaurants/'+menu.venueId}>
         <ExternalLink size={15}/>{t('打开游客窗口','Open guest view')}</a>}
     </div>
-    {offline && <p role="alert">{t('本机服务未连接，发布状态可能已过期。','Local service unavailable. Status may be out of date.')}
+    {offline && <p role="alert">{t('菜单服务未连接，发布状态可能已过期。','Menu service unavailable. Status may be out of date.')}
       <button onClick={refresh}>{t('重试','Retry')}</button></p>}
     {menu && <div className="pub-live">
       <button aria-expanded={show} onClick={()=>setShow(!show)}><Eye size={15}/>{t('游客可见','Public menu')} · {menu.items.length}
@@ -136,7 +138,7 @@ function PublishDialog({menu,selection,t,close,refresh,notice}:{
       setError(message==='409'?t('菜单已有更新，请关闭后重新核对。','The menu changed. Close and review again.'):
         ['photo','415','413'].includes(message)?t('图片处理失败，请返回编辑页更换或移除菜品照片后重试。','Could not process the photo. Replace or remove it in the editor and try again.'):
         ['422','invalid','conflict'].includes(message)?t('请先核对菜名、价格和配料。','Review the name, price and facts first.'):
-        t('操作未确认。请检查本机服务后重试。','Could not confirm. Check the local service and retry.'))
+        t('操作未确认。请检查连接后重试。','Could not confirm. Check your connection and retry.'))
       setBusy(false)
     }
   }

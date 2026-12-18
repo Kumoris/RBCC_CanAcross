@@ -185,7 +185,7 @@ export default function PublishedVenue(props:Props) {
     </div>
     {stale && <p className="live-error" role="alert"><CircleAlert size={17}/>{detail?
       (zh?'菜单可能已过期，请稍后重试。':'Menu may be outdated. Try again.'):
-      (zh?'无法连接门店，请检查本机演示服务。':'Cannot connect. Check the local demo server.')}
+      (zh?'无法连接门店，请检查网络或菜单服务。':'Cannot connect. Check your network or the menu service.')}
       <button onClick={retry}>{zh?'重试':'Retry'}</button></p>}
     {!detail && !stale && <p role="status">{zh?'正在加载菜单…':'Loading menu…'}</p>}
     {detail && venue && <>
