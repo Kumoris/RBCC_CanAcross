@@ -2,12 +2,13 @@ import { aiEnabled } from './ai/enabled'
 import {media} from './media'
 import { useRef, useState } from 'react'
 import {Link,useNavigate} from 'react-router-dom'
-import {ArrowUp, SquarePlus, Upload, MessageSquareText, ArrowUpRight, ArrowRight, Camera, Mic, Sparkles, Store as StoreIcon, ChevronRight, ChevronLeft, Image, ClipboardCheck, Clock3, Utensils, Scan, BookOpenText, X, CheckCheck, FilePenLine} from 'lucide-react'
+import {SquarePlus, Upload, MessageSquareText, ArrowUpRight, ArrowRight, Sparkles, Store as StoreIcon, ChevronRight, ChevronLeft, Image, ClipboardCheck, Clock3, Utensils, Scan, BookOpenText, X, CheckCheck, FilePenLine} from 'lucide-react'
 import {chooseTask, hasBatch, nameOf, pendingCount, pendingInfo,type Data} from './data'
 import {uid,type Dish,type Kind,type Mode,type T} from './model'
 import {useAnalysis} from './ai/Analysis'
-import {assistantPath,parseAssistant} from './ai/assistant'
+import {assistantPath,parseAssistant,type AssistantReply} from './ai/assistant'
 import {chatTitle,withReply,withoutChat} from './ai/chatDraft'
+import {Composer} from './Composer'
 import {HomeChat} from './ai/HomeChat'
 
 export type View={data:Data;t:T;start:(kind:Kind,mode?:Mode,text?:string)=>void}
@@ -38,34 +39,27 @@ export function Dashboard({data,t,start,setData,notice,chatId,desktop}:View & {
 }){
   const navigate=useNavigate()
   const chat=aiEnabled ? data.conversations?.find(c=>c.id===chatId) : undefined
-  const [inChat,setInChat]=useState(!!chat)
   const [raw,setRaw]=useState('')
   const [request,setRequest]=useState<Mode>('text')
   const dialog=useRef<HTMLDialogElement>(null)
   const [slide,setSlide]=useState(0)
   const count=data.dishes.length
   const tasks=pendingCount(data)
-  const ai=useAnalysis(t,assistantPath,parseAssistant,(result,source)=>{
+  function reply(result:AssistantReply,text:string){
     const id=chat?.id??uid()
-    const session=withReply(id,chat,source.text!,result)
+    const session=withReply(id,chat,text,result)
     const rest=withoutChat(data,id)
     setData({...rest,conversations:[session,...(rest.conversations??[])]})
     setRaw('')
     if(!chat)navigate('/?chat='+id)
-  })
+  }
+  const ai=useAnalysis(t,assistantPath,parseAssistant,(result,source)=>reply(result,source.text!))
   function ask(mode:Mode){
     setRequest(mode)
     dialog.current?.showModal()
   }
-  function send(){
-    if(ai.loading)return
-    if(!aiEnabled||!raw.trim())return ask('text')
-    setInChat(true)
-    ai.run({text:raw,history:chat?.turns})
-  }
   function closeChat(){
     ai.cancel()
-    setInChat(false)
     if(chatId)navigate('/',{replace:true})
   }
   const manualText=raw.trim()||(chat?.draft.kind==='clarify'?chat.turns.at(-1)?.text:'')||''
@@ -74,26 +68,17 @@ export function Dashboard({data,t,start,setData,notice,chatId,desktop}:View & {
     : Array.from({length:Math.min(count,2)}, (_,i)=>data.dishes[(slide+i)%count])
   const sectionClass = desktop ? 'dashcard' : 'panel dashcard'
   return <>
-    {inChat ? <HomeChat {...{data,t,setData,notice,chat,raw,setRaw,ai,send,closeChat}}
+    {chat ? <HomeChat {...{data,t,setData,notice,chat,raw,setRaw,ai,closeChat}}
+      send={()=>ai.run({text:raw,history:chat.turns})}
       choose={()=>{ai.cancel();ask('text')}}/> : <>
     <section className="hero">
       <div className="hero-photo"></div>
       <div className="hero-in">
-        <h1>{nameOf(data.store,t)}</h1>
-        <p className="pending-summary">{tasks ? <>
-          {t(`有 ${tasks} 项内容待确认`,`${tasks} ${tasks===1?'item needs':'items need'} review`)}
-          <Link to="/review">{t('查看待办','View tasks')}<ChevronRight size={16}/></Link>
-        </> : t('暂无待确认事项','Nothing to review')}</p>
-        <form className="assist-bar" onSubmit={e=>{e.preventDefault();send()}}>
-          <input aria-label={t('输入商家任务','Enter a task')} value={raw} onChange={e=>setRaw(e.target.value)}
-            placeholder={desktop?t('输入菜名或上传菜单照片','Enter a dish name or upload a menu photo'):t('输入菜名或上传照片','Add dish or photo')}/>
-          <button type="button" aria-label={t('语音录入','Voice input')} onClick={()=>ask('audio')}><Mic/></button>
-          <button type="button" aria-label={t('拍照录入','Photo input')} onClick={()=>ask('photo')}><Camera/></button>
-          <button type="submit" disabled={ai.loading} aria-label={aiEnabled&&raw.trim()?t('发送给 AI','Send to AI'):t('选择任务','Select task')} className="send"><ArrowUp/></button>
-        </form>
-        {aiEnabled&&(!desktop||raw.trim())&&<div className="assist-options">
-          <button className="assist-manual" type="button" onClick={()=>ask('text')}>{t('手动选择任务','Choose manually')}<ChevronRight size={14}/></button>
-        </div>}
+        <div className="pending-summary">
+          <h1>{nameOf(data.store,t)}</h1>
+          <Link to="/review">{t(`${tasks} 项待确认`,`${tasks} to review`)}<ChevronRight size={16}/></Link>
+        </div>
+        <Composer {...{t,raw,setRaw,reply}} manual={(mode,kind)=>kind?start(kind,mode,raw.trim()):ask(mode)}/>
       </div>
     </section>
     <Quick compact={desktop} t={t} open={kind=>start(kind)}/>

@@ -1,0 +1,131 @@
+.hero {
+  --accent: var(--primary, #d95f02);
+  position: relative;
+  isolation: isolate;
+  display: flex;
+  align-items: center;
+  background: white;
+  border-radius: 0 16px 16px 0;
+  color: #242424;
+  min-height: 296px;
+}
+.hero-photo {
+  position: absolute;
+  z-index: -1;
+  inset: 0 0 0 36%;
+  border-radius: 16px;
+  background: url('/images/morning-dim-sum.jpg') 50% 49% / cover;
+  mask-image: linear-gradient(90deg, transparent, #0001 14%, #000 43%);
+}
+.hero-in { width: min(58%, 680px); padding-block: 24px; }
+.pending-summary { display: flex; align-items: center; gap: 18px; margin-bottom: 20px; }
+.pending-summary h1 {
+  min-width: 0; overflow-wrap: anywhere; font-size: 32px; line-height: 1.3;
+  font-weight: 600; letter-spacing: normal;
+}
+.pending-summary a {
+  display: inline-flex; align-items: center; flex: none; gap: 4px;
+  border-radius: 0; padding-left: 18px; border-left: 1px solid #ddd;
+  font-size: 15px; font-weight: 400; color: #666;
+}
+.pending-summary svg, .pending-summary a:hover, .composer-heading svg:not(.lucide-chevron-down) { color: var(--accent); }
+.composer {
+  display: flex; flex-direction: column; width: 100%; max-width: 680px;
+  min-height: 140px; gap: 12px; padding: 16px 20px;
+  background: white; border: 1px solid #e2e2e2; border-radius: 16px;
+  box-shadow: 0 3px 12px #2424240a, 0 1px 2px #24242404;
+  transition: border-color .18s, box-shadow .18s;
+}
+.composer:focus-within { border-color: var(--accent); box-shadow: 0 0 0 3px #d95f0212; }
+.composer-heading, .composer-heading label, .composer button, .composer-toolbar {
+  display: flex; align-items: center; gap: 6px;
+}
+.composer-heading { justify-content: space-between; }
+.composer-heading label { font-size: 16px; font-weight: 600; gap: 8px; }
+.composer .workspace-dropdown summary {
+  padding: 3px 6px; gap: 4px; color: #666; font-size: 14px; font-weight: 400;
+}
+.composer .workspace-dropdown > div { border: 1px solid #e5e5e5; }
+.composer .workspace-dropdown button { width: 100%; padding: 8px 10px; justify-content: space-between; }
+.composer textarea {
+  min-height: 30px; max-height: 154px; padding: 2px;
+  color: #242424; font-size: 16px; font-weight: 400; line-height: 1.6;
+  background: transparent; border: 0; border-radius: 0; outline: none; resize: none;
+  overflow-y: auto;
+}
+.composer textarea::placeholder { color: #858585; opacity: 1; }
+.composer-preview { position: relative; width: 70px; }
+.composer-preview img { width: 64px; height: 64px; border-radius: 8px; object-fit: cover; }
+.composer-preview button {
+  position: absolute; top: -5px; right: 0; padding: 4px;
+  color: white; background: #242424; border-radius: 50%;
+}
+.composer-toolbar { gap: 8px; margin-left: -6px; flex-wrap: wrap; }
+.composer input[hidden] { display: none; }
+.composer button { font-size: 14px; font-weight: 400; }
+.composer-toolbar button { padding: 0 6px; height: 40px; color: #363636; }
+.composer-toolbar button[aria-pressed=true] { color: var(--danger); }
+.composer-toolbar button[type=button]:enabled:hover, .composer .workspace-dropdown :is(summary,button):hover {
+  background: #f5f5f5;
+}
+.composer-toolbar .composer-cancel, .composer-toolbar button[type=submit] { margin-left: auto; }
+.composer-toolbar .composer-cancel + button { margin-left: 0; }
+.composer-toolbar button[type=submit] {
+  background: var(--accent); color: white; border-radius: 10px; padding: 0 18px; font-weight: 500;
+}
+.composer-toolbar button[type=submit]:enabled:hover { background: #bf5000; }
+.composer-toolbar button[type=submit]:disabled { opacity: .68; }
+.composer [role=alert] { font-size: 14px; color: var(--danger); }
+.composer-help { font-size: 13px; font-weight: 400; color: #737373; margin-top: 11px; }
+
+@media (max-height: 800px) {
+  .hero { min-height: 280px; }
+  .hero-in { padding-block: 17px; }
+}
+@container workspace (max-width: 940px) {
+  .hero-in { width: 60%; }
+  .pending-summary h1 { font-size: 30px; }
+  .hero-photo { left: 48%; }
+  .composer-toolbar { column-gap: 2px; }
+  .composer-toolbar button[type=submit] { padding-inline: 12px; }
+  .composer-toolbar button[type=button] { padding-inline: 4px; }
+}
+@media (max-width: 1023px) {
+  .hero { border-radius: 16px; padding-inline: 18px; }
+}
+@container workspace (max-width: 700px) {
+  .hero { padding-inline: 12px; }
+  .hero-in { width: 100%; padding-block: 18px; }
+  .hero-photo {
+    left: 54%; bottom: auto; height: 130px;
+    mask-image: linear-gradient(to right,transparent 8%,black 90%), linear-gradient(black 40%,transparent);
+    mask-composite: intersect;
+  }
+  .pending-summary { gap: 10px; margin: 0 0 16px 3px; }
+  .pending-summary h1 { font-size: 24px; }
+  .pending-summary a { font-size: 14px; padding-left: 10px; text-shadow: 0 0 4px white; }
+  .composer { padding: 12px; }
+  .composer .workspace-dropdown summary { font-size: 13px; }
+  .composer-help { margin-left: 2px; }
+}
+@container workspace (max-width: 465px) {
+  .composer-heading label { font-size: 15px; gap: 5px; }
+  .composer-toolbar { gap: 0; }
+  .composer-toolbar button[type=submit] { padding-inline: 10px; }
+  :lang(en) .composer-toolbar button[type=submit] { justify-content: center; width: 100%; margin: 4px 0 0 6px; }
+  :lang(en) .composer-heading { flex-wrap: wrap; }
+  :lang(en) .composer-heading label { font-size: 14px; }
+  :lang(en) .composer .workspace-dropdown { margin-left: auto; }
+  .pending-summary h1 { font-size: 21px; }
+  .hero-photo { left: 64%; }
+  :lang(en) .hero-photo { left: 75%; }
+}
+@container workspace (max-width: 345px) {
+  .composer-toolbar button[type=submit] { width: 100%; justify-content: center; margin: 4px 0 0 6px; }
+  .composer-heading { flex-wrap: wrap; }
+  .composer .workspace-dropdown { margin-left: auto; }
+  .pending-summary { gap: 6px; }
+  :lang(en) .pending-summary h1 { font-size: 18px; }
+  .pending-summary a { padding-left: 6px; }
+}
+.composer [role=alert] button { display: inline-flex; margin-left: 6px; text-decoration: underline; }

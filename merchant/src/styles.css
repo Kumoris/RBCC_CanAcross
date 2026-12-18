@@ -65,23 +65,10 @@ main.shell {padding-block:20px 54px}
 .notify i {position:absolute;right:5px;top:7px;width:9px;height:9px;border:1.7px solid #fff;border-radius:50%;background:var(--ca-brand)}
 .profile {border-left:1px solid var(--ca-edge);border-radius:0;padding-left:19px}
 .profile img {width:38px;aspect-ratio:1;object-fit:cover;border-radius:50%;outline:1px solid #855d2d12}
-.hero {position:relative;isolation:isolate;border-radius:20px;overflow:hidden;background:var(--ca-banner)}
-.hero-photo {position:absolute;z-index:-1;inset:0 0 0 48%;background:url('/images/morning-dim-sum.jpg') 47% 55% /cover;mask-image:linear-gradient(90deg,transparent,#000 35%)}
-.hero-in {padding:28px 0 29px 3%;width:51%;max-width:637px}
-.hero h1 {font-size:clamp(32px,2.8vw,40px);margin:10px 0 6px;letter-spacing:-.02em;font-weight:800;line-height:1.26;overflow-wrap:anywhere;color:var(--ca-ink)}
-:lang(en) .hero h1 {font-size:clamp(31px,2.65vw,38px)}
-.hero p {font-size:16px;color:var(--ca-ink)}
-.assist-bar {margin-top:20px;display:flex;gap:1px;align-items:center;background:white;border-radius:32px;width:96%;max-width:547px;padding:5px 6px 5px 18px;border:1px solid var(--ca-edge)}
-.assist-bar:focus-within,.search-box:focus-within {outline:2px solid var(--ca-olive)}
-.assist-bar input,.search-box input {border:0;background:transparent;font-size:15px;min-height:0;padding:0;flex:1;outline:none}
-/* The outer bar owns the pill. Rounded corners on the input clip its first glyph and caret. */
-.assist-bar input {border-radius:0;min-width:0;height:2.25em;padding-inline:3px 4px;caret-color:var(--ca-ink)}
-.assist-bar button,.controls button,.x-btn {width:38px;height:38px;display:grid;place-items:center;border-radius:50%;flex:none;color:var(--ca-muted)}
-.assist-bar button:hover,.controls button:hover,.x-btn:hover {background:var(--ca-tint);color:var(--ca-olive)}
-.assist-bar svg {width:21px;height:21px}
-.assist-bar .send {background:var(--ca-olive);color:#fff;width:42px;height:42px;margin-left:10px}
-.assist-bar .send:hover {background:var(--ca-hover);color:white}
-.assist-bar .send svg {width:23px;height:23px;stroke-width:2.5px}
+.search-box:focus-within {outline:2px solid var(--ca-olive)}
+.search-box input {border:0;background:transparent;font-size:15px;min-height:0;padding:0;flex:1;outline:none}
+.controls button,.x-btn {width:38px;height:38px;display:grid;place-items:center;border-radius:50%;flex:none;color:var(--ca-muted)}
+.controls button:hover,.x-btn:hover {background:var(--ca-tint);color:var(--ca-olive)}
 .quick {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:var(--gap);margin-block:var(--gap)}
 .qcard {display:flex;gap:17px;align-items:center;padding:24px;text-align:left;transition:transform .18s,box-shadow .18s,border-color .18s}
 .qcard:hover,.dish-card:hover {transform:translateY(-2px);border-color:var(--ca-olive);box-shadow:0 5px 14px #47351b12}
@@ -182,8 +169,6 @@ main.shell {padding-block:20px 54px}
   .qcard strong {font-size:17px}
   .quick-arrow {width:18px}
   .head-inner nav {gap:22px}
-  .hero-in {width:58%;padding:30px 0 30px 32px}
-  .hero-photo {left:54%}
   .dish-grid {grid-template-columns:repeat(3,minmax(0,1fr))}
   .recents {gap:12px}
   .recents a>div:last-child {flex-wrap:wrap}
@@ -202,9 +187,6 @@ main.shell {padding-block:20px 54px}
   .queue-row>img,.queue-row>.no-image,.queue-row>.q-icon {width:48px;height:48px}
   .recents strong {font-size:15px}
   .store-grid {grid-template-columns:1fr 1fr}
-  .hero h1 {font-size:33px}
-  .assist-bar {padding:6px 7px 6px 18px;margin-top:19px;width:100%}
-  .assist-bar .send {margin-left:4px}
   .dish-grid {gap:14px}
 }
 @media(max-width:779px){
@@ -217,9 +199,6 @@ main.shell {padding-block:20px 54px}
   .head-inner nav a[aria-current] {color:var(--ca-brand);font-weight:750}
   .head-inner nav a[aria-current]:after {display:none}
   .head-inner nav a[aria-current] svg {stroke-width:2.4}
-  .hero-in {width:67%;padding:25px 0 25px 24px}
-  .hero p {font-size:14px}.hero h1 {font-size:29px}
-  .hero-photo {left:61%}
   .home-grid,.store-grid {grid-template-columns:1fr}
   .quick {gap:12px}
   .qcard {flex-direction:column;gap:10px;text-align:center;padding:16px 6px;justify-content:flex-start}
@@ -243,16 +222,6 @@ main.shell {padding-block:20px 54px}
   .brand {font-size:21px;gap:4px}.brand span {font-size:10px;padding:3px 5px;margin-left:2px}
   .brand img {width:38px}
   main.shell {padding-top:16px}
-  .hero-in {width:100%;padding:22px 15px 15px 18px}
-  .hero-in h1 {font-size:clamp(22px,6.3vw,31px);max-width:68%;line-height:1.22;margin:10px 0 7px}
-  .hero-in p {font-size:13px;width:60%;line-height:1.6;min-height:40px}
-  .hero-photo {left:49%;bottom:0;background-position:45% center;mask-image:linear-gradient(to right,transparent 5%,#0003 30%,black 68%)}
-  .hero-photo:after {content:"";position:absolute;inset:0;background:linear-gradient(0deg,var(--ca-banner),transparent 40%)}
-  :lang(en) .hero-in h1 {font-size:26px;width:65%}
-  .assist-bar {margin-top:17px;margin-left:-3px;width:calc(100% + 3px);padding:6px 6px 6px 15px}
-  .assist-bar button {width:33px;height:33px}
-  .assist-bar .send {width:36px;height:36px}.assist-bar svg {width:19px}
-  .assist-bar input {font-size:14px}
   .quick {gap:10px}
   .qcard {border-radius:16px;padding:14px 5px 12px;gap:8px}
   .qcard small {display:none}.qcard strong {font-size:14px;line-height:1.4}
@@ -292,10 +261,8 @@ main.shell {padding-block:20px 54px}
   .quick {gap:7px}.qcard strong {font-size:13px}
   .queue-row>svg {display:none}
   .queue-row {gap:7px}
-  .assist-bar input {font-size:13px}
   :root {--pad:14px}
   .badge {padding:4px 6px}
-  .hero-in h1 {max-width:72%}
 }
 @media(prefers-reduced-motion:reduce){* {transition:none!important;scroll-behavior:auto!important}}
 
@@ -307,16 +274,10 @@ main.shell {padding-block:20px 54px}
 }
 
 @media (max-width: 767px) {
-  main:has(.hero) .hero-in h1 { font-size: 27px; }
-  :lang(en) main:has(.hero) .hero-in h1 { font-size: 29px; }
-  main:has(.hero) .hero-in p { font-size: 13px; }
   main:has(.hero) .section-head h2 { font-size: 19px; }
   main:has(.hero) .quick .qcard strong, main:has(.hero) .queue-row strong { font-size: 15px; }
   main:has(.hero) .section-head > a { font-size: 13px; }
 }
 @media (max-width: 560px) {
-  main:has(.hero) .hero-in h1 { font-size: clamp(20px, calc(6.3vw - 2px), 29px); }
-  :lang(en) main:has(.hero) .hero-in h1 { font-size: 24px; }
-  main:has(.hero) .hero-in p { font-size: 12px; }
   main:has(.hero) .quick .qcard strong { font-size: 13px; }
 }

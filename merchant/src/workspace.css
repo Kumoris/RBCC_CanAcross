@@ -1,6 +1,4 @@
 main.shell { container: workspace / inline-size; }
-.pending-summary { display: flex; align-items: center; flex-wrap: wrap; gap: 4px 14px; }
-.pending-summary a { display: inline-flex; align-items: center; gap: 2px; color: var(--ca-olive); font-weight: 500; }
 main > .settings { max-width: 650px; margin-inline: auto; }
 .settings h1 { display: flex; gap: 10px; align-items: center; font-size: 22px; }
 
@@ -96,39 +94,12 @@ main > .settings { max-width: 650px; margin-inline: auto; }
 
 /* Dashboard content. The chooser and the full review list keep their own styles. */
 .desktop-workspace main:has(> .hero) { padding-top: 0; }
-.desktop-workspace .hero {
-  background: var(--surface); border-radius: 0 16px 16px 0; min-height: 232px;
-  display: flex; align-items: center; overflow: visible;
-}
-.desktop-workspace .hero-photo {
-  inset: 0 0 0 31%; border-radius: 16px; background-position: 50% 49%;
-  mask-image: linear-gradient(90deg, transparent, #0002 12%, #000 39%);
-}
-.desktop-workspace .hero-in { position: relative; padding: 36px 0; width: min(55%, 520px); }
-.desktop-workspace .hero h1 {
-  margin: 0; font-size: 32px; font-weight: 600; line-height: 1.35;
-  color: var(--text); letter-spacing: normal; max-width: 85%;
-}
-.desktop-workspace .pending-summary { font-size: 15px; margin-top: 8px; color: var(--text); }
-.desktop-workspace :is(.pending-summary, .home-grid .section-head) > a {
+.desktop-workspace .home-grid .section-head > a {
   font-size: 14px; font-weight: 500; color: var(--primary-hover); min-height: 28px; gap: 2px;
 }
-.desktop-workspace :is(.pending-summary, .home-grid .section-head) > a:hover {
+.desktop-workspace .home-grid .section-head > a:hover {
   text-decoration: underline; text-underline-offset: 4px;
 }
-.desktop-workspace .assist-bar {
-  width: 100%; height: 54px; padding: 6px 8px 6px 14px;
-  border: 1px solid #cfcfcf; border-radius: 12px; margin-top: 24px; gap: 4px;
-}
-.desktop-workspace .assist-bar:focus-within { outline: 2px solid var(--primary); outline-offset: 1px; }
-.desktop-workspace .assist-bar input { font: 400 15px/1.5 var(--ui-font); color: var(--text); }
-.desktop-workspace .assist-bar input::placeholder { color: var(--secondary); }
-.desktop-workspace .assist-bar button { color: var(--text); border-radius: 8px; }
-.desktop-workspace .assist-bar button:hover { background: var(--surface-hover); }
-.desktop-workspace .assist-bar .send { width: 38px; height: 38px; background: var(--primary); color: white; margin-left: 4px; }
-.desktop-workspace .assist-bar .send:hover { background: var(--primary-hover); }
-.desktop-workspace .assist-options { position: absolute; margin: 3px 0 0; }
-.desktop-workspace .assist-manual { font-weight: 500; color: var(--primary-hover); }
 .desktop-workspace main > .quick { gap: 20px; margin: 24px 0 32px; }
 .desktop-workspace main > .quick button {
   display: flex; align-items: center; gap: 16px; padding: 0 22px; min-height: 56px;
@@ -166,8 +137,6 @@ main > .settings { max-width: 650px; margin-inline: auto; }
 
 /* Keep both rows of photos in view on shorter laptop screens. */
 @media (max-height: 800px) {
-  .desktop-workspace .hero { min-height: 220px; }
-  .desktop-workspace .hero-in { padding-block: 30px; }
   .desktop-workspace main > .quick { margin-bottom: 24px; }
   .desktop-workspace main > .quick button { min-height: 52px; }
   .desktop-workspace .dashcard .section-head { padding-bottom: 10px; }
@@ -178,8 +147,6 @@ main > .settings { max-width: 650px; margin-inline: auto; }
 }
 @container workspace (max-width: 940px) {
   .desktop-workspace .dish-grid { grid-template-columns: repeat(3, minmax(0,1fr)); }
-  .desktop-workspace .hero-in { width: min(65%,480px); }
-  .desktop-workspace .hero-photo { left: 42%; }
   .desktop-workspace main > .quick button { padding-inline: 16px; gap: 12px; }
   .desktop-workspace .dashcard { padding-right: 16px; }
   .desktop-workspace .dashcard + .dashcard { padding-left: 16px; }

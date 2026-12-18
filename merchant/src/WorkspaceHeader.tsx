@@ -6,7 +6,7 @@ import { media } from './media'
 import { storefrontPhoto } from './storeFlow'
 import type { T } from './model'
 
-function Dropdown({ label, trigger, children }: { label: string; trigger?: ReactNode; children: ReactNode }) {
+export function Dropdown({ label, trigger, children }: { label: string; trigger?: ReactNode; children: ReactNode }) {
   const ref = useRef<HTMLDetailsElement>(null)
   useEffect(() => {
     const menu = ref.current!

@@ -60,8 +60,8 @@ async function reload() {
   await stable(p)
 }
 async function submit(value) {
-  await loc('.assist-bar input').fill(value)
-  await click('.assist-bar .send')
+  await loc('.composer textarea').fill(value)
+  await click('.composer [type=submit]')
 }
 async function respond(value) {
   await loc('.hc-entry textarea').fill(value)
@@ -172,9 +172,9 @@ try{
     await click('.brand')
     failNext=true
     await submit('帮我看看')
-    await loc('.hc-log [role=alert]').waitFor()
-    assert.equal(await loc('.hc-entry textarea').inputValue(),'帮我看看')
-    await click('.hc-send')
+    await loc('.composer [role=alert]').waitFor()
+    assert.equal(await loc('.composer textarea').inputValue(),'帮我看看')
+    await click('.composer [type=submit]')
     await waitReady()
     assert.equal(await loc('.hc-actions').count(),0)
     await respond('清蒸鲈鱼69')
@@ -185,9 +185,13 @@ try{
     assert.equal(await loc('#de-price').inputValue(),'69')
     await click('.brand')
     await submit('慢一点')
-    await click('.hc-stop')
-    assert.equal(await loc('.hc-entry textarea').inputValue(),'慢一点')
-    await click('.hc-nav .back:first-child')
+    const working=loc('.composer [type=submit]')
+    assert.ok(await working.isDisabled())
+    assert.equal(await working.innerText(),'正在整理…')
+    await loc('.composer textarea').press('Enter')
+    assert.equal(calls.filter(call=>call.text==='慢一点').length,1)
+    await click('.composer-cancel')
+    assert.equal(await loc('.composer textarea').inputValue(),'慢一点')
     release()
     await loc('.hero').waitFor()
     await reload()
