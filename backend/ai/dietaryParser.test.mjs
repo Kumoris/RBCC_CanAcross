@@ -214,3 +214,20 @@ describe('POST /api/v1/dietary/interpret · offline provider fixtures', () => {
     expect((await request()).status).toBe(200)
   })
 })
+
+describe('POST /api/v1/search/interpret', () => {
+  const request = { text: "I'm tired. Japanese food sounds good.", locale: 'en' }
+  const route = { url: '/api/v1/search/interpret' }
+  it('passes free text to the search model and returns catalog filters and sorting', async () => {
+    const intent = { intent: 'restaurants', cuisines: ['japanese_cuisine'], sortBy: 'distance' }
+    const fetch = vi.fn(async () => completion(JSON.stringify(intent)))
+    expect(await api(fetch)(request, route)).toEqual({ status: 200, body: intent })
+    const messages = JSON.parse(fetch.mock.calls[0][1].body).messages
+    expect(messages[0].content).toContain('food catalog search')
+    expect(JSON.parse(messages[1].content)).toEqual(request)
+  })
+  it('rejects unsupported model fields', async () => {
+    const fetch = async () => completion(JSON.stringify({ intent: 'restaurants', radiusKm: 99 }))
+    expect((await api(fetch)(request, route)).status).toBe(502)
+  })
+})

@@ -29,7 +29,7 @@ function validateInput(data) {
   return { input: { text, locale: data.locale, inputType: data.inputType } }
 }
 
-export function createInterpretHandler({ readJsonBody, respond }, options) {
+export function createInterpretHandler({ readJsonBody, respond }, options, task) {
   const provider = createProvider(options)
   // A single-user local demo has one quota. Never retain user text, IDs or addresses.
   let recent = []
@@ -41,7 +41,7 @@ export function createInterpretHandler({ readJsonBody, respond }, options) {
       return fail(415, 'invalid_input')
     }
     if (Number(req.headers['content-length']) > bodyLimit) return fail(413, 'invalid_input')
-    const { input, status, error } = await readJsonBody(req, bodyLimit).then(validateInput)
+    const { input, status, error } = await readJsonBody(req, bodyLimit).then(task?.validateInput ?? validateInput)
       .catch(err => ({ status: err.statusCode === 413 ? 413 : 400 }))
     if (!input) return fail(status, error || 'invalid_input')
     if (!provider) return fail(503, 'unavailable')
@@ -56,10 +56,10 @@ export function createInterpretHandler({ readJsonBody, respond }, options) {
     const timeout = AbortSignal.timeout(provider.timeout)
     try {
       const signal = AbortSignal.any([cancel.signal, timeout])
-      const result = await provider.complete(input, signal)
+      const result = await provider.complete(input, signal, task?.prompt)
       signal.throwIfAborted()
       if (result.limited) return fail(429, 'rate_limited')
-      const draft = parseDraft(result.raw, input.text, input.inputType)
+      const draft = task ? task.parse(result.raw) : parseDraft(result.raw, input.text, input.inputType)
       return respond(res, 200, draft)
     } catch {
       if (cancel.signal.aborted) return

@@ -13,7 +13,7 @@ import { useUserLocation, type RadiusKm } from '../location/LocationProvider'
 import { useEligibility, useEligibilitySession } from '../eligibility/EligibilityProvider'
 import { RestaurantCard } from '../taste-of-home/RestaurantCard'
 import { InterpretedFilters } from './InterpretedFilters'
-import { examples, parseSearchIntent } from './mockIntentParser'
+import { examples, type ParsedSearchIntent } from './mockIntentParser'
 import { intentFilters, searchPlaceholder, searchProfile } from './searchIntent'
 import { filterControls, PersistentFilters, SearchFilterBar, SearchNavigation } from './SearchFilters'
 import { clearFilters, noFilters, searchCatalog, summary, type DishHit, type SearchFilters, type Tab } from './search'
@@ -57,13 +57,15 @@ export function SearchPage({ catalog, zh, userId, visit, initialDietary }: Props
   const [radiusKm, setRadiusKm] = useState(restore?.radiusKm === undefined ? saved.radiusKm : restore.radiusKm)
   const input = useRef<HTMLInputElement>(null)
   const request = useRef(0)
+  const pending = useRef<AbortController | null>(null)
   const t = (en: string, cn: string) => zh ? cn : en
-  const voice = useVoiceInput(zh, text => { setDraft(text); void submit(text) })
-  const voiceLabel = voice.listening ? t('Cancel voice input', '取消语音输入') : t('Voice input', '语音输入')
+  const voice = useVoiceInput(zh, text => { setDraft(text); void submit(text) }, setDraft)
+  const voiceLabel = voice.listening ? t('Finish and search', '完成并搜索') : t('Voice input', '语音输入')
   const failed = !filters.interpreted && /\b(allerg\w*|without|avoid|no|vegan|vegetarian|halal|kosher)\b|过敏|不吃|不要|忌口|素食|清真/i.test(query)
 
   function edit(value: string) {
     voice.cancel()
+    pending.current?.abort()
     request.current++
     setDraft(value)
     if (!value.trim()) {
@@ -77,8 +79,25 @@ export function SearchPage({ catalog, zh, userId, visit, initialDietary }: Props
     voice.cancel()
     if (!value.trim()) return input.current?.focus()
     const id = ++request.current
-    const parsed = await parseSearchIntent(value, location)
+    pending.current?.abort()
+    const controller = new AbortController()
+    pending.current = controller
+    let parsed: (ParsedSearchIntent & { sortBy?: 'distance' }) | null = null
+    try {
+      const response = await fetch('/api/v1/search/interpret', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ text: value, locale: zh ? 'zh' : 'en' }),
+        signal: controller.signal,
+      })
+      if (response.ok) parsed = await response.json()
+    } catch {
+      // Use the existing keyword search when interpretation is unavailable.
+    } finally {
+      if (pending.current === controller) pending.current = null
+    }
     if (id !== request.current) return
+    if (parsed?.sortBy === 'distance') setAlternate(false)
     setQuery(value.trim())
     if (parsed || filters.interpreted) {
       setTab(parsed?.intent ?? 'all')
@@ -95,7 +114,7 @@ export function SearchPage({ catalog, zh, userId, visit, initialDietary }: Props
   useLayoutEffect(() => {
     if (!restore && window.matchMedia('(pointer: fine)').matches) input.current?.focus({ preventScroll: true })
     window.scrollTo(0, restore?.scroll ?? 0)
-    return () => { request.current++ }
+    return () => { request.current++; pending.current?.abort() }
   }, [restore])
   // Keep only this history entry's search, without writing dietary choices to history.
   useLayoutEffect(() => {

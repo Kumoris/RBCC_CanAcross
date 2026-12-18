@@ -3,7 +3,7 @@ import { parseEnv } from 'node:util'
 import { systemPrompt } from './prompts.mjs'
 
 // Neither Vite's browser-facing env object nor its config needs the secret.
-function readEnvironment() {
+export function readEnvironment() {
   const settings = {}
   for (const file of ['.env', '.env.local']) {
     try {
@@ -54,7 +54,7 @@ export function createProvider({ env = readEnvironment(), fetch = globalThis.fet
   const model = env.AI_MODEL?.trim() || 'deepseek-flash'
   return {
     timeout,
-    async complete(input, signal) {
+    async complete(input, signal, prompt = systemPrompt) {
       const response = await fetch(url, {
         method: 'POST', signal, redirect: 'error', cache: 'no-store',
         headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + key },
@@ -63,7 +63,7 @@ export function createProvider({ env = readEnvironment(), fetch = globalThis.fet
           ...(url.hostname === 'api.deepseek.com' ? { thinking: { type: 'disabled' } } : {}),
           response_format: { type: 'json_object' },
           messages: [
-            { role: 'system', content: systemPrompt },
+            { role: 'system', content: prompt },
             { role: 'user', content: JSON.stringify(input) },
           ],
         }),

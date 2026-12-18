@@ -2,6 +2,8 @@
 
 A mobile-first Guangzhou dining guide for demos and user testing. It uses a local Guangzhou catalog, bundled dish images and a single JSON file for the current personal profile.
 
+这就是我们的 [CanAcross](https://canacross-web-production.up.railway.app/)。
+
 ## Run locally
 
 Use Node.js 22.12+ and npm.
