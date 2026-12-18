@@ -73,39 +73,49 @@
 }
 .fit-actions button:focus-visible { outline: 2px solid var(--forest); outline-offset: -3px; }
 .fit-actions .fit-primary:focus-visible { outline-color: white; }
-.fit-dietary {
+.fit-group {
   display: flex;
   flex: none;
   align-items: center;
   border-radius: var(--control-radius);
-  background: var(--tint);
-  color: var(--forest);
   overflow: hidden;
 }
-.fit-dietary button { position: relative; padding-inline: var(--shortcut-padding); border-radius: 0; }
-.fit-dietary button + button::before {
+.fit-group button { position: relative; padding-inline: var(--shortcut-padding); border-radius: 0; }
+.fit-group button + button::before {
   content: '';
   position: absolute;
   left: 0;
   height: 22px;
   width: 1px;
-  background: #ced9bf;
+  background: var(--divider);
+}
+.fit-dietary {
+  --divider: #ced9bf;
+  background: var(--tint);
+  color: var(--forest);
 }
 .fit-dietary button:hover { background: var(--home-highlight); }
-.fit-shortcuts > button, .fit-radius > button {
-  flex: 1 0 auto;
+.fit-preferences {
+  --divider: #ded8cd;
+  flex-grow: 3;
+  background: white;
+  outline: 1px solid var(--edge);
+  outline-offset: -1px;
+}
+.fit-preferences button { flex: 1 0 auto; font-weight: 500; }
+.fit-radius > button {
+  width: 100%;
   padding-inline: var(--shortcut-padding);
   border: 1px solid var(--edge);
   font-weight: 500;
-  background: transparent;
 }
-.fit-shortcuts > button:hover, .fit-radius > button:hover, .fit-menu button:hover { background: var(--home-chip); }
-.fit-shortcuts > button[data-active=true], .fit-menu button[aria-pressed=true], .fit-radius > [aria-expanded=true] {
+.fit-preferences button:hover, .fit-radius > button:hover, .fit-menu button:hover { background: var(--home-chip); }
+.fit-preferences button[data-active=true], .fit-menu button[aria-pressed=true], .fit-radius > [aria-expanded=true] {
   color: var(--forest);
   background: var(--tint);
 }
+.fit-preferences button[data-active=true]:hover { background: var(--home-highlight); }
 .fit-radius { margin-left: auto; flex: 1 0 auto; }
-.fit-radius > button { width: 100%; }
 .fit-menu {
   display: grid;
   position: absolute;

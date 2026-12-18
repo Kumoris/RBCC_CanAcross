@@ -1,5 +1,5 @@
 import { lazy, Suspense, useEffect, useRef, useState } from 'react'
-import { Check, ChevronDown, Coffee, LayoutGrid, ListChecks, MapPin, Shield, SlidersHorizontal, X } from 'lucide-react'
+import { Check, ChevronDown, Coffee, LayoutGrid, ListChecks, MapPin, Shield, SlidersHorizontal, Utensils, X } from 'lucide-react'
 import { RADIUS_OPTIONS_KM, useUserLocation } from './location/LocationProvider'
 import { sections } from './discover/filters/sections'
 import type { FilterContext } from './discover/filters/FilterDialog'
@@ -10,7 +10,7 @@ export { filtersFromProfile, EMPTY_SHARED_FILTERS, hasActiveDishFilters, type Sh
 
 const FilterDialog = lazy(() => import('./discover/filters/FilterDialog').then(m => ({ default: m.FilterDialog })))
 
-const shortcutIcons = { diet: ListChecks, allergies: Shield, taste: Coffee, cuisine: LayoutGrid, category: LayoutGrid, distance: MapPin }
+const shortcutIcons = { diet: ListChecks, allergies: Shield, taste: Coffee, cuisine: Utensils, category: LayoutGrid, distance: MapPin }
 
 function DistanceMenu({ zh }: { zh: boolean }) {
   const { radiusKm, setRadiusKm } = useUserLocation()
@@ -108,10 +108,12 @@ export function UnifiedFilterBar({ applied, apply, panel, open, ...context }: Pr
         {!!tags.length && <span className="fit-count">{tags.length}</span>}
       </button>
       <div className="fit-shortcuts">
-        <div className="fit-dietary" role="group" aria-label={zh ? '饮食需求和过敏原' : 'Dietary needs and allergies'}>
+        <div className="fit-group fit-dietary" role="group" aria-label={zh ? '饮食需求和过敏原' : 'Dietary needs and allergies'}>
           {sections.slice(0, 2).map(shortcut)}
         </div>
-        {sections.slice(2, 5).map(shortcut)}
+        <div className="fit-group fit-preferences" role="group" aria-label={zh ? '美食偏好' : 'Food preferences'}>
+          {sections.slice(2, 5).map(shortcut)}
+        </div>
         <DistanceMenu zh={zh} />
       </div>
     </div>
