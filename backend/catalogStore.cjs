@@ -439,6 +439,7 @@ class CatalogStore {
     this.dishesById = new Map()
     this.dishToVenueIds = new Map()
     this.tagLabels = new Map()
+    this.tagDefinitions = {}
     this.religionFilters = null
     this.religionTaboosById = new Map()
     this.meta = null
@@ -460,7 +461,8 @@ class CatalogStore {
     const rulesTaxonomy = path.join(rulesDir, 'atomic_tags_taxonomy.json')
     if (fs.existsSync(rulesTaxonomy)) {
       const tax = JSON.parse(await fs.promises.readFile(rulesTaxonomy, 'utf8'))
-      for (const [id, info] of Object.entries(tax.tags || {})) {
+      this.tagDefinitions = tax.tags || {}
+      for (const [id, info] of Object.entries(this.tagDefinitions)) {
         this.tagLabels.set(id, { zh: info.zh || id, en: info.en || id.replaceAll('_', ' ') })
       }
     }

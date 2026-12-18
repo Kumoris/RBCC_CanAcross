@@ -3,7 +3,7 @@ import { fromGuide, toGuide } from './profile/guide'
 import { Activity, lazy, StrictMode, Suspense, useEffect, useMemo, useState } from 'react'
 import { createRoot } from 'react-dom/client'
 import { BrowserRouter, Link, Navigate, NavLink, Route, Routes, useLocation, useMatch, useNavigate } from 'react-router-dom'
-import { ArrowLeft, ChevronDown, House, IdCard, Search, Settings } from 'lucide-react'
+import { ArrowLeft, ChevronDown, House, IdCard, ScanLine, Search, Settings } from 'lucide-react'
 import { Results } from './Results'
 import { TasteOfHomeRoute } from './taste-of-home/TasteOfHomeRoute'
 import { TasteLayout } from './taste-of-home/TasteLayout'
@@ -30,6 +30,7 @@ import { LocationButton } from './LocationButton'
 const RestaurantPage = lazy(() => import('./taste-of-home/RestaurantPage').then(m => ({ default: m.RestaurantPage })))
 const CatalogVenuePage = lazy(() => import('./taste-of-home/CatalogVenuePage').then(m => ({ default: m.CatalogVenuePage })))
 const Onboarding = lazy(() => import('./onboarding/Onboarding').then(m => ({ default: m.Onboarding })))
+const ScanPage = lazy(() => import('./scan/ScanPage'))
 const SearchPage = lazy(() => import('./search/SearchPage').then(m => ({ default: m.SearchPage })))
 
 function Header({ startSearch, ...props }: Parameters<typeof UserPicker>[0] & { startSearch: () => void }) {
@@ -97,7 +98,7 @@ function App() {
   const home = onHome || pathname === '/'
   const homeActive = home || (visit.onDetail && !visit.fromSearch)
   // Direct list and restaurant links support browsing before onboarding.
-  const [direct, setDirect] = useState(visit.onDetail || visit.fromDetails || onHome || pathname === '/nearby')
+  const [direct, setDirect] = useState(visit.onDetail || visit.fromDetails || onHome || pathname === '/scan' || pathname === '/nearby')
   useEffect(() => {
     if (state.sync !== 'loading' && !state.showGuide) setDirect(false)
     if (state.showGuide && !direct) clearTaste()
@@ -167,6 +168,7 @@ function App() {
               <Route path="restaurants/:restaurantId" element={<RestaurantPage profile={profile} zh={zh}
                 userId={user.id} back={visit.back} switchLanguage={switchLanguage} />} />
             </Route>
+            <Route path="/scan" element={<ScanPage profile={profile} userId={userId} zh={zh} switchLanguage={switchLanguage} />} />
             <Route path="/dietary-card" element={<DietaryCardPage profile={profile} userId={user.id} zh={zh} />} />
             <Route path="/restaurants/:restaurantId" element={pathname.startsWith('/restaurants/GZ_')
               ? <CatalogVenuePage key={scope} profile={profile} zh={zh} userId={user.id} back={visit.back}
@@ -191,6 +193,7 @@ function App() {
         <Link to="/" className={homeActive ? 'active' : undefined} aria-current={homeActive ? 'page' : undefined} onClick={() => window.scrollTo(0, 0)}>
           <House />{zh ? '首页' : 'Home'}
         </Link>
+        <NavLink to="/scan" state={{ tasteUser: userId }}><ScanLine />{zh ? '扫描' : 'Scan'}</NavLink>
         <NavLink to="/dietary-card" state={{ tasteUser: userId }}><IdCard />{zh ? '饮食卡' : 'Dietary Card'}</NavLink>
         <NavLink to="/settings" state={visit.onDetail ? { fromRestaurant: true } : onCard ? { fromDietaryCard: true } : null}>
           <Settings />{zh ? '设置' : 'Settings'}

@@ -263,7 +263,7 @@ export type DishDetailResponse = {
 
 let cachedMeta: Promise<CatalogMeta> | null = null
 
-async function postJson<T>(url: string, body: { profile: Profile }, signal?: AbortSignal): Promise<T> {
+export async function postJson<T>(url: string, body: { profile: Profile }, signal?: AbortSignal): Promise<T> {
   // The catalog needs dietary answers only. Keep identity, avatar and other preferences local.
   const { completed, avoid, porkDetails, seaDetails, other, allergy, allergyUncertain, veg, vegAvoid, vegExtra, religionTaboos,
     customAllergy, dietaryInterpretation, allergyInterpretation } = body.profile.answers
