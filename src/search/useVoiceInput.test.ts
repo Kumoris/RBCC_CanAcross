@@ -15,6 +15,7 @@ function setup() {
     stop = vi.fn()
     abort = vi.fn()
     onresult!: (event: { results: { transcript: string }[][] }) => void
+    onerror!: (event: { error: string }) => void
     onend!: () => void
     say(...parts: string[]) {
       this.onresult({ results: parts.map(transcript => [{ transcript }]) })
@@ -60,4 +61,22 @@ it('does not submit an empty recording', () => {
   voice.toggle()
   sessions[0].onend()
   expect(submit).not.toHaveBeenCalled()
+})
+
+it('lets the user end an empty recording during reconnection', () => {
+  vi.useFakeTimers()
+  try {
+    const { sessions, submit, voice } = setup()
+    sessions[0].onerror({ error: 'network' })
+    sessions[0].onend()
+    vi.advanceTimersByTime(1200)
+    expect(sessions).toHaveLength(2)
+    sessions[1].onerror({ error: 'no-speech' })
+    voice.toggle()
+    vi.advanceTimersByTime(5000)
+    expect(sessions).toHaveLength(2)
+    expect(submit).not.toHaveBeenCalled()
+  } finally {
+    vi.useRealTimers()
+  }
 })
