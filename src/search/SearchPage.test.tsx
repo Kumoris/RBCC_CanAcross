@@ -22,13 +22,15 @@ function render(query: string, tab: Tab = 'all', zh = false, data = mockCatalog,
 describe('Search page', () => {
   it('keeps suggestions editable and the voice control available before submission', () => {
     const en = render('')
-    expect(en).toContain('Try searching')
+    expect(en).toContain('Try asking')
     expect(en).toContain('Search dishes or restaurants')
     expect(en).toContain('AI Search')
-    expect(en).toContain('Shrimp dumplings')
+    expect(en).toContain('Light Cantonese food without pork')
     expect(en).toContain('aria-label="Voice input"')
     expect(en).not.toContain('Clear search')
     const zh = render('  ', 'all', true)
+    expect(zh).toContain('试试这样问')
+    expect(zh).toContain('想吃甜的，不要辣')
     expect(zh).toContain('AI Search')
     expect(zh).toContain('aria-label="语音输入"')
     const edited = render('', 'all', false, mockCatalog, 'mango')
@@ -36,7 +38,7 @@ describe('Search page', () => {
     expect(edited).toContain('Clear search')
     for (const page of [en, edited]) {
       expect(page).toContain('My dietary needs')
-      expect(page).toContain('Try searching')
+      expect(page).toContain('Try asking')
       expect(page).not.toMatch(/data-dish=|class="card restaurant"|search-tabs|Sort results/)
     }
   })
@@ -48,7 +50,7 @@ describe('Search page', () => {
     expect(html).toContain('My dietary needs')
     expect(html).toContain('Nearest first')
     expect(html).toContain('data-dish="saffron-sago"')
-    expect(html).not.toContain('Try searching')
+    expect(html).not.toContain('Try asking')
   })
 
   it('restores a sentence with removable preferences while searching by the residual keyword', async () => {
@@ -60,7 +62,7 @@ describe('Search page', () => {
     expect(html).toContain('Remove Mango')
     expect(html).toContain('Remove Desserts &amp; Drinks')
     expect(html).toContain('data-dish="saffron-sago"')
-    expect(html).not.toContain('Try searching')
+    expect(html).not.toContain('Try asking')
   })
 
   it('discloses both unapplied preferences alongside actual venue matches', async () => {
