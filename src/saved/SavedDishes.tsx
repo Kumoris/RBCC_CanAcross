@@ -1,6 +1,5 @@
-import { lazy, Suspense, useMemo, useState } from 'react'
-import { ArrowLeft, ArrowRight, Bookmark, CircleAlert, CircleCheck, CircleHelp } from 'lucide-react'
-import { Link, useLocation, useNavigate } from 'react-router-dom'
+import { lazy, Suspense, useState } from 'react'
+import { CircleAlert, CircleCheck, CircleHelp } from 'lucide-react'
 import { CatalogDishCard } from '../discover/CatalogDiscover'
 import { DishCard } from '../discover/DiscoverPage'
 import { DishDetailSheet } from '../discover/DishDetailSheet'
@@ -11,7 +10,7 @@ import { MenuItemDetails } from '../restaurant/MenuItemDetails'
 import { menuEvidenceFor } from '../taste-of-home/dining'
 import { Photo, reasonText } from '../restaurant/presentation'
 import { savedKey } from './records'
-import { SaveButton, useSavedDishes } from './useSavedDishes'
+import { SaveButton, useSaves } from './useSavedDishes'
 import { useSavedMenu, type Entry } from './useSavedMenu'
 
 const MenuDialog = lazy(() => import('../taste-of-home/PublishedVenue').then(m => ({ default: m.MenuDialog })))
@@ -53,55 +52,25 @@ function SavedGridCard({ entry, open }: { entry: Entry; open: () => void }) {
       check: <SavedCheck decision={dish} incomplete={incomplete || entry.browse} standard={!published} /> }} />
 }
 
-function Preview({ entry, open }: { entry: Entry; open: () => void }) {
-  const dish = entry.kind === 'menu' ? entry.item.dish : entry.kind === 'live' ? entry.dish : undefined
-  const name = dish ? dish.nameEn || dish.nameZh : entry.kind === 'loading' ? 'Loading dish…' : 'Dish unavailable'
-  const image = entry.kind === 'menu' ? entry.item.dish.image : entry.kind === 'live' ? entry.dish.dishImage : undefined
-  return <article className="saved-mini">
-    <span className="saved-thumb"><Photo food src={image ?? undefined} />
-      <SaveButton {...entry.ref} name={name} />
-    </span>
-    <div>
-      {dish ? <button onClick={open} aria-haspopup="dialog">{name}</button> : <strong>{name}</strong>}
-      {entry.kind === 'missing' && <p>Needs confirmation</p>}
-    </div>
-  </article>
-}
-
-export function SavedDishes({ preview = false }: { preview?: boolean }) {
-  const { rows, view } = useSavedDishes()
+export function SavedDishes({ nearest }: { nearest: boolean }) {
+  const { dishes } = useSaves()
   const { userId, profile } = useEligibilitySession()
-  const navigate = useNavigate()
-  const { state } = useLocation()
-  const [nearest, sort] = useState(false)
   const [selected, select] = useState<Entry>()
-  const visible = useMemo(() => preview ? rows.slice(0, 3) : rows, [rows, preview])
-  const { entries, ingredients, criteria, taste, dictionary } = useSavedMenu(visible)
+  const { entries, ingredients, criteria, taste, dictionary } = useSavedMenu(dishes.rows)
   if (nearest) entries.sort((a, b) => (a.distance ?? Infinity) - (b.distance ?? Infinity))
   const close = () => select(undefined)
-  const title = <>Saved dishes <span>({rows.length})</span></>
-  return <section className={preview ? 'saved-preview' : 'saved-page discover-page'}>
-    {!preview && <button className="me-link" onClick={() => state?.returnKey ? navigate(-1) : navigate('/me', { replace: true })}>
-      <ArrowLeft size={18} />Back</button>}
-    <div className="me-heading">
-      {preview ? <h2>{title}</h2> : <h1>{title}</h1>}
-      {preview ? !!rows.length && <button className="me-link" onClick={view}>View all <ArrowRight size={17} /></button> :
-        !!rows.length && <label className="saved-sort">Sort by
-          <select value={nearest ? 'nearest' : 'recent'} onChange={e => sort(e.target.value === 'nearest')}>
-            <option value="recent">Recently saved</option><option value="nearest">Nearest</option>
-          </select>
-        </label>}
-    </div>
-    {!rows.length ? <div className="saved-empty">
-      <Bookmark size={26} />
-      <div><strong>No saved dishes yet</strong><p>Save dishes you’d like to try later.</p></div>
-      <Link className="me-link" to="/discover" state={{ tasteUser: userId }}>Explore dishes <ArrowRight size={16} /></Link>
-    </div> : <div className={preview ? 'saved-strip' : 'cards grid sm:grid-cols-2 lg:grid-cols-3'}>
+  return <>
+    {!!entries.length && <div className="cards grid sm:grid-cols-2 lg:grid-cols-3">
       {entries.map(entry => {
-        const props = { entry, open: () => select(entry) }
-        return preview || entry.kind === 'missing' || entry.kind === 'loading'
-          ? <Preview key={savedKey(entry.ref)} {...props} />
-          : <SavedGridCard key={savedKey(entry.ref)} {...props} />
+        const key = savedKey(entry.ref)
+        if (entry.kind === 'loading' || entry.kind === 'missing') {
+          const name = entry.kind === 'loading' ? 'Loading dish…' : 'Dish unavailable'
+          return <article className="saved-mini" key={key}>
+            <span className="saved-thumb"><Photo food /><SaveButton {...entry.ref} name={name} /></span>
+            <div><strong>{name}</strong>{entry.kind === 'missing' && <p>Needs confirmation</p>}</div>
+          </article>
+        }
+        return <SavedGridCard key={key} entry={entry} open={() => select(entry)} />
       })}
     </div>}
     {selected?.kind === 'menu' && (taste && menuEvidenceFor(selected.item.dish)
@@ -114,5 +83,5 @@ export function SavedDishes({ preview = false }: { preview?: boolean }) {
           dish={selected.dish} close={close} stale={false} /></Suspense>
       : <DishDetailSheet {...selected.ref} preloadedDish={selected.dish} profile={profile} userId={userId}
           zh={false} browse={selected.browse} close={close} showNearbyVenues={!selected.ref.venueId} />)}
-  </section>
+  </>
 }

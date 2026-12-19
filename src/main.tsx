@@ -32,7 +32,7 @@ import { LocationButton } from './LocationButton'
 
 const SettingsPage = lazy(() => import('./profile/Settings').then(m => ({ default: m.SettingsPage })))
 const Me = lazy(() => import('./profile/Me').then(m => ({ default: m.Me })))
-const SavedDishes = lazy(() => import('./saved/SavedDishes').then(m => ({ default: m.SavedDishes })))
+const MySaves = lazy(() => import('./saved/MySaves'))
 const RestaurantPage = lazy(() => import('./taste-of-home/RestaurantPage').then(m => ({ default: m.RestaurantPage })))
 const CatalogVenuePage = lazy(() => import('./taste-of-home/CatalogVenuePage').then(m => ({ default: m.CatalogVenuePage })))
 const PublishedVenue = lazy(() => import('./taste-of-home/PublishedVenue'))
@@ -228,7 +228,7 @@ function App({ fromWelcome }: { fromWelcome: boolean }) {
         </EligibilityProvider>
       </main>
       {onSaved && !firstVisit && <main className="wrap">
-        <EligibilityProvider userId={user.id} profile={profile}><SavedDishes /></EligibilityProvider>
+        <EligibilityProvider userId={user.id} profile={profile}><MySaves /></EligibilityProvider>
       </main>}
       </SavedProvider>
       <nav aria-label={zh ? '主导航' : 'Main'} className="fixed inset-x-0 bottom-0 flex justify-center bg-white border-t border-line">

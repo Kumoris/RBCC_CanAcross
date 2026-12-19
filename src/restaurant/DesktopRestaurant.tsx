@@ -1,3 +1,4 @@
+import { SaveVenueButton } from '../saved/useSavedDishes'
 import { useEffect, useState, type ReactNode } from 'react'
 import { ArrowLeft } from 'lucide-react'
 import { fetchVenueDetail, type VenueDetailResponse } from '../api/catalogApi'
@@ -81,6 +82,7 @@ export function DesktopRestaurant(props: Props) {
   return <>
     <div className="venue-tools">
       <button type="button" onClick={back}><ArrowLeft size={19} />{backText}</button>
+      <SaveVenueButton venueId={r.id} zh={zh} />
       {language}
     </div>
     <VenueOverview venue={overview} zh={zh} cover={<VenuePhoto item={venue} zh={zh} />} locationActions={actions} />

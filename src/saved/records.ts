@@ -26,3 +26,23 @@ export function parseSaved(raw: string | null): SavedDish[] {
   } catch { return [] }
   return [...unique.values()].sort((a, b) => b.savedAt - a.savedAt)
 }
+
+export type VenueRef = { venueId: string; taste?: boolean }
+export type SavedVenue = VenueRef & { savedAt: number }
+
+// A branch has one bookmark even when both Discover and Taste of Home link to it.
+export function parseSavedVenues(raw: string | null): SavedVenue[] {
+  const unique = new Map<string, SavedVenue>()
+  try {
+    const rows: unknown = JSON.parse(raw ?? '[]')
+    if (!Array.isArray(rows)) return []
+    for (const row of rows) {
+      if (!row || typeof row.venueId !== 'string' || !row.venueId.trim() || !Number.isFinite(row.savedAt)) continue
+      const { venueId, savedAt } = row
+      if ((unique.get(venueId)?.savedAt ?? -1) < savedAt) {
+        unique.set(venueId, { venueId, savedAt, ...(row.taste === true && { taste: true }) })
+      }
+    }
+  } catch { return [] }
+  return [...unique.values()].sort((a, b) => b.savedAt - a.savedAt)
+}

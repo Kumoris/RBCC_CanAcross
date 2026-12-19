@@ -91,7 +91,7 @@ export function useRestaurantVisit() {
   }, [detail])
 
   function back() {
-    if (entry || fromDiscover || fromSearch) navigate(-1)
+    if (entry || fromDiscover || fromSearch || location.state?.fromSaved) navigate(-1)
     else navigate(catalogDetail ? '/discover#nearby' : '/taste-of-home', { replace: true, state: { tasteUser: userId } })
   }
 

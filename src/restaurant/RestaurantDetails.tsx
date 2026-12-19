@@ -1,3 +1,4 @@
+import { SaveVenueButton } from '../saved/useSavedDishes'
 import { useEffect, useMemo, useRef } from 'react'
 import { Link, useLocation, useParams } from 'react-router-dom'
 import { ArrowLeft, BookOpen, ChevronRight, CircleHelp, Clock, Info, Languages, MapPin, Phone, ShieldCheck, ShieldX, Store } from 'lucide-react'
@@ -67,7 +68,7 @@ export function RestaurantDetails({ profile, result, userId, day, zh, back, swit
   useEffect(() => { heading.current?.focus({ preventScroll: true }) }, [restaurantId])
 
   const { state } = useLocation()
-  const backText = state?.fromSearch ? zh ? '返回搜索' : 'Back to search' : state?.fromDiscover
+  const backText = state?.fromSaved ? zh ? '返回我的收藏' : 'Back to My saves' : state?.fromSearch ? zh ? '返回搜索' : 'Back to search' : state?.fromDiscover
     ? zh ? '返回探索广州' : 'Back to Discover Guangzhou'
     : zh ? '返回家乡味道' : 'Back to Taste of Home'
   const language = <button className="rd-language" onClick={switchLanguage}
@@ -96,6 +97,7 @@ export function RestaurantDetails({ profile, result, userId, day, zh, back, swit
     </div>
     <div className="rd-rail">
       <div className="rd-intro">
+        <SaveVenueButton venueId={r.id} zh={zh} />
         <div className="rd-title">
           <h1 ref={heading} tabIndex={-1}>{title}</h1>
           {r.mock && <span className="demo">Mock</span>}

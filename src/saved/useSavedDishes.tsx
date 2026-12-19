@@ -1,43 +1,72 @@
 import { createContext, useContext, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
 import { Bookmark, Check } from 'lucide-react'
-import { useLocation, useNavigate } from 'react-router-dom'
-import { dishRef, parseSaved, savedKey, type DishRef, type SavedDish } from './records'
+import { useLocation, useMatch, useNavigate } from 'react-router-dom'
+import { dishRef, parseSaved, parseSavedVenues, savedKey, type DishRef, type VenueRef } from './records'
 import './saved.css'
 
-type Notice = { removed?: SavedDish; dialog: HTMLDialogElement | null; failed?: boolean }
+type Category = 'restaurants' | 'dishes'
+type Notice = { category: Category; undo?: () => void; dialog: HTMLDialogElement | null; failed?: boolean }
+type Collection<T> = {
+  rows: (T & { savedAt: number })[]
+  has: (ref: T) => boolean
+  toggle: (ref: T, dialog: HTMLDialogElement | null) => void
+}
 type Store = {
-  rows: SavedDish[]
-  toggle: (dish: DishRef, dialog: HTMLDialogElement | null) => void
-  view: () => void
+  dishes: Collection<DishRef>
+  restaurants: Collection<VenueRef>
+  view: (category: Category) => void
 }
 const Saved = createContext<Store | null>(null)
 
-export function useSavedDishes() {
+export function useSaves() {
   const store = useContext(Saved)
   if (!store) throw Error('Missing SavedProvider')
   return store
 }
 
-export function SavedProvider({ userId, children }: { userId: string; children: ReactNode }) {
-  const key = 'canacross.saved.v1.' + userId
+function useCollection<T extends object>(category: Category, key: string, parse: (raw: string | null) => Collection<T>['rows'],
+  identify: (ref: T) => string, notify: (notice?: Notice) => void): Collection<T> {
   const [rows, setRows] = useState(() => {
-    try { return parseSaved(localStorage.getItem(key)) } catch { return [] }
+    try { return parse(localStorage.getItem(key)) } catch { return [] }
   })
-  const [notice, notify] = useState<Notice>()
-  const navigate = useNavigate()
-  const location = useLocation()
 
   useEffect(() => {
     function sync(event: StorageEvent) {
       if (event.key === key || event.key === null) {
-        setRows(parseSaved(event.newValue))
+        setRows(parse(event.newValue))
         notify(undefined)
       }
     }
     window.addEventListener('storage', sync)
     return () => window.removeEventListener('storage', sync)
-  }, [key])
+  }, [key, parse, notify])
+
+  function commit(next: typeof rows, dialog: HTMLDialogElement | null, feedback?: Notice) {
+    try {
+      localStorage.setItem(key, JSON.stringify(next))
+      setRows(next)
+      notify(feedback)
+    } catch {
+      notify({ failed: true, category, dialog })
+    }
+  }
+
+  const find = (ref: T) => rows.find(row => identify(row) === identify(ref))
+  function toggle(ref: T, dialog: HTMLDialogElement | null) {
+    const removed = find(ref)
+    const next = removed ? rows.filter(row => row !== removed) : [{ ...ref, savedAt: Date.now() }, ...rows]
+    commit(next, dialog, { category, dialog, undo: removed ? () => commit(rows, dialog) : undefined })
+  }
+  return { rows, has: ref => !!find(ref), toggle }
+}
+
+export function SavedProvider({ userId, children }: { userId: string; children: ReactNode }) {
+  const [notice, notify] = useState<Notice>()
+  const dishes = useCollection<DishRef>('dishes', 'canacross.saved.v1.' + userId, parseSaved, savedKey, notify)
+  const restaurants = useCollection<VenueRef>('restaurants', 'canacross.saved.venues.v1.' + userId, parseSavedVenues, ref => ref.venueId, notify)
+  const navigate = useNavigate()
+  const location = useLocation()
 
   useEffect(() => { notify(undefined) }, [location.key])
   useEffect(() => {
@@ -53,50 +82,50 @@ export function SavedProvider({ userId, children }: { userId: string; children: 
     }
   }, [notice])
 
-  function commit(next: SavedDish[], feedback?: Notice) {
-    try {
-      localStorage.setItem(key, JSON.stringify(next))
-      setRows(next)
-      notify(feedback)
-    } catch {
-      notify({ failed: true, dialog: feedback?.dialog ?? notice?.dialog ?? null })
-    }
-  }
-
-  function toggle(ref: DishRef, dialog: HTMLDialogElement | null) {
-    const removed = rows.find(row => savedKey(row) === savedKey(ref))
-    commit(removed ? rows.filter(row => row !== removed) : [{ ...ref, savedAt: Date.now() }, ...rows], { dialog, removed })
-  }
-
-  function view() {
+  function view(category: Category) {
     notify(undefined)
     for (let dialog = notice?.dialog; dialog; dialog = dialog.parentElement?.closest('dialog') ?? null) {
       dialog.dispatchEvent(new Event('cancel'))
     }
     if (location.pathname !== '/saved') {
-      navigate('/saved', { state: { tasteUser: userId, returnKey: location.key, scroll: window.scrollY } })
+      navigate(category === 'restaurants' ? '/saved' : '/saved?tab=dishes', { state: { tasteUser: userId, returnKey: location.key, scroll: window.scrollY } })
     }
   }
 
-  const removed = notice?.removed
-  return <Saved.Provider value={{ rows, toggle, view }}>
+  const venue = notice?.category === 'restaurants'
+  return <Saved.Provider value={{ dishes, restaurants, view }}>
     {children}
     {notice && createPortal(<div className="save-toast" role="status">
       {!notice.failed && <Check size={18} />}
-      {notice.failed ? 'Couldn’t update saved dishes. Check browser storage.' :
-        removed ? 'Removed from saved dishes' : 'Dish saved'}
-      {!notice.failed && <button type="button" onClick={removed
-        ? () => commit([...rows, removed].sort((a, b) => b.savedAt - a.savedAt))
-        : view}>{removed ? 'Undo' : 'View saved'}</button>}
+      {notice.failed ? 'Couldn’t update saves. Check browser storage.' :
+        notice.undo ? (venue ? 'Removed from saved restaurants' : 'Removed from saved dishes') :
+        venue ? 'Restaurant saved' : 'Dish saved'}
+      {!notice.failed && <button type="button" onClick={notice.undo ?? (() => view(notice.category))}>
+        {notice.undo ? 'Undo' : 'View saved'}
+      </button>}
     </div>, notice.dialog ?? document.body)}
   </Saved.Provider>
+}
+
+export function SaveVenueButton({ venueId, name, zh = false }: { venueId: string; name?: string; zh?: boolean }) {
+  const store = useContext(Saved)
+  const taste = useMatch('/taste-of-home/restaurants/:restaurantId')
+  if (!store) return null
+  const ref = { venueId, taste: !!taste }
+  const pressed = store.restaurants.has(ref)
+  const label = zh ? (pressed ? '取消收藏餐厅' : '收藏餐厅') : (pressed ? 'Remove from saved restaurants' : 'Save restaurant')
+  return <button type="button" className="save-venue" aria-pressed={pressed}
+    aria-label={name ? label + ' · ' + name : label} title={label}
+    onClick={() => store.restaurants.toggle(ref, null)}>
+    <Bookmark aria-hidden="true" size={20} />
+  </button>
 }
 
 export function SaveButton({ dishId, venueId, name }: DishRef & { name?: string }) {
   const store = useContext(Saved)
   if (!store) return null
   const ref = dishRef(dishId, venueId)
-  const pressed = store.rows.some(row => savedKey(row) === savedKey(ref))
+  const pressed = store.dishes.has(ref)
   const shortcut = name !== undefined
   const label = pressed ? 'Remove from saved' : 'Save dish'
   return <button type="button" className={shortcut ? 'save-dish save-shortcut' : 'save-dish'} aria-pressed={pressed}
@@ -104,13 +133,13 @@ export function SaveButton({ dishId, venueId, name }: DishRef & { name?: string 
     title={shortcut ? undefined : label}
     onClick={event => {
       event.stopPropagation()
-      store.toggle(ref, event.currentTarget.closest('dialog'))
+      store.dishes.toggle(ref, event.currentTarget.closest('dialog'))
     }}>
     <Bookmark aria-hidden="true" size={20} fill={pressed ? 'currentColor' : 'none'} />
   </button>
 }
 
-// Keep the originating route mounted while viewing saved dishes, including
+// Keep the originating route mounted while viewing My saves, including
 // unsent search text, menu filters and local scan uploads. History holds no profile.
 export function useSavedReturn() {
   const location = useLocation()

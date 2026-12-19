@@ -1,5 +1,7 @@
 import { renderToStaticMarkup } from 'react-dom/server'
-import { describe, expect, it } from 'vitest'
+import { MemoryRouter } from 'react-router-dom'
+import { describe, expect, it, vi } from 'vitest'
+import { EligibilityProvider } from '../eligibility/EligibilityProvider'
 import { users } from '../lib/guide'
 import { checkEligibility } from '../eligibility/check'
 import type { Decision } from '../matching/types'
@@ -7,8 +9,49 @@ import { buildProfile } from '../profile/document.js'
 import { blank } from '../profile/guide'
 import { dietaryRows } from '../profile/Me'
 import { demoProfile } from '../profile/persona'
-import { dishRef, parseSaved, savedKey } from './records'
+import { dishRef, parseSaved, parseSavedVenues, savedKey } from './records'
 import { SavedCheck } from './SavedDishes'
+import { SavedProvider, SaveVenueButton } from './useSavedDishes'
+import MySaves from './MySaves'
+
+describe('My saves', () => {
+  it('keeps distinct branches and the newest route for each restaurant', () => {
+    expect(parseSavedVenues('broken')).toEqual([])
+    expect(parseSavedVenues(JSON.stringify([
+      null, { venueId: ' ', savedAt: 7 }, { venueId: 'missing' },
+      { venueId: 'west', savedAt: 2 }, { venueId: 'east', savedAt: 3, name: 'stale' },
+      { venueId: 'west', taste: true, savedAt: 5 }, { venueId: 'west', savedAt: 4 },
+    ]))).toEqual([{ venueId: 'west', taste: true, savedAt: 5 }, { venueId: 'east', savedAt: 3 }])
+  })
+
+  it('defaults to restaurants, opens dish links directly, and isolates both counts by persona', () => {
+    const storage = new Map([
+      ['canacross.saved.v1.mine', JSON.stringify([{ dishId: 'soup', venueId: 'west', savedAt: 1 }])],
+      ['canacross.saved.venues.v1.mine', JSON.stringify([{ venueId: 'west', savedAt: 2 }])],
+    ])
+    vi.stubGlobal('localStorage', { getItem: (key: string) => storage.get(key) ?? null })
+    function page(userId: string, path = '/saved') {
+      return renderToStaticMarkup(<MemoryRouter initialEntries={[path]}>
+        <SavedProvider userId={userId}>
+          <EligibilityProvider userId={userId} profile={blank()}><MySaves /></EligibilityProvider>
+          <SaveVenueButton venueId="west" />
+        </SavedProvider>
+      </MemoryRouter>)
+    }
+    try {
+      const mine = page('mine')
+      expect(mine).toMatch(/aria-pressed="true"[^>]*>.*Restaurants \(1\).*Dishes \(1\)/)
+      expect(mine).toContain('aria-label="Remove from saved restaurants"')
+      expect(page('mine', '/saved?tab=dishes')).toMatch(/Restaurants \(1\).*aria-pressed="true".*Dishes \(1\)/)
+      const other = page('linh')
+      expect(other).toContain('No saved restaurants yet')
+      expect(other).toContain('Dishes (0)')
+      expect(other).toContain('aria-label="Save restaurant"')
+    } finally {
+      vi.unstubAllGlobals()
+    }
+  })
+})
 
 describe('Saved dishes', () => {
   it('uses the same key on a Taste of Home branch and a catalog card, without merging different kitchens', () => {

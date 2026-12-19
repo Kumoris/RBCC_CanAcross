@@ -1,3 +1,4 @@
+import { SaveVenueButton } from '../saved/useSavedDishes'
 import { useEffect, useRef, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import {
@@ -214,6 +215,7 @@ export function CatalogVenuePage({ filters, searchNeeds, profile, userId, zh, ba
 
       <div className="rd-rail">
         <div className="rd-intro">
+          <SaveVenueButton venueId={venue.venueId} zh={zh} />
           <div className="rd-title">
             <h1 ref={heading} tabIndex={-1}>{title}</h1>
             {venue.nameEn !== venue.nameZh && <p className="rd-translation">{zh ? venue.nameEn : venue.nameZh}</p>}

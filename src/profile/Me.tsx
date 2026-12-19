@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
-import { ArrowRight, ChevronDown, Earth, Leaf, Pencil, Settings, ShieldAlert, Utensils, WheatOff } from 'lucide-react'
-import { SavedDishes } from '../saved/SavedDishes'
+import { ArrowRight, Bookmark, ChevronDown, ChevronRight, Earth, Leaf, Pencil, Settings, ShieldAlert, Utensils, WheatOff } from 'lucide-react'
+import { useSaves } from '../saved/useSavedDishes'
 import { Editor, type Panel } from './Editor'
 import type { Profile } from './guide'
 import { label, preferenceTags } from './options'
@@ -29,6 +29,7 @@ type Props = SwitchProps & {
 
 export function Me({ profile, save, editGuide, ...picker }: Props) {
   const { user } = picker
+  const { view, restaurants, dishes } = useSaves()
   const [panel, open] = useState<Panel>()
   const state = { tasteUser: user.id }
   return <div className="me-page">
@@ -58,7 +59,10 @@ export function Me({ profile, save, editGuide, ...picker }: Props) {
         </button>)}
       <Link to="/dietary-card" state={state} className="me-card-link">View Dietary Card <ArrowRight size={18} /></Link>
     </section>
-    <SavedDishes preview />
+    <button className="me-saves" type="button" onClick={() => view('restaurants')}>
+      <Bookmark size={23} aria-hidden="true" />My saves
+      <span>{restaurants.rows.length + dishes.rows.length}</span><ChevronRight size={20} aria-hidden="true" />
+    </button>
     {panel && <Editor panel={panel} profile={profile} close={() => open(undefined)}
       save={next => { if (next) save(next); open(undefined) }} />}
   </div>

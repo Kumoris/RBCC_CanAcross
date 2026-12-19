@@ -1,3 +1,4 @@
+import { SaveVenueButton } from '../saved/useSavedDishes'
 import { DishActions } from '../discover/DishHeader'
 import { useEffect, useRef, useState } from 'react'
 import { ArrowLeft, Check, ChevronDown, CircleAlert, Globe2, SlidersHorizontal, Store } from 'lucide-react'
@@ -175,6 +176,7 @@ export default function PublishedVenue(props:Props) {
   return <article className="venue-desktop live-venue" data-revision={detail?.revision}>
     <div className="live-tools">
       <button onClick={back}><ArrowLeft size={18}/>{zh?'返回':'Back'}</button>
+      {venue && <SaveVenueButton venueId={venue.venueId} zh={zh} />}
       <button onClick={switchLanguage}><Globe2 size={17}/>{zh?'EN':'中文'}</button>
     </div>
     <div className="live-banner">

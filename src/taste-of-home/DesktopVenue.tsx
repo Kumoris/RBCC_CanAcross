@@ -1,3 +1,4 @@
+import { SaveVenueButton } from '../saved/useSavedDishes'
 import { useState, useSyncExternalStore, type ReactNode } from 'react'
 import { Link, useMatch } from 'react-router-dom'
 import {
@@ -32,7 +33,7 @@ type Props = Omit<CatalogVenueProps, 'switchLanguage'> & {
   onSelect: (dish: DishDetailRecord) => void
 }
 
-function VenueCover({ detail, zh }: Pick<Props, 'detail' | 'zh'>) {
+export function VenueCover({ detail, zh }: Pick<Props, 'detail' | 'zh'>) {
   const [failed, setFailed] = useState(false)
   const { coverPhoto } = detail.venue
   if (coverPhoto && !failed) return (
@@ -221,6 +222,7 @@ export function DesktopVenue(props: Props) {
   return <>
     <div className="venue-tools">
       <button type="button" onClick={back}><ArrowLeft size={19} />{zh ? '返回列表' : 'Back to list'}</button>
+      <SaveVenueButton venueId={detail.venue.venueId} zh={zh} />
       {languageButton}
     </div>
     <VenueOverview venue={detail.venue} cover={<VenueCover detail={detail} zh={zh} />} zh={zh} locationActions={locationActions} />

@@ -72,3 +72,19 @@ body:has(.me-page, .saved-page) { background: #fffcf8; }
   .me-tags span { padding: 4px 10px; }
   .me-card-link { font-size: 15px; }
 }
+.me-saves {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  width: 100%;
+  padding: 18px clamp(16px, 3vw, 30px);
+  margin-top: 18px;
+  border: 1px solid var(--color-line);
+  border-radius: 16px;
+  background: white;
+  color: var(--olive);
+  font-size: 19px;
+  font-weight: 650;
+}
+.me-saves:hover { background: #f9f3e9; }
+.me-saves span { margin-left: auto; color: var(--muted); font-size: 16px; font-weight: 550; }

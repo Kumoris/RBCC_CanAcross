@@ -33,17 +33,6 @@
   box-shadow: 0 2px 6px #30291f0a;
   color: var(--ink, #30291f);
 }
-.dish-actions .save-dish svg {
-  stroke: #383838;
-  fill: transparent;
-}
-.dish-actions .save-dish[aria-pressed=true] svg {
-  stroke: #ed7d21;
-  fill: #ed7d21;
-}
-@media (prefers-reduced-motion: no-preference) {
-  .dish-actions .save-dish svg { transition: fill 180ms ease, stroke 180ms ease; }
-}
 :is(.rd-sheet, .dish-details) .dish-top {
   position: sticky;
   top: 0;
