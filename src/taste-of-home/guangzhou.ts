@@ -48,4 +48,6 @@ export type TasteResult = { result: TasteMatches; ingredients: Ingredient[]; day
 export type TasteRequest = Pick<MatchingProfile, 'restaurantMatching' | 'crossCulturalRecommendation'> & {
   completed: string[]
   day: string
+  view: 'taste' | 'saved'
+  unavailableImages?: string[]
 }

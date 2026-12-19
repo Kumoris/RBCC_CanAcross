@@ -90,7 +90,7 @@ function menuLoader(profile: Profile, lat: number, lon: number, signal: AbortSig
 
 export function useSavedMenu(rows: SavedDish[]) {
   const { result, data } = useEligibility()
-  const { value: taste, mock } = useTasteSnapshot(rows.some(publicMenu))
+  const { value: taste, mock } = useTasteSnapshot(rows.some(publicMenu), 'saved')
   const dictionary = useMemo(() => new Map(taste?.ingredients.map(item => [item.id, item])), [taste])
   const ingredients = useMemo(() => new Map(data.ingredients.map(item => [item.id, item])), [data])
   const fixtures = useMemo(() => rows.map(ref => {

@@ -15,6 +15,14 @@ npm run dev
 
 Open the URL printed by Vite. The profile API starts automatically. Run `npm test` for matching, profile and dietary card tests. Run `npm run build` followed by `npm run preview` to try the production bundle with the same API. This prototype is for one person at a time. Use fictional data only.
 
+### Local catalog previews
+
+On loopback, `npm run dev` and `npm run preview` load the active Supabase catalog when `SUPABASE_DB_URL` is configured in the server environment or `.env.local`. To share an existing connection file across checkouts, set `CANACROSS_CATALOG_ENV_FILE` in your local `.env.local`. The CA path in that file is relative to the connection file. Keep credentials out of Git and browser variables.
+
+Check `/api/ready` for `storage` and `catalogRelease`. Restart the preview after activating a new release. Profiles stay local and merchant publishing remains disabled in this mode. An unconfigured checkout uses the bundled catalog. A configured connection failure stops startup.
+
+Taste of Home counts and displays dishes with photos from that branch's menu. If an image fails to load, the current visit excludes it from matching. Returning to the page retries the image.
+
 ## Railway menu demo
 
 Before deploying, configure the [Supabase Auth account and Railway service](docs/supabase.md#railway). Sign in under **Menu** with the Rong Ji merchant email and password. Open **Scan to view** and scan the guest QR with a phone. Preview and confirm a saved dish, change its price and republish, then unpublish. Guests don't need an account. The phone checks for updates while the page is visible.

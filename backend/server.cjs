@@ -56,7 +56,7 @@ function createProfileServer(file = dataFile, catalogDir = process.env.CATALOG_D
   const hosted = localOptions?.hosted
   const merchantAuth = localOptions?.merchantAuth
   // Gate the shared store itself, including catalog venue and dish lookups.
-  const localMenu = hosted && !merchantAuth ? undefined : pool ? createDatabaseMenu(pool)
+  const localMenu = localOptions?.catalogOnly || (hosted && !merchantAuth) ? undefined : pool ? createDatabaseMenu(pool)
     : localOptions?.directory && createLocalMenu(localOptions.directory)
   const store = new CatalogStore(catalogDir, localMenu, pool ? () => readCatalog(pool) : undefined)
   const scan = createScanHandler(respond, aiOptions)
