@@ -49,13 +49,13 @@ function IngredientBadge({ dish, zh }: { dish: Dish; zh: boolean }) {
   </span>
 }
 
-export function DishCard({ item, zh, browse, familiar, distanceMeters, open, check }: {
-  check?: React.ReactNode
+export function DishCard({ item, zh, browse, familiar, distanceMeters, open, savedCheck }: {
+  savedCheck?: React.ReactNode
   item: DishPick | (DishResult & { restaurant: Restaurant }); zh: boolean; browse: boolean; familiar: string[]; distanceMeters?: number; open: () => void
 }) {
   const { dish, restaurant } = item
   const pending = item.status === 'NEEDS_CONFIRMATION'
-  const warning = !check && !browse && 'pendingChecks' in item && item.pendingChecks[0]
+  const warning = !savedCheck && !browse && 'pendingChecks' in item && item.pendingChecks[0]
   const comparison = !browse && !pending && familiarComparison(dish, familiar)
   const tags = dishTags(dish)
   const place = [restaurant.district, formatDistance(distanceMeters)].filter(Boolean).join(' · ')
@@ -65,7 +65,7 @@ export function DishCard({ item, zh, browse, familiar, distanceMeters, open, che
     <div className="photo">
       {dish.image ? <img src={dish.image} alt="" loading="lazy" /> : <Photo food />}
       <IngredientBadge dish={dish} zh={zh} />
-      <SaveButton dishId={dish.id} venueId={dish.restaurantId} name={dish.nameEn || dish.nameZh} />
+      {savedCheck && <SaveButton dishId={dish.id} venueId={dish.restaurantId} name={dish.nameEn || dish.nameZh} />}
     </div>
     <div className="info">
       <DishTitle dish={dish} zh={zh} />
@@ -91,7 +91,7 @@ export function DishCard({ item, zh, browse, familiar, distanceMeters, open, che
       <Store size={16} aria-hidden="true" /><span className="truncate" title={name}>{name}</span>
       {place && <span className="dish-location"><MapPin size={15} aria-hidden="true" />{place}</span>}
     </div>
-    {check}
+    {savedCheck}
   </article>
 }
 

@@ -26,34 +26,7 @@ dialog.dish-desktop {
 .dish-desktop button { transition: color 150ms, background-color 150ms; }
 .dish-desktop :focus-visible { outline: 3px solid var(--olive); outline-offset: 2px; }
 .dish-window { display: flex; flex-direction: column; max-height: 88vh; }
-.dish-top {
-  display: flex;
-  align-items: center;
-  gap: 14px;
-  padding: 12px 20px 10px 32px;
-}
-.dish-kicker {
-  display: flex;
-  align-items: center;
-  gap: 9px;
-  font-weight: 650;
-  color: var(--olive);
-}
-.dish-top button {
-  display: grid;
-  place-items: center;
-  flex: none;
-  width: 42px;
-  height: 42px;
-  border-radius: 50%;
-}
-.dish-top .dish-close {
-  margin-left: auto;
-  background: white;
-  border: 1px solid var(--edge);
-  box-shadow: 0 2px 6px #30291f0a;
-}
-.dish-top button:hover { background: var(--tint); color: var(--olive); }
+.dish-top button:not(.save-dish):hover { background: var(--tint); color: var(--olive); }
 .dish-viewport {
   overflow-y: auto;
   overscroll-behavior: contain;

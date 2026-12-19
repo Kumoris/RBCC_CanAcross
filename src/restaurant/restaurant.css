@@ -8,7 +8,7 @@
   color: #578071;
 }
 .restaurant-return, .rd-missing button, .rd-actions button, .rd-location-actions :is(a,button),
-.rd-language, .rd-back, .rd-sheet-image button, .rd-summary a {
+.rd-language, .rd-back, .rd-summary a {
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -45,7 +45,7 @@
   max-height: 352px;
 }
 .rd-hero img, .rd-sheet-image img, .rd-thumb img { width: 100%; height: 100%; object-fit: cover; }
-.rd-hero button, .rd-sheet-image button {
+.rd-hero button {
   position: absolute;
   top: 14px;
   color: var(--color-ink);
@@ -54,8 +54,7 @@
   box-shadow: 0 1px 4px #10271d20;
 }
 .rd-hero .rd-back { left: 16px; }
-.rd-language, .rd-sheet-image button { right: 16px; }
-.rd-language { padding-inline: 14px; }
+.rd-language { right: 16px; padding-inline: 14px; }
 .rd-intro { grid-area: intro; padding: 19px 0 8px; }
 .rd-title { display: flex; align-items: center; flex-wrap: wrap; gap: 6px 10px; }
 .rd-title h1, .rd-missing h1 { font-size: clamp(30px, 7vw, 42px); outline: none; }

@@ -193,7 +193,7 @@ export function CatalogDishCard({ item, zh, browse, open, discovery = false, sav
       <button className="open-dish" aria-haspopup="dialog" onClick={open}
         aria-label={(zh ? '查看详情 · ' : 'View details · ') + (zh ? item.nameZh : item.nameEn || item.nameZh)} />
       <div className="photo">
-        <SaveButton dishId={item.dishId} venueId={saved ? saved.venueId : item.nearestVenue?.venueId} name={item.nameEn || item.nameZh} />
+        {saved && <SaveButton dishId={item.dishId} venueId={saved.venueId} name={item.nameEn || item.nameZh} />}
         {item.dishImage ? (
           <img src={item.dishImage} alt={zh ? item.nameZh : item.nameEn} loading="lazy" />
         ) : <Photo food />}

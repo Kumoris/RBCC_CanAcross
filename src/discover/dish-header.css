@@ -1,0 +1,56 @@
+.dish-top {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 12px 20px 10px 32px;
+}
+.dish-kicker {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  font-weight: 650;
+  color: var(--olive, #405827);
+}
+.dish-actions {
+  display: flex;
+  align-items: center;
+  flex: none;
+  gap: 12px;
+  margin-left: auto;
+}
+.dish-top > button, .dish-actions > button {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 42px;
+  height: 42px;
+  border-radius: 50%;
+}
+.dish-actions > button {
+  padding: 0;
+  background: white;
+  border: 1px solid var(--edge, #eae5dc);
+  box-shadow: 0 2px 6px #30291f0a;
+  color: var(--ink, #30291f);
+}
+.dish-actions .save-dish svg {
+  stroke: #383838;
+  fill: transparent;
+}
+.dish-actions .save-dish[aria-pressed=true] svg {
+  stroke: #ed7d21;
+  fill: #ed7d21;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .dish-actions .save-dish svg { transition: fill 180ms ease, stroke 180ms ease; }
+}
+:is(.rd-sheet, .dish-details) .dish-top {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  flex: none;
+  background: white;
+  padding: 6px 16px 6px 20px;
+  font-size: 15px;
+}
+:is(.rd-sheet, .dish-details) .dish-actions > button { width: 44px; height: 44px; }

@@ -1,10 +1,9 @@
-.dish-card, .dish-picture, .rd-item, .venue-dish, .venue-thumb, .published-photo, .scan-save-row { position: relative; }
-.published-photo { min-height: 58px; }
+.dish-card { position: relative; }
 button.open-dish, .saved-mini button[aria-haspopup]::after {
   position: absolute; inset: 0; z-index: 1; width: 100%; height: 100%; border-radius: inherit; content: '';
 }
 button.open-dish:focus-visible { outline-offset: -3px; }
-button.save-dish {
+button.save-shortcut {
   position: absolute;
   top: 11px;
   right: 11px;
@@ -21,23 +20,20 @@ button.save-dish {
   box-shadow: 0 2px 9px #291b1130;
   transition: transform .16s, color .16s, background-color .16s;
 }
-button.save-dish svg { width: 20px; height: 20px; stroke-width: 2; }
-button.save-dish[aria-pressed=true] { color: #ed791e; }
+button.save-shortcut svg { width: 20px; height: 20px; stroke-width: 2; }
+button.save-shortcut[aria-pressed=true] { color: #ed791e; }
 @media (hover:hover) {
-  button.save-dish:hover { transform: scale(1.06); background: #fff6e8; }
+  button.save-shortcut:hover { transform: scale(1.06); background: #fff6e8; }
 }
 @media (prefers-reduced-motion:no-preference) {
-  button.save-dish:active { transform: scale(.93); }
-  button.save-dish[aria-pressed=true] svg { animation: bookmark-in .22s ease-out; }
+  button.save-shortcut:active { transform: scale(.93); }
+  button.save-shortcut[aria-pressed=true] svg { animation: bookmark-in .22s ease-out; }
   @keyframes bookmark-in { 50% { transform: scale(1.15); } }
 }
 @media (pointer:coarse) {
-  button.save-dish::after { content:''; position:absolute; inset:-4px; }
+  button.save-shortcut::after { content:''; position:absolute; inset:-4px; }
 }
-:is(.rd-sheet-image, .dish-hero) button:not(.save-dish), .lens-intro .lens-photo:has(.save-dish) .lens-zoom { right: auto; left: 12px; }
-.venue-thumb .save-dish, .rd-thumb .save-dish, .saved-thumb .save-dish { right: 6px; top: 6px; }
-.lens-bar button.save-dish { position: static; margin-left: auto; flex: none; }
-.scan-save-row:has(.save-dish) .lens-row { padding-right: 58px; }
+.saved-thumb .save-dish { right: 6px; top: 6px; }
 .save-toast[role=status] {
   position: fixed;
   inset: auto 0 calc(var(--nav-height) + 16px + env(safe-area-inset-bottom));

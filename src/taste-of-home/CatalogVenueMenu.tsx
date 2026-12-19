@@ -1,4 +1,3 @@
-import { SaveButton } from '../saved/useSavedDishes'
 import { useRef, useState } from 'react'
 import { ChevronDown, ChevronRight, ClipboardList, Search, X } from 'lucide-react'
 import type { DishDetailRecord, PublishedVenueResponse, TasteTags, VenueDetailResponse } from '../api/catalogApi'
@@ -15,7 +14,6 @@ type Props = {
 
 export type MenuRow = Pick<DishDetailRecord, 'dishId' | 'nameEn' | 'nameZh' | 'status'> & {
   image?: string
-  venueId?: string
   price?: string | number
   description: string
   statusLabel?: string
@@ -47,11 +45,9 @@ function MenuItem({ dish, zh, restricted }: { dish: MenuRow; zh: boolean; restri
   const { nameEn, nameZh, status } = dish
   const Icon = statusIcon[status]
   return (
-    <div className="venue-dish" data-item={dish.dishId} data-match={status}>
-      <button className="open-dish" aria-label={zh ? nameZh || nameEn : nameEn || nameZh} aria-haspopup="dialog" onClick={dish.select} />
-      <span className="venue-thumb"><Photo src={dish.image} food />
-        <SaveButton dishId={dish.dishId} venueId={dish.venueId} name={nameEn || nameZh} />
-      </span>
+    <button type="button" className="venue-dish" data-item={dish.dishId} data-match={status}
+      aria-haspopup="dialog" onClick={dish.select}>
+      <span className="venue-thumb"><Photo src={dish.image} food /></span>
       <span className="venue-dish-copy">
         <strong>{zh ? nameZh || nameEn : nameEn || nameZh}{dish.price && <span> · {dish.price}</span>}</strong>
         {nameEn && nameZh && nameEn !== nameZh && <span lang={zh ? 'en' : 'zh-CN'}>{zh ? nameEn : nameZh}</span>}
@@ -65,7 +61,7 @@ function MenuItem({ dish, zh, restricted }: { dish: MenuRow; zh: boolean; restri
         </span>}
       </span>
       <ChevronRight size={19} aria-hidden="true" />
-    </div>
+    </button>
   )
 }
 
@@ -74,7 +70,7 @@ export function CatalogVenueMenu({ detail, zh, onSelect }: Props) {
     const reason = dish.conflicts[0] ?? dish.pendingChecks[0]
     const merchant = dish.source === 'merchant'
     return {
-      dishId: dish.dishId, venueId: detail.venue.venueId, nameEn: dish.nameEn, nameZh: dish.nameZh, status: dish.status,
+      dishId: dish.dishId, nameEn: dish.nameEn, nameZh: dish.nameZh, status: dish.status,
       price: dish.dishPriceRmb == null ? undefined : '¥' + dish.dishPriceRmb.toFixed(2),
       image: dish.dishImage ?? undefined,
       description: merchant ? dish.merchantFacts?.ingredients?.status === 'confirmed' ? dish.merchantFacts.ingredients.value : ''
@@ -152,7 +148,7 @@ export function DesktopMenu({ dishes, zh, restricted, notice }: {
           const control = event.currentTarget
           setExpanded(!expanded)
           requestAnimationFrame(() => {
-            const target = expanded ? control : grid.current?.querySelectorAll<HTMLButtonElement>('.open-dish')[previewSize]
+            const target = expanded ? control : grid.current?.querySelectorAll('button')[previewSize]
             target?.focus({ preventScroll: true })
             target?.scrollIntoView({ block: 'nearest' })
           })

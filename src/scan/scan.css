@@ -9,7 +9,7 @@
 .lens h1 { font-size: clamp(32px, 4vw, 44px); line-height: 1.18; }
 .lens h1 span { color: var(--color-orange-ink); }
 .lens-heading p { max-width: 490px; margin: 9px auto 0; text-wrap: balance; color: #756254; }
-.lens-lang, .lens-edit, .lens-bar button, .lens-zoom {
+.lens-lang, .lens-edit, .lens > .lens-bar button, .lens-zoom {
   display: inline-flex; align-items: center; gap: 6px; font-weight: 700; color: var(--color-orange-ink); min-height: 40px;
 }
 .lens-lang { position: absolute; top: 0; right: 0; font-size: 14px; }
@@ -106,6 +106,7 @@
 .lens-why summary, .lens-ingredients summary { font-size: 14px; cursor: pointer; color: var(--color-orange-ink); margin-top: 6px; }
 .lens-ingredients { display: grid; gap: 14px; margin-bottom: 18px; }
 .lens-ingredients p { font-size: 15px; color: #665040; }
+.lens-sheet .dish-actions > button { width: 40px; height: 40px; }
 .lens-sheet .lens-actions { margin-top: 20px; justify-content: start; }
 .lens-sheet { width: min(100%, 540px); max-height: 90dvh; background: #fffefa; overscroll-behavior: contain; overflow-wrap: anywhere; }
 .lens-sheet > div > .lens-bar { position: sticky; top: 0; background: #fffefa; padding-block: 10px; color: var(--color-ink); }

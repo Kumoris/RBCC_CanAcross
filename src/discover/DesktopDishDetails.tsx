@@ -1,6 +1,6 @@
-import { SaveButton } from '../saved/useSavedDishes'
+import { DishHeader } from './DishHeader'
 import { useLayoutEffect, useRef, useState, type KeyboardEvent, type ReactNode } from 'react'
-import { ArrowLeft, ArrowRight, ChevronRight, MapPin, Star, Utensils, X } from 'lucide-react'
+import { ArrowLeft, ArrowRight, ChevronRight, MapPin, Star } from 'lucide-react'
 import type { DishDetailRecord, DishDetailResponse, VenueSummary } from '../api/catalogApi'
 import { formatDistance, useUserLocation } from '../location/LocationProvider'
 import { Photo } from '../restaurant/presentation'
@@ -22,7 +22,7 @@ type Props = VenueProps & {
   actionSlot?: ReactNode
 }
 
-function DishOverview({ dish, zh, photo, title, listing, venueId }: { venueId?: string; listing: boolean; dish: DishDetailRecord; zh: boolean; photo?: string; title: string }) {
+function DishOverview({ dish, zh, photo, title, listing }: { listing: boolean; dish: DishDetailRecord; zh: boolean; photo?: string; title: string }) {
   const translation = zh ? dish.nameEn : dish.nameZh
   const taste = dish.tasteTags
   const score = taste.factors?.composite_score ?? taste.compositeScore
@@ -30,7 +30,6 @@ function DishOverview({ dish, zh, photo, title, listing, venueId }: { venueId?: 
   return <section className="dish-overview">
     <div className="dish-picture">
       <Photo src={photo} food />
-      <SaveButton dishId={dish.dishId} venueId={venueId} name={dish.nameEn || dish.nameZh} />
     </div>
     <div>
       <h2 id={listing ? undefined : 'rd-dish-title'}>{title}</h2>
@@ -140,7 +139,7 @@ export default function DesktopDishDetails({ dish, venueId, detail, photo, zh, b
 
   return <div className="dish-window" ref={frame} onKeyDown={cycleFocus}
     style={{ maxHeight: listing ? `min(88vh, ${listMaxHeight}px)` : undefined }}>
-    <div className="dish-top">
+    <DishHeader zh={zh} close={close} dishId={listing ? undefined : dish?.dishId} venueId={venueId}>
       {listing ? <>
         <button type="button" aria-label={zh ? '返回菜品详情' : 'Back to dish details'} onClick={() => setListMaxHeight(undefined)}>
           <ArrowLeft size={21} aria-hidden="true" />
@@ -149,20 +148,15 @@ export default function DesktopDishDetails({ dish, venueId, detail, photo, zh, b
           <h2 id="rd-dish-title" ref={heading} tabIndex={-1}>{zh ? '供应这道菜的餐厅' : 'Restaurants serving this dish'}</h2>
           <p>{title}</p>
         </div>
-      </> : <div className="dish-kicker">
-        <Utensils size={17} aria-hidden="true" />{zh ? '菜品详情' : 'Dish details'}
-      </div>}
-      <button type="button" className="dish-close" autoFocus aria-label={zh ? '关闭' : 'Close'} onClick={close}>
-        <X size={21} aria-hidden="true" />
-      </button>
-    </div>
+      </> : null}
+    </DishHeader>
     <div className="dish-viewport" ref={scroll}>
       <div className="dish-summary" hidden={listing}>
         {!dish && <p id="rd-dish-title" role={error ? 'alert' : 'status'}>
           {error || (zh ? '正在加载菜品详情…' : 'Loading dish details…')}
         </p>}
         {dish && title && <>
-          <DishOverview venueId={venueId} listing={listing} dish={dish} zh={zh} title={title} photo={photo} />
+          <DishOverview listing={listing} dish={dish} zh={zh} title={title} photo={photo} />
           <DietaryCompatibility dish={dish} browse={browse} zh={zh} />
           <RecipeDetails dish={dish} zh={zh} />
           {actionSlot}

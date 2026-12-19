@@ -1,4 +1,3 @@
-import { SaveButton } from '../saved/useSavedDishes'
 import { useRef, useState } from 'react'
 import { ChevronRight, ZoomIn, ZoomOut } from 'lucide-react'
 import { DishResult } from './DishResult'
@@ -40,7 +39,6 @@ export function ScanResults({ url, data, matches, correct, sample, ...props }: P
         })}
       </div>
     </div>
-    {!menu && matches[0]?.recipe && <SaveButton dishId={matches[0].recipe.dishId} name={matches[0].recipe.nameEn} />}
     <button className="lens-zoom" onClick={() => setZoom(!zoom)} aria-label={zoom ? zh ? '缩小' : 'Zoom out' : zh ? '放大' : 'Zoom in'}>
       {zoom ? <ZoomOut /> : <ZoomIn />}
     </button>
@@ -56,21 +54,18 @@ export function ScanResults({ url, data, matches, correct, sample, ...props }: P
       {view !== 'original' && <div ref={list} className="lens-list">
         {items.map(({ dish, match }, i) => <div key={i}>
           {dish.category && items[i - 1]?.dish.category !== dish.category && <h3>{localized(dish.category, zh)}</h3>}
-          <div className="scan-save-row">
-            {match.recipe && <SaveButton dishId={match.recipe.dishId} name={match.recipe.nameEn || match.recipe.nameZh} />}
-            <button className="lens-row" data-index={i} data-focused={focus === i}
-              onFocus={() => setFocus(i)} onClick={() => setSelected(i)}>
-              <span><strong>{dish.nameEn || match.recipe?.nameEn || dish.nameZh}</strong>
-                <b>{dish.priceOptions || (dish.price != null ? (dish.currency === 'CNY' ? '¥' : (dish.currency ?? '') + ' ') + dish.price : '—')}</b></span>
-              <span>{dish.nameZh}<ChevronRight size={18} /></span>
-              {view === 'you' && <>
-                <Status match={match} zh={zh} />
-                {match.status !== 'MATCHED' && <small>{reason(match, zh)}</small>}
-              </>}
-              {view === 'translated' && dish.description && <small>{localized(dish.description, zh)}</small>}
-              {dish.needsReview && <small>{zh ? '请核对原文' : 'Check against original'}</small>}
-            </button>
-          </div>
+          <button className="lens-row" data-index={i} data-focused={focus === i}
+            onFocus={() => setFocus(i)} onClick={() => setSelected(i)}>
+            <span><strong>{dish.nameEn || match.recipe?.nameEn || dish.nameZh}</strong>
+              <b>{dish.priceOptions || (dish.price != null ? (dish.currency === 'CNY' ? '¥' : (dish.currency ?? '') + ' ') + dish.price : '—')}</b></span>
+            <span>{dish.nameZh}<ChevronRight size={18} /></span>
+            {view === 'you' && <>
+              <Status match={match} zh={zh} />
+              {match.status !== 'MATCHED' && <small>{reason(match, zh)}</small>}
+            </>}
+            {view === 'translated' && dish.description && <small>{localized(dish.description, zh)}</small>}
+            {dish.needsReview && <small>{zh ? '请核对原文' : 'Check against original'}</small>}
+          </button>
         </div>)}
       </div>}
     </div>}

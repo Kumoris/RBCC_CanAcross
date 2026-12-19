@@ -1,6 +1,6 @@
-import { SaveButton } from '../saved/useSavedDishes'
+import { DishActions } from '../discover/DishHeader'
 import { useEffect, useRef, useState } from 'react'
-import { ArrowLeft, Check, ChevronDown, CircleAlert, Globe2, SlidersHorizontal, Store, X } from 'lucide-react'
+import { ArrowLeft, Check, ChevronDown, CircleAlert, Globe2, SlidersHorizontal, Store } from 'lucide-react'
 import { fetchPublishedVenue, type DishDetailRecord, type PublishedVenueResponse } from '../api/catalogApi'
 import { ContextCard } from '../dietary-card/DietaryCardPage'
 import { label } from '../profile/options'
@@ -130,12 +130,9 @@ export function MenuDialog({page,detail,dish,close,stale}:{
       <header>
         <div><p>{zh?'榕记点心 · 菜品详情':'Rong Ji Dim Sum · Dish details'}</p>
           <h2 id="local-dish">{zh?dish.nameZh:dish.nameEn} <span>¥{dish.dishPriceRmb?.toFixed(2)}</span></h2></div>
-        <button type="button" aria-label={zh?'关闭':'Close'} onClick={close}><X size={22}/></button>
+        <DishActions zh={zh} close={close} dishId={dish.dishId} venueId={detail.venue.venueId} />
       </header>
-      <div className="published-photo">
-        {dish.dishImage && <img className="live-dish-photo" src={dish.dishImage} alt=""/>}
-        <SaveButton dishId={dish.dishId} venueId={detail.venue.venueId} name={dish.nameEn || dish.nameZh} />
-      </div>
+      {dish.dishImage && <img className="live-dish-photo" src={dish.dishImage} alt=""/>}
       <section className="live-decision" data-result={status} aria-live="polite">
         {stale?<p role="alert">{zh?'连接已中断，以下信息可能已过期。':'Connection lost. Information may be outdated.'}</p>:null}
         <strong><Icon size={18}/>{ask && status==='NEEDS_CONFIRMATION'?(zh?'待确认个人偏好':'Confirm your preference'):statusName(status,zh)}</strong>

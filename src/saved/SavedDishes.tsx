@@ -40,7 +40,7 @@ function SavedGridCard({ entry, open }: { entry: Entry; open: () => void }) {
     const { item, distance, venue } = entry
     const evidence = menuEvidenceFor(item.dish)
     return <DishCard item={{ ...item, restaurant: venue.restaurant }} distanceMeters={distance} familiar={[]} browse={false} zh={false} open={open}
-      check={<SavedCheck decision={item} standard={!!(evidence?.catalogId || evidence?.recipeUrl)}
+      savedCheck={<SavedCheck decision={item} standard={!!(evidence?.catalogId || evidence?.recipeUrl)}
         incomplete={!item.dish.ingredients?.length || item.dish.ingredientStatus !== 'complete'} />} />
   }
   if (entry.kind !== 'live') return null

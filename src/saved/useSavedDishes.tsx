@@ -92,13 +92,16 @@ export function SavedProvider({ userId, children }: { userId: string; children: 
   </Saved.Provider>
 }
 
-export function SaveButton({ dishId, venueId, name }: DishRef & { name: string }) {
+export function SaveButton({ dishId, venueId, name }: DishRef & { name?: string }) {
   const store = useContext(Saved)
   if (!store) return null
   const ref = dishRef(dishId, venueId)
   const pressed = store.rows.some(row => savedKey(row) === savedKey(ref))
-  return <button type="button" className="save-dish" aria-pressed={pressed}
-    aria-label={(pressed ? 'Remove from saved dishes' : 'Save dish') + ' · ' + name}
+  const shortcut = name !== undefined
+  const label = pressed ? 'Remove from saved' : 'Save dish'
+  return <button type="button" className={shortcut ? 'save-dish save-shortcut' : 'save-dish'} aria-pressed={pressed}
+    aria-label={shortcut ? (pressed ? 'Remove from saved dishes' : label) + ' · ' + name : label}
+    title={shortcut ? undefined : label}
     onClick={event => {
       event.stopPropagation()
       store.toggle(ref, event.currentTarget.closest('dialog'))

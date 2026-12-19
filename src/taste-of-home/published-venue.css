@@ -37,7 +37,6 @@
 .live-dialog>div{padding:0 23px;overflow-wrap:anywhere}
 .live-dialog .dc-launch{margin:17px 0}
 .live-dialog header{padding:17px 0;background:#fffefa;position:sticky;top:0;z-index:1}
-.live-dialog header button{padding:8px;border-radius:50%;background:#f6f0e8}
 .live-dialog h2{font-size:24px;font-weight:750;line-height:1.25;margin-top:3px}
 .live-dialog h2 span{font-size:20px;margin-left:6px}
 .live-dish-photo{width:100%;height:clamp(105px,19vh,195px);display:block;object-fit:cover;border-radius:16px}

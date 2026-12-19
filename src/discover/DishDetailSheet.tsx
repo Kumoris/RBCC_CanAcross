@@ -1,7 +1,7 @@
-import { SaveButton } from '../saved/useSavedDishes'
+import { DishHeader } from './DishHeader'
 import { lazy, Suspense, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from 'react'
 import { useLocation, useNavigate } from 'react-router-dom'
-import { AlertTriangle, Check, ChevronRight, CircleAlert, CircleHelp, Info, MapPin, ShieldAlert, Sparkles, Star, Store, Utensils, X } from 'lucide-react'
+import { AlertTriangle, Check, ChevronRight, CircleAlert, CircleHelp, Info, MapPin, ShieldAlert, Sparkles, Star, Store, Utensils } from 'lucide-react'
 import { fetchDishDetail, type DishDetailRecord, type DishDetailResponse, type VenueSummary } from '../api/catalogApi'
 import { formatDistance, useUserLocation } from '../location/LocationProvider'
 import type { Profile } from '../profile/guide'
@@ -120,12 +120,9 @@ export function DishDetailSheet({
   if (desktop) return (
     <dialog ref={dialog} className="dish-desktop" aria-modal="true" aria-labelledby="rd-dish-title"
       onCancel={close} onClick={event => { if (event.target === dialog.current) close() }}>
-      <Suspense fallback={<div className="dish-top">
+      <Suspense fallback={<DishHeader zh={zh} close={close}>
         <p id="rd-dish-title" role="status">{zh ? '正在加载菜品详情…' : 'Loading dish details…'}</p>
-        <button className="dish-close" type="button" onClick={close} aria-label={zh ? '关闭' : 'Close'}>
-          <X size={21} aria-hidden="true" />
-        </button>
-      </div>}>
+      </DishHeader>}>
         <DesktopDishDetails dish={dish} venueId={venueId} browse={browse} zh={zh} close={close} error={error}
           photo={dish?.dishImage || (!preloadedDish ? fallbackPhoto : undefined)}
           detail={showNearbyVenues ? detail : null} openVenue={openVenue} actionSlot={actionSlot} />
@@ -152,12 +149,9 @@ export function DishDetailSheet({
       onClick={event => { if (event.target === dialog.current) close() }}
     >
       <div>
+        <DishHeader zh={zh} close={close} dishId={dish && dishId} venueId={venueId} />
         <div className="rd-sheet-image">
           <Photo src={displayPhoto} food />
-          {dish && <SaveButton dishId={dishId} venueId={venueId} name={dish.nameEn || dish.nameZh} />}
-          <button type="button" onClick={close} aria-label={zh ? '关闭' : 'Close'}>
-            <X size={21} />
-          </button>
           {isVenueFallbackPhoto && (
             <span className="sheet-photo-note">{zh ? '关联门店参考图' : 'Serving venue photo'}</span>
           )}

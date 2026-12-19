@@ -1,6 +1,5 @@
-import { SaveButton } from '../saved/useSavedDishes'
+import { DishHeader } from '../discover/DishHeader'
 import { useLayoutEffect, useRef } from 'react'
-import { X } from 'lucide-react'
 import { catalog } from '../data/catalog'
 import type { Dish, DishResult, Ingredient, IngredientRef, MatchingCriteria, MatchReason, RestaurantResult } from '../matching'
 import { ingredientPaths, normalizeTag, tagLabelZh } from '../matching/ingredientRules'
@@ -99,11 +98,9 @@ export function MenuItemDetails({ item, venue, criteria, zh, close, communicatio
   return <dialog ref={dialog} className="rd-sheet" aria-labelledby="rd-dish-title"
     onCancel={close} onClick={event => { if (event.target === dialog.current) close() }}>
     <div>
-      <div className={'rd-sheet-image' + (dish.ingredientEvidence === 'gz_standard_recipe' && !dish.image ? ' taste-no-image' : '')}>
-        {(dish.ingredientEvidence !== 'gz_standard_recipe' || dish.image) && <Photo src={dish.image} food />}
-        <SaveButton dishId={dish.id} venueId={dish.restaurantId} name={dish.nameEn || dish.nameZh} />
-        <button onClick={close} aria-label={zh ? '关闭' : 'Close'}><X size={21} /></button>
-      </div>
+      <DishHeader zh={zh} close={close} dishId={dish.id} venueId={dish.restaurantId} />
+      {(dish.ingredientEvidence !== 'gz_standard_recipe' || dish.image) &&
+        <div className="rd-sheet-image"><Photo src={dish.image} food /></div>}
       <div className="rd-sheet-body">
         <h2 id="rd-dish-title">{zh ? dish.nameZh : dish.nameEn}</h2>
         <p className="rd-translation">{zh ? dish.nameEn : dish.nameZh}{dish.price && ' · ' + dish.price}</p>
