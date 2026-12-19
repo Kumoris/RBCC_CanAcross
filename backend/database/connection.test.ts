@@ -13,6 +13,12 @@ describe('Server database configuration', () => {
     const options=connectionOptions({SUPABASE_DB_URL:'postgres://test:example@127.0.0.1:5435/test'})
     expect(options).toMatchObject({ssl:false,host:'127.0.0.1',port:5435})
   })
+  it('uses a multiline Railway CA in preference to a developer file', () => {
+    for (const value of ['one\ntwo','one\\ntwo']) {
+      expect(connectionOptions({SUPABASE_DB_URL:uri, SUPABASE_DB_CA_FILE:'/missing', SUPABASE_DB_CA_PEM:value}).ssl)
+        .toEqual({rejectUnauthorized:true,ca:'one\ntwo'})
+    }
+  })
   it.each(['',uri.replace('5432','6543'),uri.replace('.com:', '.com.other.net:'),
     uri.replace('p%40ss%23word','[YOUR-PASSWORD]'),uri.replace('p%40ss%23word','secret%xx')])(
     'rejects invalid targets without echoing credentials (case %#)', value => {

@@ -7,6 +7,7 @@ import { assistantPath, type Turn } from './assistant'
 import { agentPath, type AgentContext } from './storeAgent'
 
 const messages:Record<string, [string,string]> = {
+  signIn:['请先在「菜单」页登录商家，再使用 AI。','Sign in on the Menu page to use AI.'],
   noKey:['AI 服务尚未配置，请先手动填写。','AI analysis is not set up yet. Enter the details manually.'],
   auth:['AI 服务验证失败，请检查密钥配置。','AI authentication failed. Check the API key settings.'],
   balance:['AI 服务余额不足，请充值或手动填写。','Insufficient AI credits. Top up or enter details manually.'],
@@ -95,7 +96,11 @@ export function useAnalysis<Result>(
       controller.signal.throwIfAborted()
       if (current.current === controller) latest.current(result,source)
     } catch {
-      if (current.current === controller) setError(controller.signal.aborted ? 'timeout' : failure)
+      if (current.current === controller) {
+        const reason = controller.signal.aborted ? 'timeout' : failure
+        setError(reason)
+        return reason
+      }
     } finally {
       clearTimeout(timer)
       if (current.current === controller) {

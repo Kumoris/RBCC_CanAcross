@@ -1,9 +1,10 @@
 import {useCallback, useEffect, useRef, useState} from 'react'
-import {Check, CloudUpload, ExternalLink, Eye, Store, X} from 'lucide-react'
+import {Check, CloudUpload, ExternalLink, Eye, Store, X, QrCode, LockKeyhole} from 'lucide-react'
+import {QRCodeSVG} from 'qrcode.react'
 import {nameOf} from '../data'
 import {media} from '../media'
 import {dishPhoto,facts,type Dish,type T} from '../model'
-import {publish, readMenu,type MenuState,type Published} from './client'
+import {merchantSession, publish, readMenu,type MenuState,type Published} from './client'
 import {photoMatches,publicationPhoto,toPublicDish} from './toPublicDish'
 import './publish.css'
 
@@ -32,7 +33,7 @@ export function usePublishedMenu() {
     }
   },[])
   useEffect(()=>{
-    if (selection || location.pathname !== '/landing/merchant.html' || !['127.0.0.1','localhost','[::1]'].includes(location.hostname)) return
+    if (selection || location.pathname !== '/landing/merchant.html' || !/^https?:$/.test(location.protocol)) return
     void refresh()
     window.addEventListener('focus',refresh)
     window.addEventListener('online',refresh)
@@ -46,23 +47,65 @@ export function usePublishedMenu() {
 }
 type Controller=ReturnType<typeof usePublishedMenu>
 
+function MerchantSession({control,t}:{control:Controller;t:T}) {
+  const [busy,setBusy]=useState(false)
+  const [error,setError]=useState('')
+  const signedIn=control.menu?.access==='merchant'
+  return <>
+    <form className="pub-auth" onSubmit={async event=>{
+      event.preventDefault()
+      if (busy) return
+      const form=event.currentTarget
+      setBusy(true)
+      setError('')
+      try {
+        await merchantSession(signedIn ? undefined : String(new FormData(form).get('code')))
+        form.reset()
+        await control.refresh()
+      } catch(e) {
+        const status=e instanceof Error?e.message:''
+        setError(status==='401'?t('口令有误，请重试。','Incorrect code. Try again.'):
+          status==='429'?t('尝试次数过多，请稍后再试。','Too many attempts. Try again shortly.'):
+          t('连接失败，请重试。','Connection failed. Try again.'))
+      } finally { setBusy(false) }
+    }}>
+      {signedIn ? <span><Check size={16}/>{t('商家已登录','Signed in as merchant')}</span> :
+        <input id="pub-code" type="password" name="code" required autoComplete="current-password"
+          placeholder={t('输入商家演示口令','Enter merchant demo code')} aria-label={t('商家演示口令','Merchant demo code')}/>}
+      <button disabled={busy} className={signedIn?'':'primary'}>{busy?t('处理中…','Please wait…'):
+        signedIn?t('退出登录','Sign out'):t('商家登录','Sign in')}</button>
+    </form>
+    {error && <p role="alert">{error}</p>}
+  </>
+}
+
 export function Publication({control,t,notice}:{control:Controller;t:T;notice:(msg:string)=>void}) {
   const {menu,offline,refresh,selection,select}=control
   const [show,setShow]=useState(false)
+  const [scan,setScan]=useState(false)
   if (!menu && !offline) return null
+  const guestUrl=location.origin+'/restaurants/'+menu?.venueId
   return <section className="pub-bar">
     <div className="pub-head">
       <span className="pub-icon"><Store size={21}/></span>
-      <div><strong>{menu?.storage==='postgres'
+      <div><strong>{menu?.storage==='postgres'||menu?.access
         ? t('榕记点心 · 云端同步','Rong Ji Dim Sum · Cloud sync')
         : t('榕记点心 · 本机发布','Rong Ji Dim Sum · Local publishing')}</strong>
-        <p>{t('仅发布已核对的菜品，本地编辑不会改动游客菜单。','Review each dish before publishing. Edits stay local.')}</p></div>
-      {menu && <a target="_blank" rel="noopener" href={'/restaurants/'+menu.venueId}>
+        <p>{menu?.access==='guest'?t('登录后可使用 AI 和发布菜品。未登录时仍可编辑本地草稿。','Sign in to use AI and publish. You can still edit local drafts.'):
+          t('仅发布已核对的菜品，本地编辑不会改动游客菜单。','Review each dish before publishing. Edits stay local.')}</p></div>
+      {menu?.access && <button className="pub-scan" aria-expanded={scan} onClick={()=>setScan(!scan)}>
+        <QrCode size={17}/>{t('手机扫码','Scan to view')}</button>}
+      {menu && <a target="_blank" rel="noopener" href={guestUrl}>
         <ExternalLink size={15}/>{t('打开游客窗口','Open guest view')}</a>}
     </div>
+    {menu?.access && scan && <div className="pub-qr">
+      <QRCodeSVG value={guestUrl} size={200} marginSize={4} title={t('游客菜单二维码','Guest menu QR code')}/>
+      <p>{t('用手机扫码查看榕记点心菜单，发布后自动更新。','Scan for the live Rong Ji Dim Sum menu.')}</p>
+    </div>}
+    {menu?.access && <MerchantSession control={control} t={t}/>}
     {offline && <p role="alert">{t('菜单服务未连接，发布状态可能已过期。','Menu service unavailable. Status may be out of date.')}
       <button onClick={refresh}>{t('重试','Retry')}</button></p>}
-    {menu && <div className="pub-live">
+    {menu && menu.access!=='guest' && <div className="pub-live">
       <button aria-expanded={show} onClick={()=>setShow(!show)}><Eye size={15}/>{t('游客可见','Public menu')} · {menu.items.length}
       <span>{show?t('收起','Hide'):t('查看与下架','Manage')}</span></button>
       {show && !menu.items.length && <p>{t('先在已入库菜品上点击“预览并发布”。','Select Preview & publish on a saved dish.')}</p>}
@@ -88,11 +131,16 @@ export function PublishAction({control,dish,t}:{control:Controller;dish:Dish;t:T
     return ()=>{active=false}
   },[dish,publishedPhoto])
   if (!control.menu || dish.status!=='saved') return null
+  if (control.menu.access==='guest') return <div className="pub-actions">
+    <button onClick={()=>document.getElementById('pub-code')?.focus()}><LockKeyhole size={15}/>{t('登录后发布','Sign in to publish')}</button>
+  </div>
   let changed=false
   if(current) {
     try {
       const projected=toPublicDish(dish,current.imageRef)
-      changed=photoChanged || Object.entries(projected).some(([k,v])=>JSON.stringify(current[k as keyof Published])!==JSON.stringify(v))
+      // PostgreSQL jsonb can reorder keys without changing the facts.
+      changed=photoChanged || Object.entries(projected).some(([k,v])=>k!=='facts' && current[k as keyof Published]!==v)
+        || facts.some(k=>projected.facts[k]?.value!==current.facts[k]?.value || projected.facts[k]?.status!==current.facts[k]?.status)
     } catch { changed=true }
   }
   return <div className="pub-actions">
@@ -134,6 +182,11 @@ function PublishDialog({menu,selection,t,close,refresh,notice}:{
       close()
     } catch(e) {
       const message=e instanceof Error?e.message:''
+      if (message==='401') {
+        close()
+        notice(t('登录已过期，请重新登录后发布。','Session expired. Sign in to publish again.'))
+        return
+      }
       if (message==='409') await refresh()
       setError(message==='409'?t('菜单已有更新，请关闭后重新核对。','The menu changed. Close and review again.'):
         ['photo','415','413'].includes(message)?t('图片处理失败，请返回编辑页更换或移除菜品照片后重试。','Could not process the photo. Replace or remove it in the editor and try again.'):

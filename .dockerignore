@@ -13,3 +13,6 @@ merchant/screenshots
 merchant/CanAcross-Merchant*.html
 backend/merchant-dist
 backend/data
+preview.local
+**/*.pem
+**/*.crt

@@ -161,6 +161,10 @@ function App({ fromWelcome }: { fromWelcome: boolean }) {
           {!firstVisit && catalog === null && import.meta.env.VITE_CATALOG !== 'mock' && (pathname === '/discover' || pathname === '/search') &&
             <p role="status">{zh ? '广州目录暂不可用，当前展示模拟数据。' : 'Guangzhou catalog unavailable. Showing mock data.'}</p>}
           {home && <Greeting zh={zh} />}
+          {onDiscover && catalog?.publicMenu && !firstVisit &&
+            <Link className="merchant-menu-link" to="/restaurants/GZ_M_RONGJI">
+              {zh ? '榕记点心 · 查看商家实时菜单' : 'Rong Ji Dim Sum · View live menu'} →
+            </Link>}
           {!firstVisit && catalog && <Activity mode={onDiscover ? 'visible' : 'hidden'}>
             <Results key={scope} user={user} zh={zh}
               live={{ catalog, profile, filters: session.filters, restore: visit.nearbyEntry,

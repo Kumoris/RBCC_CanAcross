@@ -19,7 +19,7 @@
     "test:dish-text:live": "node tests/dish-text.mjs --live",
     "test:import": "node tests/import-ai.mjs",
     "test:import:live": "node tests/import-ai.mjs --live",
-    "test:home": "node tests/home-ai.mjs",
+    "test:home": "node tests/home-ai.mjs && node tests/composer.mjs",
     "test:home:live": "node tests/home-ai.mjs --live",
     "test:all": "npm test && node tests/layout.mjs && npm run test:browser && npm run test:media && npm run test:ai && npm run test:dish-text && npm run test:import && npm run test:home && npm run test:store && npm run test:agent && node tests/offline.mjs"
   },
@@ -27,6 +27,7 @@
     "@fontsource-variable/dm-sans": "^5.2.5",
     "@fontsource-variable/fraunces": "^5.2.5",
     "lucide-react": "^0.577.0",
+    "qrcode.react": "^4.2.0",
     "react": "^19.2.0",
     "react-dom": "^19.2.0",
     "react-router-dom": "^7.13.0"
