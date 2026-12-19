@@ -73,7 +73,7 @@ const routes = new Map([
 ])
 
 export function merchantMiddleware(getKey:()=>string | undefined, send:typeof fetch = fetch, allowedOrigin?:string,
-  signedIn?:(req:import('node:http').IncomingMessage)=>boolean):Connect.NextHandleFunction {
+  signedIn?:(req:import('node:http').IncomingMessage)=>boolean | Promise<boolean>):Connect.NextHandleFunction {
   let active = false
   return async (req, res, next) => {
     const path = req.url ?? ''
@@ -95,7 +95,7 @@ export function merchantMiddleware(getKey:()=>string | undefined, send:typeof fe
     if ((allowedOrigin ? expected !== allowedOrigin : !local) || req.headers.origin !== expected)
       return reply(403,{error:'origin'})
     if (req.method !== 'POST') return reply(405,{error:'method'})
-    if (signedIn && !signedIn(req)) return reply(401,{error:'signIn'})
+    if (signedIn && !await signedIn(req)) return reply(401,{error:'signIn'})
     const key = getKey()?.trim()
     if (!key) return reply(503,{error:'noKey'})
     if (active) return reply(429,{error:'busy'})

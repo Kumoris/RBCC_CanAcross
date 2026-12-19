@@ -9,8 +9,14 @@
 .pub-auth,.pub-auth span{display:flex;align-items:center;gap:9px}
 .pub-auth{flex-wrap:wrap;margin:12px 0 5px;font-size:14px;color:var(--brown);font-weight:600}
 .pub-auth span{flex:1;color:#2f6c45}
-.pub-auth input{flex:1;min-width:150px;max-width:350px;scroll-margin-top:130px;background:white;border:1px solid #ebc190;border-radius:12px;padding:10px 13px;font-size:16px}
-.pub-auth button{font-size:14px;min-height:40px;padding:8px 14px}
+.pub-field{display:flex;align-items:center;gap:9px;flex:1 1 210px;max-width:310px;min-width:0;padding-left:13px;color:var(--muted);border:1px solid #ebc190;border-radius:12px;background:white}
+.pub-field:first-child{flex:2 1 280px;max-width:470px;padding-right:12px}
+.pub-field:focus-within{border-color:var(--brown);box-shadow:0 0 0 2px #a3430618}
+.pub-field input,.pub-field input:focus{flex:1;min-width:0;width:100%;scroll-margin-top:130px;border:0;outline:0;box-shadow:none;background:transparent;border-radius:0;padding:0;height:44px;font-size:16px;font-weight:500;color:var(--ink)}
+.pub-auth .pub-reveal{display:grid;place-items:center;width:44px;height:44px;border-radius:10px;color:var(--muted)}
+.pub-auth .pub-reveal:hover{color:var(--brown)}
+.pub-auth button[type=submit]{font-size:14px;min-height:46px;padding:8px 20px}
+@media(max-width:740px){.pub-auth .pub-field{flex:1 1 100%;max-width:none}.pub-auth .primary{width:100%}}
 .pub-qr{display:grid;justify-items:center;text-align:center;gap:7px;padding:16px 0 6px}
 .pub-qr svg{background:white;border-radius:12px}
 @media(max-width:520px){.pub-head:has(.pub-scan)>div{flex-basis:calc(100% - 60px)}.pub-head .pub-scan,.pub-head:has(.pub-scan) a{flex:1;white-space:nowrap;padding:9px 5px;font-size:13px}}

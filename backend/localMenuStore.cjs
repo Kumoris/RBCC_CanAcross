@@ -157,12 +157,12 @@ function localRequest(req) {
     ['127.0.0.1','::1','::ffff:127.0.0.1'].includes(req.socket.remoteAddress)
 }
 
-async function handleLocalMenu(menu, route, req, res, respond, readJsonBody, demo) {
-  if (demo) {
-    if (route === '/session') return demo.session(req,res,respond,readJsonBody)
+async function handleLocalMenu(menu, route, req, res, respond, readJsonBody, merchantAuth) {
+  if (merchantAuth) {
+    if (route === '/session') return merchantAuth.session(req,res,respond,readJsonBody)
     if (req.method !== 'GET') {
-      if (!demo.authenticated(req)) return respond(res,401,{error:'Sign in required'})
-      if (!demo.sameOrigin(req)) return respond(res,403,{error:'Origin'})
+      if (!await merchantAuth.authenticated(req)) return respond(res,401,{error:'Sign in required'})
+      if (!merchantAuth.sameOrigin(req)) return respond(res,403,{error:'Origin'})
     }
   } else if (!localRequest(req)) {
     return respond(res,403,{error:'Local demo only'})
@@ -171,8 +171,8 @@ async function handleLocalMenu(menu, route, req, res, respond, readJsonBody, dem
     if (route === '' || route === '/version') {
       if (route && menu.version) return respond(res,200,{venueId,revision:await menu.version()})
       const data = await menu.read()
-      if (!route && demo) {
-        if (demo.authenticated(req)) return respond(res,200,{...data,access:'merchant'})
+      if (!route && merchantAuth) {
+        if (await merchantAuth.authenticated(req)) return respond(res,200,{...data,access:'merchant'})
         const items = data.items.map(({dishId,nameZh,nameEn,priceFen,category,imageRef,facts,publishedAt}) =>
           ({dishId,nameZh,nameEn,priceFen,category,imageRef,facts,publishedAt}))
         return respond(res,200,{venueId,revision:data.revision,items,access:'guest'})

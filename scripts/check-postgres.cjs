@@ -73,7 +73,8 @@ async function run(url) {
       })
     }
     if(process.argv.includes('--public')) {
-      execFileSync(process.execPath,['scripts/check-public-menu.mjs'],{
+      const flags=process.argv.includes('--live-auth') ? ['--live-auth'] : []
+      execFileSync(process.execPath,['scripts/check-public-menu.mjs',...flags],{
         stdio:'inherit',env:{...process.env,CANACROSS_TEST_DB_URL:url},
       })
     }

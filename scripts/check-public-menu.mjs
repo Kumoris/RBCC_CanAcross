@@ -1,7 +1,7 @@
 // Run through test:postgres -- --public on the production build, never a deployed store.
 import assert from 'node:assert/strict'
 import {execFileSync} from 'node:child_process'
-import {randomBytes} from 'node:crypto'
+import {randomBytes,randomUUID} from 'node:crypto'
 import {once} from 'node:events'
 import {mkdtemp,readFile,rm,mkdir} from 'node:fs/promises'
 import {createServer} from 'node:https'
@@ -25,11 +25,31 @@ try {
   tls.listen(0,'127.0.0.1')
   await once(tls,'listening')
   const base='https://127.0.0.1:'+tls.address().port
-  const code=randomBytes(18).toString('hex')
+  const liveAuth=process.argv.includes('--live-auth')
+  const email=liveAuth ? process.env.MERCHANT_TEST_EMAIL : 'merchant@example.org'
+  const password=liveAuth ? process.env.MERCHANT_TEST_PASSWORD : randomBytes(18).toString('hex')
+  delete process.env.MERCHANT_TEST_EMAIL
+  delete process.env.MERCHANT_TEST_PASSWORD
+  assert.ok(email && password,'Set MERCHANT_TEST_EMAIL and MERCHANT_TEST_PASSWORD for --live-auth')
   Object.assign(process.env,{SUPABASE_DB_URL:url,CANACROSS_STORAGE:'supabase',
-    CANACROSS_PUBLIC_MENU_ENABLED:'true',MERCHANT_ORIGIN:base,MERCHANT_DEMO_CODE:code,
+    CANACROSS_PUBLIC_MENU_ENABLED:'true',MERCHANT_ORIGIN:base,
     MERCHANT_DEEPSEEK_API_KEY:'',AI_ENABLED:'false',DEEPGRAM_API_KEY:''})
-  app=(await import('../backend/host.mjs')).default
+  // Substitute only the external identity service in the default offline run.
+  const network=globalThis.fetch
+  if (!liveAuth) {
+    const id=randomUUID()
+    Object.assign(process.env,{SUPABASE_URL:'https://fixture.supabase.co',
+      SUPABASE_PUBLISHABLE_KEY:'sb_publishable_test',MERCHANT_AUTH_USER_ID:id})
+    globalThis.fetch=async (endpoint,init)=>{
+      if (endpoint===process.env.SUPABASE_URL+'/auth/v1/logout?scope=local') return new Response(null,{status:204})
+      assert.equal(endpoint,process.env.SUPABASE_URL+'/auth/v1/token?grant_type=password')
+      const body=JSON.parse(init.body)
+      if (body.email!==email || body.password!==password) return new Response(null,{status:400})
+      return Response.json({user:{id,email_confirmed_at:new Date().toISOString()},
+        access_token:randomUUID(),refresh_token:randomUUID(),expires_in:3600})
+    }
+  }
+  try {app=(await import('../backend/host.mjs')).default} finally {globalThis.fetch=network}
   tls.on('request',app.listeners('request')[0])
   browser=await launch()
   // Only the disposable loopback certificate above. PostgreSQL configuration is unchanged.
@@ -51,7 +71,14 @@ try {
   assert.equal((await guest.request.get(base+'/api/ready')).status(),200)
   assert.equal((await guest.request.get(base+'/api/v1/profile')).status(),404)
   assert.equal((await guest.request.put(api+'/dishes/a')).status(),401)
-  assert.equal((await guest.request.post(base+'/api/dish-analysis',{headers:{origin:base}})).status(),401)
+  const aiAccess=async(page,signedIn)=>{
+    for(const path of ['dish-analysis','menu-analysis','store-analysis','assistant','store-agent']) {
+      const res=await page.request.post(base+'/api/'+path,{headers:{origin:base}})
+      assert.equal(res.status(),signedIn ? 503 : 401)
+      assert.equal((await res.json()).error,signedIn ? 'noKey' : 'signIn')
+    }
+  }
+  await aiAccess(guest,false)
   const initial=await read()
   assert.equal(initial.access,'guest')
   assert.equal(initial.items.length,0)
@@ -59,9 +86,32 @@ try {
   const m=q=>merchant.locator(q)
   const row=guest.locator('.live-venue [data-item]')
   await guest.locator('.live-venue[data-revision="'+initial.revision+'"]').waitFor()
-  await m('#pub-code').fill(code)
-  await m('.pub-auth button').click()
-  await m('.pub-live').waitFor()
+  const submit=m('.pub-auth button[type=submit]')
+  await m('#pub-email').waitFor()
+  await merchant.screenshot({path:out+'login.png'})
+  await merchant.setViewportSize({width:390,height:844})
+  await merchant.screenshot({path:out+'login-mobile.png'})
+  assert.ok(await merchant.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1))
+  await m('.lang').click()
+  await merchant.getByPlaceholder('Merchant email').waitFor()
+  await merchant.getByRole('button',{name:'Show password'}).click()
+  assert.equal(await m('#pub-password').getAttribute('type'),'text')
+  await merchant.getByRole('button',{name:'Hide password'}).click()
+  assert.equal(await m('#pub-password').getAttribute('type'),'password')
+  await m('.lang').click()
+  await merchant.setViewportSize({width:1360,height:920})
+  await m('#pub-email').fill(email)
+  if (!liveAuth) {
+    await m('#pub-password').fill('wrong')
+    await submit.click()
+    await m('.pub-bar [role=alert]').waitFor()
+    assert.equal(await m('.pub-live').count(),0)
+  }
+  await m('#pub-password').fill(password).catch(()=>{throw Error('Could not fill the merchant password')})
+  await submit.click()
+  await m('.pub-live').waitFor({timeout:16000})
+  await aiAccess(merchant,true)
+  await aiAccess(guest,false)
   await merchant.reload()
   await m('.pub-live').waitFor()
   await guest.locator('.live-tools button:last-child').click()
@@ -122,12 +172,13 @@ try {
   assert.match(await row.innerText(),/32\.00/)
   await publish(3)
   assert.equal((await guest.request.get(base+item.imageRef)).status(),404)
-  await m('.pub-auth button').click()
-  await m('#pub-code').waitFor()
+  await submit.click()
+  await m('#pub-email').waitFor()
+  await aiAccess(merchant,false)
   assert.equal((await merchant.request.delete(api+'/dishes/a')).status(),401)
   for(const page of [guest,merchant]) assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1))
   assert.deepEqual(errors,[])
-  console.log('PASS HTTPS desktop publish, mobile guest photo, price, refresh, unpublish, session isolation')
+  console.log('PASS',liveAuth?'Supabase Auth':'mock Auth','login, AI access, HTTPS publish, mobile photo, price, refresh, unpublish, logout')
 } finally {
   await browser?.close()
   tls?.close()

@@ -54,9 +54,9 @@ function createProfileServer(file = dataFile, catalogDir = process.env.CATALOG_D
   let pending = Promise.resolve()
   const pool = localOptions?.pool
   const hosted = localOptions?.hosted
-  const demo = localOptions?.demo
+  const merchantAuth = localOptions?.merchantAuth
   // Gate the shared store itself, including catalog venue and dish lookups.
-  const localMenu = hosted && !demo ? undefined : pool ? createDatabaseMenu(pool)
+  const localMenu = hosted && !merchantAuth ? undefined : pool ? createDatabaseMenu(pool)
     : localOptions?.directory && createLocalMenu(localOptions.directory)
   const store = new CatalogStore(catalogDir, localMenu, pool ? () => readCatalog(pool) : undefined)
   const scan = createScanHandler(respond, aiOptions)
@@ -87,7 +87,7 @@ function createProfileServer(file = dataFile, catalogDir = process.env.CATALOG_D
         if (pool && meta.catalogSource !== 'postgres') return respond(res,503,{ok:false})
         if (localMenu?.version) await localMenu.version()
         else if (pool) await pool.query('select 1')
-        return respond(res,200,{ok:true,storage:pool?'postgres':'file',publicMenu:!!demo,
+        return respond(res,200,{ok:true,storage:pool?'postgres':'file',publicMenu:!!merchantAuth,
           catalogRelease:meta.catalogRelease,commit:process.env.RAILWAY_GIT_COMMIT_SHA})
       }
       if (pathname === '/api/v1/scan/analyze') return await scan(req, res)
@@ -98,7 +98,7 @@ function createProfileServer(file = dataFile, catalogDir = process.env.CATALOG_D
       }
       const localPath = '/api/v1/local-menu'
       if (localMenu && (pathname === localPath || pathname.startsWith(localPath + '/'))) {
-        return await handleLocalMenu(localMenu, pathname.slice(localPath.length), req, res, respond, readJsonBody, demo)
+        return await handleLocalMenu(localMenu, pathname.slice(localPath.length), req, res, respond, readJsonBody, merchantAuth)
       }
       if (pathname === '/api/v1/search/chat') return await searchChat(req, res)
       if (pathname === '/api/v1/search/interpret') return await interpretSearch(req, res)
@@ -152,7 +152,7 @@ function createProfileServer(file = dataFile, catalogDir = process.env.CATALOG_D
       // ---- 2. Real Guangzhou Catalog & Distance Query API (/api/v1/catalog/*) ----
       if (pathname === '/api/v1/catalog/meta' && req.method === 'GET') {
         const meta = await store.ensureLoaded()
-        return respond(res, 200, demo ? {...meta,publicMenu:true} : meta)
+        return respond(res, 200, merchantAuth ? {...meta,publicMenu:true} : meta)
       }
 
       if (pathname === '/api/v1/catalog/venues/query' && req.method === 'POST') {

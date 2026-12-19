@@ -2,7 +2,9 @@
 
 ## Railway
 
-**上线顺序**　先让队友审核 PR，合入后确认 Railway 的 `canacross-web` 已部署该版本。旧版启用 Supabase 会只监听回环地址。请勿提前切换存储，也无需重新导入或迁移数据库。
+**上线顺序**　在 Supabase 的 Authentication → Users 确认已有榕记点心用户。如果是新项目，启用邮箱密码登录，选择 Add user → Create new user，使用门店专用邮箱和随机密码。仅对由管理员直接配置的演示账号勾选 Auto confirm user。把用户 UID、项目 URL 和 Publishable key 配到 Railway。不要把商家密码、管理员密钥或 service_role key 放入应用配置。无需重新导入数据库或修改现有数据库角色。
+
+已有线上版本使用共享口令时，在合并前补齐以下三个 Auth 变量，保留旧版运行配置。通过审核合入后，确认 `canacross-web` 已部署合并提交并用新账号验收，再移除旧变量 `MERCHANT_DEMO_CODE`。新版不读取该变量。启用公网菜单时缺少 Auth 配置会导致启动失败。
 
 在服务的 Variables 保留原有变量，按下表补充配置。仅在服务器运行时使用这些值，不加 `VITE_` 前缀。演示使用一个实例。
 
@@ -11,12 +13,14 @@
 | `CANACROSS_STORAGE` | `supabase` |
 | `CANACROSS_PUBLIC_MENU_ENABLED` | `true` |
 | `MERCHANT_ORIGIN` | `https://canacross-web-production.up.railway.app`，不加末尾斜杠 |
-| `MERCHANT_DEMO_CODE` | 用密码管理器生成独立随机口令，建议 32 个英数字符。仅给演示商家，禁止复用数据库密码 |
+| `SUPABASE_URL` | 同一项目的 HTTPS 地址，格式为 `https://<project-ref>.supabase.co`，末尾不加斜杠 |
+| `SUPABASE_PUBLISHABLE_KEY` | Project Settings → API Keys → Publishable key，以 `sb_publishable_` 开头 |
+| `MERCHANT_AUTH_USER_ID` | Authentication → Users 中榕记点心账号的 UID。其他账号即使成功通过 Supabase 验证也没有本店权限 |
 | `SUPABASE_DB_URL` | 已导入目录的 Supabase Session pooler URI，端口 5432。优先用只可读目录、读写本店菜单和照片的运行账号 |
 | `SUPABASE_DB_CA_PEM` | 该项目根证书全文，含起止行。支持真实换行或字面量 `\n`，请勿填写本机文件路径 |
 | `MERCHANT_DEEPSEEK_API_KEY` | 沿用现有商家 AI 密钥。手动录入、样例和发布不需要它 |
 
-Dockerfile 先构建商家 HTML，再构建主站及服务端。启动命令为 `node backend/host.mjs`。在 Railway 的 Healthcheck Path 填写 `/api/ready`。若域名变化，请同时更新 `MERCHANT_ORIGIN`。无需修改游客端代码或分享商家口令。
+Dockerfile 先构建商家 HTML，再构建主站及服务端。启动命令为 `node backend/host.mjs`。在 Railway 的 Healthcheck Path 填写 `/api/ready`。若域名变化，请同时更新 `MERCHANT_ORIGIN`。游客无需登录。商家页面不提供注册，项目级注册策略仍由 Supabase 管理员控制。
 
 **先做只读检查**
 
@@ -26,16 +30,18 @@ Dockerfile 先构建商家 HTML，再构建主站及服务端。启动命令为 
 
 **现场演示**　以下步骤会改动真实菜单，确认获得门店授权后再操作。
 
-1. 电脑打开[商家菜单](https://canacross-web-production.up.railway.app/landing/merchant.html#/menu)，输入演示口令。点「手机扫码」，用手机打开游客菜单。二维码只含门店链接。
+1. 电脑打开[商家菜单](https://canacross-web-production.up.railway.app/landing/merchant.html#/menu)，输入门店邮箱和密码，点击「商家登录」。刷新后应显示「商家已登录」。点「手机扫码」，用手机打开游客菜单。二维码只含门店链接。
 2. 新增一道演示菜，上传照片或试用样例，填入价格 28 元，确认入库。此时游客端不应出现新菜。
 3. 点击「预览并发布」，核对后「确认发布」。手机保持页面可见，每两秒检查版本。点菜品看照片和配料。仅标记不吃猪肉时，已确认的猪油应触发补充偏好提示。
 4. 在原电脑将价格改为 32 元，保存后点「修改待发布」并再次确认。手机应自动变价。最后仅下架刚才新增的演示菜，确认手机移除它，退出商家登录。
 
-**边界和回滚**　仅支持榕记点心一家演示门店，使用共享口令，不提供个人账号。会话由单实例在内存中管理，8 小时或服务重启后重新登录。更换口令需重新部署。其他设备可以登录查看和下架，编辑仍需原浏览器的本地菜品。真实商家 AI 在启用公网菜单时要求登录。草稿、录音和对话不随菜单发布。
+**账号与会话**　当前仅支持榕记点心一家门店。服务端调用 Supabase Auth 验证邮箱和密码，只接受配置的已确认用户 UID。浏览器只保留 HttpOnly 会话 Cookie。单实例在内存中保存令牌，并在需要时续期和重新核对 UID。退出时撤销本机会话并请求 Supabase 结束本次登录，其他设备不受影响。8 小时或服务重启后需重新登录。如需紧急撤销权限，在 Auth 停用账号并重启服务，清除尚未到期的本机会话。
 
-如只需关停菜单，设 `CANACROSS_PUBLIC_MENU_ENABLED=false` 后重新部署，目录仍可读。该开关关闭后商家 AI 恢复原有来源校验，若需一并停用请移除商家 AI 密钥。若回滚到旧代码，先撤销 `CANACROSS_STORAGE=supabase` 和公网开关，再恢复原镜像。不要清库。
+**数据范围**　其他设备可以登录查看和下架，编辑仍需原浏览器的本地菜品。真实商家 AI 在启用公网菜单时要求登录。草稿、录音和对话不随菜单发布。没有收信能力的演示账号由项目管理员管理密码。
 
-**本地验收**　按本文末尾配置本机独立测试库。完成两端构建后运行 `npm run test:postgres -- --browser --public`。额外的 HTTPS 测试通过 OpenSSL 生成临时证书，用 Chrome 的两个独立上下文模拟电脑和手机。测试脚本不连接线上项目。
+**回滚**　如需回滚到上一版共享口令登录，确认旧版的 `MERCHANT_DEMO_CODE` 仍可用，再恢复上一版镜像，保留 Supabase 数据库配置和菜单数据。如只需关停菜单，设 `CANACROSS_PUBLIC_MENU_ENABLED=false` 后重新部署，目录仍可读。该开关关闭后商家 AI 恢复原有来源校验，若需一并停用请移除商家 AI 密钥。
+
+**本地验收**　按本文末尾配置本机独立测试库。完成两端构建后运行 `npm run test:postgres -- --browser --public`。HTTPS 测试通过 OpenSSL 生成临时证书，用 Chrome 的独立上下文模拟电脑和手机，默认模拟 Auth。若要测试真实登录，在本机安全注入以上三个 Auth 变量及 `MERCHANT_TEST_EMAIL`、`MERCHANT_TEST_PASSWORD`，运行 `npm run test:postgres -- --public --live-auth`。只有登录和退出请求会发往指定的 Supabase Auth，菜单读写仍限定在本机测试库。不要将账号密码放入命令行参数或仓库。
 
 ## 本机双窗口演示
 
