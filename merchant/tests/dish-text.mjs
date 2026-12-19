@@ -38,7 +38,7 @@ try{
   await page.goto(base)
   await stable(page)
   if(!live){
-    const bar=loc('.assist-bar input')
+    const bar=loc('.composer textarea')
     for(const width of [1440,390,320]){
       await page.setViewportSize({width,height:width===1440?1000:844})
       await bar.focus()

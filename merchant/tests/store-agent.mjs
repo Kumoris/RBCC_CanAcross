@@ -69,8 +69,8 @@ try {
   await ready()
   if (!live) {
     await click('.brand')
-    await click('.assist-bar [aria-label="拍照录入"]')
-    await click('dialog .q-store')
+    await click('.composer-toolbar button:has(.lucide-camera)')
+    await click('dialog[open] .q-store')
     await entry.waitFor()
     await click('.cap-example button')
     await loc('.sg-fields').waitFor()

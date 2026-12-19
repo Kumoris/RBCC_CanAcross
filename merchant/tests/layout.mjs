@@ -1,19 +1,93 @@
+import assert from 'node:assert/strict'
 import {base,launch,shot,noOverflow} from './screen.mjs'
+
 const b=await launch()
-try{
-const p=await b.newPage()
-p.setDefaultTimeout(6000)
-p.on('pageerror',e=>console.error(e))
-for(const [width,height,name] of [[1440,950,'desktop'],[390,844,'mobile'],[820,1100,'tablet']]){
-  await p.setViewportSize({width,height})
-  await p.goto(base)
-  await p.locator('.hero').waitFor()
-  await shot(p,'home-'+name)
-  await noOverflow(p,'home-'+name)
-  if(name==='desktop'||name==='mobile'){
-    await p.locator('.lang').click()
-    await shot(p,'home-'+name+'-en')
-    await p.locator('.lang').click()
+try {
+  const p=await b.newPage({timezoneId:'Asia/Shanghai'})
+  p.setDefaultTimeout(8000)
+  const errors=[]
+  p.on('pageerror',e=>errors.push(e.message))
+  const loc=selector=>p.locator(selector)
+  const click=selector=>loc(selector).click()
+  for(const [hour,greeting] of [['09','早上好'],['14','下午好'],['19','晚上好']]){
+    await p.clock.setFixedTime(new Date(`2026-01-01T${hour}:00:00+08:00`))
+    await p.goto(base)
+    assert.ok((await loc('.hero h1').innerText()).startsWith(greeting+'，'))
   }
-}
-}finally{await b.close()}
+  for(const [width,height,name] of [[1440,900,'desktop'],[1366,768,'laptop'],[1280,800,'notebook'],[1024,768,'compact'],[390,844,'mobile'],[820,1100,'tablet']]){
+    await p.setViewportSize({width,height})
+    for(const lang of ['zh','en']){
+      await shot(p,'home-'+name+(lang==='en'?'-en':''))
+      await noOverflow(p,name+' '+lang)
+      assert.equal(await loc('.workspace-sidebar').count(),0)
+      assert.equal(await loc('.recents a').count(),2)
+      assert.equal(await loc('main > .quick button').count(),3)
+      assert.equal(await loc('main > .quick small').count(),0)
+      assert.equal(await loc('.dashcard .queue-row .badge').count(),3)
+      const box=selector=>loc(selector).boundingBox()
+      const hero=await box('.hero')
+      const quick=await box('main > .quick')
+      const grid=await box('.home-grid')
+      for (const block of [quick,grid]){
+        assert.equal(block.x,hero.x)
+        assert.equal(block.width,hero.width)
+      }
+      if(width>=1024){
+        const header=await box('.site-head')
+        assert.ok(header.height>=68&&header.height<=76)
+        assert.ok(hero.x>=width*.05&&hero.x<=width*.06)
+        assert.ok(hero.y-header.height>=28&&hero.y-header.height<=32)
+        assert.ok(hero.height>=300&&hero.height<=320)
+        const composer=await box('.composer')
+        assert.ok(composer.height>=170&&composer.height<=180)
+        assert.ok(composer.width>=hero.width*.50&&composer.width<=660)
+        assert.equal(composer.x,(await box('.hero h1')).x)
+        const media=await box('.composer-media')
+        const actions=await box('.composer-actions')
+        assert.equal(media.y+media.height/2,actions.y+actions.height/2)
+        assert.ok(media.x+media.width<=actions.x)
+        assert.ok(quick.height>=88&&quick.height<=100&&quick.y+quick.height<=height)
+        const panels=await loc('.dashcard').evaluateAll(cards=>cards.map(card=>card.getBoundingClientRect()))
+        assert.equal(panels[0].top,panels[1].top)
+        assert.equal(panels[0].bottom,panels[1].bottom)
+        assert.ok(panels[0].width>panels[1].width)
+        const positions=await loc('.recents a').evaluateAll(cards=>cards.map(card=>card.getBoundingClientRect().top))
+        assert.equal(positions[0],positions[1])
+      }
+      await click('.composer summary')
+      const lastOption=loc('.composer details button').last()
+      await lastOption.click({trial:true})
+      await p.keyboard.press('Escape')
+      assert.equal(await loc('details[open]').count(),0)
+      await click('.lang')
+      await loc('main[data-storage=ready]').waitFor()
+    }
+  }
+  await p.setViewportSize({width:1366,height:768})
+  await click('.top-right summary')
+  await click('.top-right details a[href="#/store"]')
+  await loc('.store-identity').waitFor()
+  await click('.top-right summary')
+  await p.keyboard.press('Escape')
+  assert.equal(await loc('details[open]').count(),0)
+  await click('.top-right summary')
+  await click('.top-right details a[href="#/settings"]')
+  await loc('main > .settings select').waitFor()
+  await click('.brand')
+  await click('.dashcard:first-child .section-head a')
+  await loc('.review-list').waitFor()
+  await click('.brand')
+  const firstDish=()=>loc('.recents a:first-child').getAttribute('href')
+  const initial=await firstDish()
+  await click('.controls button:last-child')
+  assert.notEqual(await firstDish(),initial)
+  await click('.controls button:first-child')
+  assert.equal(await firstDish(),initial)
+  await click('.recents a:first-child')
+  await loc('.de-shell').waitFor()
+  await click('.brand')
+  await click('.all-dishes')
+  await loc('.dish-grid').waitFor()
+  assert.deepEqual(errors,[])
+  console.log('PASS desktop dashboard, responsive navigation, settings, reviews and recent dishes')
+} finally { await b.close() }

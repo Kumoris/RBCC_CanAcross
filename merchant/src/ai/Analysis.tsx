@@ -96,7 +96,11 @@ export function useAnalysis<Result>(
       controller.signal.throwIfAborted()
       if (current.current === controller) latest.current(result,source)
     } catch {
-      if (current.current === controller) setError(controller.signal.aborted ? 'timeout' : failure)
+      if (current.current === controller) {
+        const reason = controller.signal.aborted ? 'timeout' : failure
+        setError(reason)
+        return reason
+      }
     } finally {
       clearTimeout(timer)
       if (current.current === controller) {

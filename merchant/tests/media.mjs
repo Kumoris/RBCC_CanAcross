@@ -4,13 +4,14 @@ import assert from 'node:assert/strict'
 import { chromium, executablePath } from './screen.mjs'
 import { fileURLToPath } from 'node:url'
 
-const url = new URL('#/dish/media-test', process.env.APP_URL || 'http://localhost:5186/')
+const url = new URL(process.env.APP_URL || 'http://localhost:5186/')
 assert.ok(['localhost','127.0.0.1','[::1]'].includes(url.hostname), 'Use a local test origin')
 const fixture = fileURLToPath(new URL('../public/images/rolls.webp', import.meta.url))
 
 // Wait for a committed draft instead of sleeping for a guessed save delay.
 async function reloadDraft(page, field, prefix) {
   await page.waitForFunction(async ({ field, prefix }) => {
+    const id=location.hash.split('/').at(-1)
     const db = await new Promise((resolve, reject) => {
       const req = indexedDB.open('canacross-merchant')
       req.onsuccess = () => resolve(req.result)
@@ -19,7 +20,7 @@ async function reloadDraft(page, field, prefix) {
     try {
       return await new Promise((resolve, reject) => {
         const req = db.transaction('work').objectStore('work').get('v1')
-        req.onsuccess = () => resolve(req.result?.drafts.some(d => d.id === 'media-test' && d.input[field]?.startsWith(prefix)))
+        req.onsuccess = () => resolve(req.result?.drafts.some(d => d.id === id && d.input[field]?.startsWith(prefix)))
         req.onerror = () => reject(req.error)
       })
     } finally { db.close() }
@@ -130,8 +131,26 @@ async function run(check) {
     page.setDefaultTimeout(12000)
     await page.goto(url.href)
     const capture = page.locator('.capture')
+    const note='鲜虾肠粉 18 元'
+    await page.locator('.composer textarea').fill(note)
+    await page.getByRole('button',{name:'上传图片',exact:true}).click()
+    await page.getByRole('dialog',{name:'拍照录入'}).locator('.q-dish').click()
     await capture.waitFor()
+    assert.equal(await capture.locator('.cap-tabs [aria-pressed=true]').innerText(),'拍照')
+    await capture.getByRole('button',{name:'文字',exact:true}).click()
+    assert.equal(await capture.locator('textarea').inputValue(),note)
+    await capture.getByRole('button',{name:'拍照',exact:true}).click()
     await check(page,capture)
+    await page.locator('.brand').click()
+    await page.getByRole('button',{name:'语音输入',exact:true}).click()
+    await page.getByRole('dialog',{name:'语音录入'}).locator('.q-menu').click()
+    await capture.getByRole('button',{name:'开始录音',exact:true}).click()
+    if(check===granted) {
+      await capture.getByRole('button',{name:/停止录音 [1-9]/}).click()
+      await capture.locator('audio').waitFor()
+    } else {
+      assert.match(await capture.getByRole('alert').innerText(),/无法录音/)
+    }
     assert.deepEqual(errors,[])
     await context.close()
   } finally { await browser.close() }

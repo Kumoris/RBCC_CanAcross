@@ -1,5 +1,4 @@
 import {media} from './media'
-import {useState} from 'react'
 import {Link,useSearchParams} from 'react-router-dom'
 import {Plus, Search, BookOpenText, Pencil, Trash2, Settings2, Globe2, RotateCcw, ChevronRight, Store, FilePenLine, ShieldQuestion, ArrowRight} from 'lucide-react'
 import type {View} from './Home'
@@ -102,17 +101,22 @@ export function MyStore({data,t,start,setData,notice,reset}:Manage&{reset:()=>vo
           {details([[t('饮食认证','Certification'),store.certification],[t('凭据','Evidence'),store.evidence],[t('后厨操作','Kitchen practices'),store.kitchen]])}
           <p className="note">{t('认证资料待核实。门店填报的信息仅供记录。','Certification pending verification. Store claims are recorded for reference only.')}</p>
         </section>
-        <section className="panel store-section settings">
-          <div className="section-head"><h2><Settings2/>{t('设置','Settings')}</h2></div>
-          <div><Globe2 size={18}/>{t('界面语言','Language')}
-            <select aria-label={t('界面语言','Language')} value={data.lang} onChange={e=>setData({...data,lang:e.target.value==='en'?'en':'zh'})}>
-              <option value="zh">简体中文</option><option value="en">English</option>
-            </select>
-          </div>
-          <button onClick={reset}><RotateCcw size={18}/>{t('重置演示数据','Reset demo data')}<ChevronRight size={17}/></button>
-          <p className="muted">{t('仅保存在此浏览器。重置会清除本机录入的菜品、素材和门店资料。','Stored in this browser only. Reset removes all your dishes, media and store details here.')}</p>
-        </section>
+        <StoreSettings {...{data,t,setData,reset}}/>
       </div>
     </div>
   </>
+}
+
+export function StoreSettings({data,t,setData,reset,standalone}:Pick<Manage,'data'|'t'|'setData'> & {reset:()=>void; standalone?:boolean}){
+  const Heading = standalone ? 'h1' : 'h2'
+  return <section className="panel store-section settings">
+    <div className="section-head"><Heading><Settings2/>{t('设置','Settings')}</Heading></div>
+    <div><Globe2 size={18}/>{t('界面语言','Language')}
+      <select aria-label={t('界面语言','Language')} value={data.lang} onChange={e=>setData({...data,lang:e.target.value==='en'?'en':'zh'})}>
+        <option value="zh">简体中文</option><option value="en">English</option>
+      </select>
+    </div>
+    <button onClick={reset}><RotateCcw size={18}/>{t('重置演示数据','Reset demo data')}<ChevronRight size={17}/></button>
+    <p className="muted">{t('仅保存在此浏览器。重置会清除本机录入的菜品、素材和门店资料。','Stored in this browser only. Reset removes all your dishes, media and store details here.')}</p>
+  </section>
 }
