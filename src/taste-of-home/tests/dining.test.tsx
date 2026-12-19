@@ -18,6 +18,7 @@ import { alternativeNotice, dishEvidence } from '../matchEvidence'
 import { TasteOfHomePage } from '../TasteOfHomePage'
 import { listingFor, menuEvidenceFor, recipeSource } from '../dining'
 import { attachMenus } from '../attachMenus'
+import { branchPhoto } from '../branchPhotos'
 import { publicMenus } from '../branchMenus'
 import { halalAdditions, halalBranches } from '../halalDirectory'
 import { withDiningDirectory } from '../venueDirectory'
@@ -210,6 +211,8 @@ describe('Public Guangzhou listings', () => {
     expect(raw.restaurants).toHaveLength(1204)
     expect(raw.restaurants.some(v => v.id.startsWith('GZ_TOH_') || listingFor(v))).toBe(false)
     expect(data.restaurants).toHaveLength(raw.restaurants.length + halalAdditions.length + 1)
+    expect(data.restaurants.slice(0, raw.restaurants.length).map(r => r.image))
+      .toEqual(raw.restaurants.map(r => r.image))
     expect(raw.dishes).toHaveLength(15644)
     expect(raw.dishes.every((dish, i) => data.dishes[i] === dish)).toBe(true)
     expect(withDiningDirectory(data).dishes).toBe(data.dishes)
@@ -240,6 +243,54 @@ describe('Public Guangzhou listings', () => {
     expect(listingFor({ ...original, certifications: { halal: { status: 'unknown', source: 'menu_contains_pork' } } })).toBeUndefined()
     expect(listed.map(r => r.id)).not.toContain('GZ_00857')
     expect(listed.filter(r => listingFor(r)?.kind === 'kosher').map(r => r.id)).toEqual([city])
+  })
+
+  it('binds photos and credits to reviewed branches without affecting eligibility evidence', () => {
+    const additions = data.restaurants.filter(r => r.id.startsWith('GZ_TOH_'))
+    const missing = additions.filter(r => !r.image).map(r => r.id)
+    expect(missing).toEqual(['GZ_TOH_QINGHAI'])
+    const photos = new Set<string>()
+    for (const r of additions) {
+      const listing = listingFor(r)!
+      expect(branchPhoto(r.id, '另一家门店')).toBeUndefined()
+      if (!r.image) {
+        expect(listing.photo).toBeUndefined()
+        continue
+      }
+      expect(listing.photo?.src).toBe(r.image)
+      expect(new URL(r.image).protocol).toBe('https:')
+      expect(new URL(listing.photo!.source.url).protocol).toBe('https:')
+      expect(r.certifications).toBeUndefined()
+      photos.add(r.image)
+    }
+    expect(photos.size).toBe(additions.length - missing.length)
+    const branch = additions.find(r => r.id === city)!
+    const incoming = { ...branch, image: 'https://example.org/own.jpg' }
+    const result = withDiningDirectory({ ...data, restaurants: [incoming] }).restaurants[0]
+    expect(result.image).toBe(incoming.image)
+    expect(listingFor(result)?.photo).toBeUndefined()
+  })
+
+  it('renders a large card for each featured branch and keeps the actual status and order', async () => {
+    const result = matchTaste(muslim, data, day)
+    const { featured } = tasteSections(result, 'US', [])
+    const stream = await renderToReadableStream(<MemoryRouter initialEntries={['/taste-of-home']}>
+      <TasteOfHomePage user={myPersona(muslim)} result={result} zh={false} cuisines={[]} mock={false}
+        setReview={() => {}} />
+    </MemoryRouter>)
+    await stream.allReady
+    const html = await new Response(stream).text()
+    expect(html).toContain('cards grid sm:grid-cols-2 lg:grid-cols-3 taste-listed-grid')
+    expect(html.match(/class="card restaurant taste-listing-link"/g)).toHaveLength(featured.length)
+    expect(html.match(/class="photo"/g)).toHaveLength(featured.length)
+    expect(html.match(/class="taste-credits"/g)).toHaveLength(featured.length)
+    expect(Array.from(html.matchAll(/data-venue="([^"]+)" data-status="([^"]+)"/g), m => [m[1], m[2]]))
+      .toEqual(featured.map(item => [item.restaurantId, item.status]))
+    expect(html).toContain('Restaurant dish photo')
+    expect(html).toContain('No photo available')
+    expect(html).toContain('Check street number')
+    expect(html).toContain('Photo listing shows 捷进西路8号102室')
+    expect(html).not.toContain('GZ_TOH_YAOBAI')
   })
 
   it('lists Chabad first and keeps the unspecified sandwich filling pending for Jewish requirements', async () => {
@@ -281,6 +332,10 @@ describe('Public Guangzhou listings', () => {
     expect(html.match(/data-venue="GZ_TOH_CHABAD"/g)).toHaveLength(1)
     expect(html).toContain('href="/taste-of-home/restaurants/GZ_TOH_CHABAD"')
     expect(html).toContain('https://chabadgz.com/about-us/')
+    expect(html).toContain('src="https://www.chabadgz.com/39.jpg"')
+    expect(html).toContain('https://www.chabadgz.com/#gallery')
+    expect(html).toContain('loading="lazy"')
+    expect(html).not.toContain('table-setting.svg')
     expect(html).toContain('含往期菜品')
     expect(html).toContain('往届广交会洁食供餐（已结束）')
     expect(html).toContain('https://chabadgz.com/canton-fair/')
