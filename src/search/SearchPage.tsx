@@ -1,6 +1,7 @@
 import type { CatalogMeta } from '../api/catalogApi'
 import { CatalogSearchResults } from './CatalogSearchResults'
 import { useLayoutEffect, useMemo, useRef, useState, type RefObject } from 'react'
+import { examples } from './mockIntentParser'
 import { useLocation, useNavigate } from 'react-router-dom'
 import { ArrowLeft, ArrowRight, ArrowUpRight, CircleHelp, PanelLeftOpen, PanelLeftClose, Mic, Search, SearchX, X } from 'lucide-react'
 import { previewDistanceMeters } from '../data/mock/discoverDistances'
@@ -215,8 +216,8 @@ export function SearchPage({ catalog, zh, userId, visit, initialDietary }: Props
         }} />
       {!modal && voice.message && <p className="intent-warning" role="status">{voice.message}</p>}
       {!query.trim() ? <section className="search-examples">
-        <h2>{t('Try searching', '试试搜索')}</h2>
-        {(zh ? ['芒果', '虾饺', '肠粉'] : ['Mango', 'Shrimp dumplings', 'Rice rolls']).map(suggestion =>
+        <h2>{t('Try asking', '试试这样问')}</h2>
+        {examples(zh ? saved.location.labelZh : saved.location.labelEn, zh).map(suggestion =>
           <button key={suggestion} onClick={() => { if (searchTab) { updateKeyword(suggestion); keywordInput.current?.focus() } else { edit(suggestion); input.current?.focus() } }}>
             <ArrowUpRight size={19} aria-hidden="true" />
             {suggestion}
