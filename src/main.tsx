@@ -74,12 +74,12 @@ function Header({ startSearch, ...props }: Parameters<typeof UserPicker>[0] & { 
   )
 }
 
-function Greeting({ zh }: { zh: boolean }) {
+function Greeting({ zh, discover }: { zh: boolean; discover: boolean }) {
   return (
     <section className="tea-welcome" aria-labelledby="welcome-title">
       <img className="tea-photo" src="/images/guangzhou-dim-sum.webp" alt="" />
       <div className="tea-copy">
-        <h1 id="welcome-title">{zh ? '品味广州' : 'TASTE GUANGZHOU'}</h1>
+        <h1 id="welcome-title">{zh ? '品味广州' : discover ? 'Taste Guangzhou' : 'TASTE GUANGZHOU'}</h1>
         <p className="tea-intro">{zh ? '发现符合你口味和饮食要求的广州菜。' : 'Find local dishes that fit your tastes and dietary needs.'}</p>
         <LocationButton zh={zh} />
       </div>
@@ -184,7 +184,7 @@ function App({ fromWelcome }: { fromWelcome: boolean }) {
         <EligibilityProvider userId={user.id} profile={activeProfile}>
           {!firstVisit && catalog === null && import.meta.env.VITE_CATALOG !== 'mock' && (pathname === '/discover' || pathname === '/search') &&
             <p role="status">{zh ? '广州目录暂不可用，当前展示模拟数据。' : 'Guangzhou catalog unavailable. Showing mock data.'}</p>}
-          {home && <Greeting zh={zh} />}
+          {home && <Greeting zh={zh} discover={onDiscover} />}
           {!firstVisit && catalog && <Activity mode={onDiscover ? 'visible' : 'hidden'}>
             <Results key={scope} user={user} zh={zh}
               live={{ catalog, profile, filters: session.filters, restore: visit.nearbyEntry,
