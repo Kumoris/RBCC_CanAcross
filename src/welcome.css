@@ -55,6 +55,8 @@ body:has(.discovery-header) {
 .discovery-search:hover svg { background: var(--home-hover); }
 .discovery-search:hover, .tea-location:hover { border-color: var(--home-olive); }
 .discovery-main { padding-block: 20px calc(var(--nav-height) + 48px + env(safe-area-inset-bottom)); }
+.merchant-menu-link { display: inline-block; margin-top: 12px; font-size: 15px; font-weight: 650; color: var(--home-olive); }
+.merchant-menu-link:hover { text-decoration: underline; }
 .tea-welcome {
   position: relative;
   display: flex;
