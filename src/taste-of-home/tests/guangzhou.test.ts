@@ -10,7 +10,7 @@ import { findRestaurant } from '../../restaurant/presentation'
 import { communicationData } from '../../restaurant/communication'
 import { branchCatalog, tasteProfile, type GuangzhouSource } from '../guangzhou'
 import { forStaff, isRecipeMatch, recipePreview } from '../recipePreview'
-import { tasteOfHome } from '../restaurantResults'
+import { groupBranches, tasteOfHome, tasteSections } from '../restaurantResults'
 
 const store = new catalogAPI.CatalogStore()
 let source: GuangzhouSource
@@ -39,6 +39,25 @@ describe('Taste of Home · Guangzhou catalog', () => {
     const refs = source.recipes.flatMap(d => [...d.ingredients!, ...d.mayContain!, ...d.allergens!])
     expect([...new Set(refs)].filter(id => typeof id !== 'string' || !keys.has(id))).toEqual([])
     expect(() => branchCatalog({ ...source, recipes: [] })).toThrow('Incomplete')
+  })
+
+  it('collapses chains before pagination without dropping branches or changing their rank', () => {
+    const result = recipePreview(checkEligibility(profile({ completed: ['diet'] }), { data }))
+    const ranked = tasteOfHome(result, '')
+    const groups = groupBranches(ranked)
+    const firstByBrand = groups.map(group => ranked.indexOf(group.branches[0]))
+    expect(firstByBrand).toEqual([...firstByBrand].sort((a, b) => a - b))
+    expect(groups.flatMap(g => g.branches.map(b => b.restaurantId)).sort()).toEqual(ranked.map(b => b.restaurantId).sort())
+    for (const brand of ['达美乐比萨', '肯德基', '尊宝比萨', '遇见小面']) {
+      const original = ranked.filter(b => b.restaurant.nameZh.startsWith(brand))
+      expect(original.length).toBeGreaterThan(24)
+      const cards = groups.filter(g => g.nameZh === brand)
+      expect(cards).toHaveLength(1)
+      expect(cards[0].branches.map(b => b.restaurantId)).toEqual(original.map(b => b.restaurantId))
+    }
+    const pizza = groups.find(g => g.nameZh === '达美乐比萨')!
+    expect(pizza.branches).toHaveLength(46)
+    expect(pizza.branches[0]).toBe(ranked.find(b => b.restaurant.nameZh.startsWith('达美乐比萨')))
   })
 
   it('keeps real recipe evidence separate from branch verification and sign clues', () => {
@@ -77,18 +96,18 @@ describe('Taste of Home · Guangzhou catalog', () => {
     expect(items.some(d => d.status === 'MATCHED')).toBe(false)
   })
 
-  it('retains home region and cuisine filters without relaxing a vegetarian requirement', () => {
+  it('retains every eligible vegetarian venue regardless of home region and respects manual cuisine filters', () => {
     const user = users.find(u => u.id === 'maya')!
     const result = checkEligibility(demoProfile(user), { data })
-    expect(tasteOfHome(result, user.homeCountry, true)).toHaveLength(0)
-    const alternatives = tasteOfHome(result, '', true, ['pure_vegetarian_venue'])
+    expect(tasteSections(result, user.homeCountry, []).pending).toHaveLength(result.summary.pending)
+    const alternatives = tasteSections(result, user.homeCountry, ['pure_vegetarian_venue']).pending
     expect(alternatives.length).toBeGreaterThan(0)
     expect(alternatives.every(r => r.restaurant.venueDietType === 'vegetarian')).toBe(true)
     expect(result.criteria.requiredVenueType).toBe('vegetarian')
     const preview = recipePreview(result)
     expect(preview.summary).toEqual({ total: 1204, matched: 10, pending: 0, excluded: 1194 })
-    expect(tasteOfHome(preview, user.homeCountry)).toHaveLength(0)
-    expect(tasteOfHome(preview, '', false, ['pure_vegetarian_venue'])).toHaveLength(10)
+    expect(tasteSections(preview, user.homeCountry, []).matches).toHaveLength(10)
+    expect(tasteSections(preview, user.homeCountry, ['pure_vegetarian_venue']).matches).toHaveLength(10)
   })
 
   it('groups only recipes with evidence, keeps the raw results intact and counts menus consistently', () => {

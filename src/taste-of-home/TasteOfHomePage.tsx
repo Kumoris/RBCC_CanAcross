@@ -1,48 +1,76 @@
-import { useState } from 'react'
+import { lazy, useMemo, useState } from 'react'
 import { ArrowRight, SlidersHorizontal, Store } from 'lucide-react'
 import { Link } from 'react-router-dom'
 import { cuisineName } from '../matching/catalog'
-import type { MatchingResult, RestaurantResult } from '../matching/types'
+import type { TasteMatches } from './dining'
 import type { Persona } from '../profile/persona'
 import { ResultList } from '../ResultList'
 import { RestaurantCard } from './RestaurantCard'
-import { tasteOfHome } from './restaurantResults'
+import { BranchGroupCard } from './BranchGroupCard'
+import { groupBranches, tasteSections, type BranchGroup } from './restaurantResults'
 import './taste-of-home.css'
 
 type Props = {
   user: Persona
-  result: MatchingResult
+  result: TasteMatches
   zh: boolean
   cuisines: string[]
   mock: boolean
   review?: boolean
   setReview: (next: boolean) => void
   restoreId?: string
-  allRegions: boolean
-  toggleRegion: () => void
+  clearCuisines?: () => void
 }
 
 const pageSize = 24
+const DiningDirectory = lazy(() => import('./DiningDirectory').then(m => ({ default: m.DiningDirectory })))
 
-export function TasteOfHomePage({ user, result, zh, cuisines, mock, review, setReview, restoreId, allRegions, toggleRegion }: Props) {
+export function TasteOfHomePage({ user, result, zh, cuisines, mock, review, setReview, restoreId,
+  clearCuisines }: Props) {
   const browse = result.criteria.mode === 'browse'
-  const country = allRegions ? '' : user.homeCountry
   const filters = cuisines.map(id => cuisineName(id, zh))
-  filters.unshift(country ? user.country : zh ? '全部地区' : 'All regions')
-  const matches = tasteOfHome(result, country, false, cuisines)
-  const pending = tasteOfHome(result, country, true, cuisines)
+  const { matches, pending, featured, alternatives } = useMemo(() => {
+    const sections = tasteSections(result, user.homeCountry, cuisines)
+    const rows = result.dining ? sections.alternatives
+      : browse ? [...sections.matches, ...sections.pending] : sections.matches
+    return { ...sections,
+      matches: groupBranches(rows),
+      pending: browse ? [] : groupBranches(sections.pending),
+    }
+  }, [result, user.homeCountry, cuisines, browse])
+  if (!mock) filters.unshift(zh ? '广州全市' : 'All Guangzhou')
+  const type = result.criteria.requiredVenueType
+  if (type) filters.push(type === 'vegan' ? zh ? '整店纯素' : 'Vegan only' : zh ? '整店素食' : 'Vegetarian only')
   const showPending = !browse && !!pending.length && (review ?? !matches.length)
-  const visible = browse ? [...matches, ...pending] : showPending ? pending : matches
-  const [limit, setLimit] = useState(() => {
-    const index = visible.findIndex(item => item.restaurantId === restoreId)
-    return pageSize * (1 + Math.floor(Math.max(0, index) / pageSize))
-  })
-  const regionToggle = !mock && user.homeCountry && <button className="taste-region" onClick={toggleRegion}>
-    {country ? zh ? '查看全部地区' : 'Show all regions' : zh ? '仅看家乡菜系' : 'Home cuisines only'}
+  const visible = showPending ? pending : matches
+  // The target may be a non-leading branch. Mount its page and disclosure
+  // before useListReview restores focus and the original scroll position.
+  const [restoreIndex] = useState(() => restoreId
+    ? visible.findIndex(group => group.branches.some(item => item.restaurantId === restoreId)) : -1)
+  const [limit, setLimit] = useState(pageSize * (1 + Math.floor(Math.max(0, restoreIndex) / pageSize)))
+  const cardProps = { zh, browse, userId: user.id, cuisines }
+  const renderCard = (group: BranchGroup) => {
+    const first = group.branches[0]
+    return group.branches.length === 1
+      ? <RestaurantCard key={first.restaurantId} item={first} {...cardProps} showEvidence />
+      : <BranchGroupCard key={first.restaurantId} group={group} restoreId={restoreId} {...cardProps} />
+  }
+  const more = limit < visible.length && <button className="taste-more" onClick={() => setLimit(limit + pageSize)}>
+    {zh ? '加载更多餐厅' : 'More restaurants'} · {limit} / {visible.length}{zh ? ' 组' : ' groups'}
   </button>
-  const renderCard = (item: RestaurantResult) => <RestaurantCard key={item.restaurantId} item={item}
-    zh={zh} browse={browse} userId={user.id} cuisines={cuisines} allRegions={allRegions} />
-  const empty = zh ? '该地区暂无收录' : 'No listings in this region'
+  const grid = () => <div className="cards grid sm:grid-cols-2 lg:grid-cols-3">
+    {visible.slice(0, limit).map(renderCard)}
+  </div>
+  const hasAllergies = !!result.criteria.allergens.length
+  if (result.dining) {
+    return <DiningDirectory items={featured} scope={result.dining} {...cardProps} clearCuisines={clearCuisines}
+      alternativeCount={alternatives.length} restoreAlternative={restoreIndex >= 0} hasAllergies={hasAllergies}
+      renderAlternatives={() => <>{grid()}{more}</>} />
+  }
+  const empty = zh ? '暂无符合筛选条件的餐厅' : 'No restaurants match these filters'
+  const recipeNote = zh ? '菜品依据参考菜谱，未经门店核实。' : 'Based on reference recipes. Not verified by the restaurants.'
+  const clearFilter = !visible.length && !!cuisines.length && clearCuisines &&
+    <button className="taste-clear-cuisines" onClick={clearCuisines}>{zh ? '清除菜系筛选' : 'Clear cuisine filters'}</button>
 
   return <>
     {browse ? <section aria-live="polite">
@@ -53,23 +81,21 @@ export function TasteOfHomePage({ user, result, zh, cuisines, mock, review, setR
         <strong>{zh ? '去设置' : 'Set preferences'} <ArrowRight size={16} aria-hidden="true" /></strong>
       </Link>
       <p className="scope">
-        <strong>{filters.join(' / ')} · </strong>
-        {mock ? (zh ? '模拟数据，仅供演示。' : 'Mock data for demos only.')
-          : (zh ? '标准菜谱，未经门店核实。' : 'Standard recipes. Not verified by the restaurants.')}
-        {regionToggle}
+        {!!filters.length && <strong>{filters.join(' / ')} · </strong>}
+        {mock ? (zh ? '模拟数据，仅供演示。' : 'Mock data for demos only.') : recipeNote}
+        {clearFilter}
       </p>
-      {visible.length ? <div className="cards grid sm:grid-cols-2 lg:grid-cols-3">
-        {visible.slice(0, limit).map(renderCard)}
-      </div> : <div className="empty-results"><Store size={25} aria-hidden="true" /><h2>{empty}</h2></div>}
+      {visible.length ? grid() : <div className="empty-results"><Store size={25} aria-hidden="true" /><h2>{empty}</h2></div>}
     </section> : <ResultList zh={zh} mock={mock} browse={false} filters={filters}
       matches={matches} pending={pending} review={showPending} setReview={setReview} limit={limit}
       empty={empty} render={renderCard} notice={mock ? undefined : <>
-        {zh ? '按标准菜谱匹配，未经门店核实。' : 'Based on standard recipes. Not verified by the restaurants.'}
-        {!!result.criteria.allergens.length && (zh ? '请确认过敏原及交叉接触风险。' : ' Confirm allergens and cross-contact with staff.')}
-        {regionToggle}
+        {result.criteria.mode === 'unrestricted' && (zh ? '已选择无饮食限制。' : 'No restrictions selected. ')}
+        {showPending
+          ? zh ? '以下门店尚未确认符合要求。' : 'These restaurants still need confirmation.'
+          : recipeNote}
+        {hasAllergies && (zh ? '请确认过敏原及交叉接触风险。' : ' Confirm allergens and cross-contact with staff.')}
+        {clearFilter}
       </>} />}
-    {limit < visible.length && <button className="taste-more" onClick={() => setLimit(limit + pageSize)}>
-      {zh ? '加载更多餐厅' : 'More restaurants'} · {limit} / {visible.length}
-    </button>}
+    {more}
   </>
 }
