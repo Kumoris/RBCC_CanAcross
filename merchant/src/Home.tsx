@@ -4,7 +4,7 @@ import { useRef, useState } from 'react'
 import {Link,useNavigate} from 'react-router-dom'
 import {ArrowUp, ArrowUpRight, ArrowRight, Camera, Mic, Sparkles, Store as StoreIcon, ChevronRight, ChevronLeft, Image, ClipboardCheck, Clock3, Utensils, Scan, BookOpenText, X, CheckCheck, FilePenLine} from 'lucide-react'
 import {chooseTask, hasBatch, nameOf, pendingCount, pendingInfo,type Data} from './data'
-import {uid,type Dish,type Kind,type Mode,type T} from './model'
+import {dishPhoto,uid,type Dish,type Kind,type Mode,type T} from './model'
 import {useAnalysis} from './ai/Analysis'
 import {assistantPath,parseAssistant} from './ai/assistant'
 import {chatTitle,withReply,withoutChat} from './ai/chatDraft'
@@ -12,7 +12,7 @@ import {HomeChat} from './ai/HomeChat'
 
 export type View={data:Data;t:T;start:(kind:Kind,mode?:Mode,text?:string)=>void}
 export function Thumb({dish}:{dish:Dish}) {
-  const src=dish.input.photo||dish.image
+  const src=dishPhoto(dish)
   return src?<img src={media(src)} alt=""/>:<div className="no-image"><Image size={26}/></div>
 }
 export function Quick({t,open}:{t:T;open:(kind:Kind)=>void}){

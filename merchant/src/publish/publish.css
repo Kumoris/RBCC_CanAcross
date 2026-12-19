@@ -1,5 +1,5 @@
 .pub-bar{padding:17px 21px 9px;border-radius:19px;background:linear-gradient(120deg,#fff0d9,#fffaf3);border:1px solid #f4d4ac;margin-bottom:20px;color:var(--ink)}
-.pub-head,.pub-live>button,.pub-live>div,.pub-actions,.pub-actions button,.pub-modal header,.pub-modal footer,.pub-modal label,.pub-preview{display:flex;align-items:center;gap:10px}
+.pub-head,.pub-live>button,.pub-live>div,.pub-actions,.pub-actions button,.pub-modal header,.pub-modal footer,.pub-preview{display:flex;align-items:center;gap:10px}
 .pub-head{flex-wrap:wrap;gap:12px}
 .pub-icon{display:grid;place-items:center;width:42px;height:42px;border-radius:14px;background:#ffdda9;color:#a34306}
 .pub-head>div{flex:1;min-width:180px}
@@ -27,7 +27,6 @@
 .pub-preview b{white-space:nowrap}
 .pub-preview img{width:62px;height:62px;border-radius:13px;object-fit:cover}
 .pub-preview b{margin-left:auto;color:var(--brown)}
-.pub-modal label{font-size:14px;margin-bottom:10px}
 .pub-modal dl{padding-block:4px;margin-bottom:12px}
 .pub-modal dl>div{font-size:14px;display:grid;grid-template-columns:23% 1fr auto;gap:10px;padding:10px 0;border-bottom:1px solid var(--line)}
 .pub-modal dd{overflow-wrap:anywhere;font-weight:620}

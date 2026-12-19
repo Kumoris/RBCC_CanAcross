@@ -68,6 +68,27 @@ async function atomicWrite(target, contents) {
   }
 }
 
+// Shared validation, image normalization, idempotency and revision checks for both stores.
+function prepareChange(old, id, expected, dish) {
+  if (!/^[\w-]{1,90}$/.test(id) || !Number.isSafeInteger(expected) || expected < 0) invalid()
+  const prior = old.items.find(item => item.localDishId === id)
+  const dishId = prefix + id
+  let next, image
+  const reply = (revision, created = false) => ({ revision, dishId, created, publishedAt:next?.publishedAt ?? null })
+  if (dish !== null) {
+    const fields = readFields(dish)
+    image = photo(dish.imageRef, prior)
+    next = { ...fields, imageRef:image.imageRef, dishId, localDishId:id, publishedAt:prior?.publishedAt }
+    if (isDeepStrictEqual(next, prior)) return { result:reply(old.revision) }
+    next.publishedAt = new Date().toISOString()
+  } else if (!prior) return { result:reply(old.revision) }
+  if (expected !== old.revision) invalid(409, 'Menu changed. Review the current version.')
+  const items = old.items.filter(item => item.localDishId !== id)
+  if (next) items.unshift(next)
+  const updated = { ...old, items, revision:old.revision + 1 }
+  return { updated, prior, next, image, result:reply(updated.revision, !prior) }
+}
+
 // One local writer. Keep the previous immutable snapshot available while committing.
 function createLocalMenu(directory) {
   const target = path.join(directory, 'published.json')
@@ -93,23 +114,9 @@ function createLocalMenu(directory) {
     }
   }
   async function write(id, expected, dish) {
-    if (!/^[\w-]{1,90}$/.test(id) || !Number.isSafeInteger(expected) || expected < 0) invalid()
     const old = await read()
-    const prior = old.items.find(item => item.localDishId === id)
-    const dishId = prefix + id
-    let next, image
-    const reply = (revision, created = false) => ({ revision, dishId, created, publishedAt:next?.publishedAt ?? null })
-    if (dish !== null) {
-      const fields = readFields(dish)
-      image = photo(dish.imageRef, prior)
-      next = { ...fields, imageRef:image.imageRef, dishId, localDishId:id, publishedAt:prior?.publishedAt }
-      if (isDeepStrictEqual(next, prior)) return reply(old.revision)
-      next.publishedAt = new Date().toISOString()
-    } else if (!prior) return reply(old.revision)
-    if (expected !== old.revision) invalid(409, 'Menu changed. Review the current version.')
-    const items = old.items.filter(item => item.localDishId !== id)
-    if (next) items.unshift(next)
-    const updated = { ...old, items, revision:old.revision + 1 }
+    const {updated, prior, image, result} = prepareChange(old, id, expected, dish)
+    if (!updated) return result
     try {
       if (image?.bytes) await atomicWrite(path.join(pictures,image.file), image.bytes)
       await atomicWrite(target, JSON.stringify(updated))
@@ -120,10 +127,10 @@ function createLocalMenu(directory) {
       invalid(503, 'Could not save menu')
     }
     state = updated
-    if (prior?.imageRef?.startsWith(imageRoute) && !items.some(i=>i.imageRef===prior.imageRef)) {
+    if (prior?.imageRef?.startsWith(imageRoute) && !updated.items.some(i=>i.imageRef===prior.imageRef)) {
       await fs.rm(path.join(pictures, path.basename(prior.imageRef)), {force:true}).catch(()=>{})
     }
-    return reply(updated.revision, !prior)
+    return result
   }
   return {
     read,
@@ -152,6 +159,7 @@ async function handleLocalMenu(menu, route, req, res, respond, readJsonBody) {
   }
   if (req.method === 'GET') {
     if (route === '' || route === '/version') {
+      if (route && menu.version) return respond(res,200,{venueId,revision:await menu.version()})
       const data = await menu.read()
       return respond(res,200,route ? { venueId,revision:data.revision } : data)
     }
@@ -181,4 +189,4 @@ async function handleLocalMenu(menu, route, req, res, respond, readJsonBody) {
   } else return respond(res,405,{error:'Use PUT or DELETE'})
   respond(res,result.created ? 201 : 200,result)
 }
-module.exports = {createLocalMenu, handleLocalMenu, venueId, prefix}
+module.exports = {createLocalMenu, handleLocalMenu, venueId, prefix, prepareChange, imageRoute}

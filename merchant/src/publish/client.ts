@@ -1,7 +1,7 @@
 import type {PublicDish} from './toPublicDish'
 
 export type Published = PublicDish & {dishId:string;localDishId:string;publishedAt:string}
-export type MenuState = {venueId:string;revision:number;items:Published[]}
+export type MenuState = {venueId:string;revision:number;items:Published[];storage?:'postgres'}
 const api='/api/v1/local-menu'
 
 export async function readMenu():Promise<MenuState> {
@@ -14,7 +14,7 @@ export async function readMenu():Promise<MenuState> {
 
 export async function publish(id:string, expectedRevision:number, dish:PublicDish|null) {
   const res=await fetch(api+'/dishes/'+encodeURIComponent(id),{
-    signal:AbortSignal.timeout(8000),
+    signal:AbortSignal.timeout(20000),
     ...(dish ? {method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify({dish,expectedRevision})}
       : {method:'DELETE',headers:{'If-Match':'"'+expectedRevision+'"'}}),
   })

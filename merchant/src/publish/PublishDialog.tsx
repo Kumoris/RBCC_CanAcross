@@ -2,9 +2,9 @@ import {useCallback, useEffect, useRef, useState} from 'react'
 import {Check, CloudUpload, ExternalLink, Eye, Store, X} from 'lucide-react'
 import {nameOf} from '../data'
 import {media} from '../media'
-import {facts,type Dish,type T} from '../model'
+import {dishPhoto,facts,type Dish,type T} from '../model'
 import {publish, readMenu,type MenuState,type Published} from './client'
-import {displayPhoto,toPublicDish} from './toPublicDish'
+import {photoMatches,publicationPhoto,toPublicDish} from './toPublicDish'
 import './publish.css'
 
 type Selection = {action:'publish';dish:Dish} | {action:'archive';dish:Published}
@@ -53,12 +53,14 @@ export function Publication({control,t,notice}:{control:Controller;t:T;notice:(m
   return <section className="pub-bar">
     <div className="pub-head">
       <span className="pub-icon"><Store size={21}/></span>
-      <div><strong>{t('榕记点心 · 本机发布','Rong Ji Dim Sum · Local publishing')}</strong>
+      <div><strong>{menu?.storage==='postgres'
+        ? t('榕记点心 · 云端同步','Rong Ji Dim Sum · Cloud sync')
+        : t('榕记点心 · 本机发布','Rong Ji Dim Sum · Local publishing')}</strong>
         <p>{t('仅发布已核对的菜品，本地编辑不会改动游客菜单。','Review each dish before publishing. Edits stay local.')}</p></div>
       {menu && <a target="_blank" rel="noopener" href={'/restaurants/'+menu.venueId}>
         <ExternalLink size={15}/>{t('打开游客窗口','Open guest view')}</a>}
     </div>
-    {offline && <p role="alert">{t('本机服务未连接，发布状态可能已过期。','Local service unavailable. Status may be out of date.')}
+    {offline && <p role="alert">{t('菜单服务未连接，发布状态可能已过期。','Menu service unavailable. Status may be out of date.')}
       <button onClick={refresh}>{t('重试','Retry')}</button></p>}
     {menu && <div className="pub-live">
       <button aria-expanded={show} onClick={()=>setShow(!show)}><Eye size={15}/>{t('游客可见','Public menu')} · {menu.items.length}
@@ -74,13 +76,23 @@ export function Publication({control,t,notice}:{control:Controller;t:T;notice:(m
 }
 
 export function PublishAction({control,dish,t}:{control:Controller;dish:Dish;t:T}) {
+  const current=control.menu?.items.find(i=>i.localDishId===dish.id)
+  const [photoChanged,setPhotoChanged]=useState(false)
+  const publishedPhoto=current?.imageRef
+  useEffect(()=>{
+    if (publishedPhoto===undefined || dish.status!=='saved') return
+    let active=true
+    photoMatches(dish,publishedPhoto).catch(()=>false).then(matches=>{
+      if(active) setPhotoChanged(!matches)
+    })
+    return ()=>{active=false}
+  },[dish,publishedPhoto])
   if (!control.menu || dish.status!=='saved') return null
-  const current=control.menu.items.find(i=>i.localDishId===dish.id)
   let changed=false
   if(current) {
     try {
       const projected=toPublicDish(dish,current.imageRef)
-      changed=Object.entries(projected).some(([k,v])=>JSON.stringify(current[k as keyof Published])!==JSON.stringify(v))
+      changed=photoChanged || Object.entries(projected).some(([k,v])=>JSON.stringify(current[k as keyof Published])!==JSON.stringify(v))
     } catch { changed=true }
   }
   return <div className="pub-actions">
@@ -100,11 +112,7 @@ function PublishDialog({menu,selection,t,close,refresh,notice}:{
   const [busy,setBusy]=useState(false)
   const [error,setError]=useState('')
   const saved=selection.action==='publish'?selection.dish:null
-  const src=saved?.image || saved?.input.photo || ''
-  const previous=saved && menu.items.find(item=>item.localDishId===saved.id)
-  const previousPhoto=previous?.imageRef || ''
-  // A price-only update keeps the authorized picture. Never opt in a new upload.
-  const [photo,setPhoto]=useState(previousPhoto || (!previous && src.startsWith('/images/') ? src : ''))
+  const photo=saved ? dishPhoto(saved) : null
   const conflict=saved && facts.some(k=>saved.details[k]?.status==='conflict')
   const stale=version!==menu.revision
   useEffect(()=>{
@@ -119,8 +127,7 @@ function PublishDialog({menu,selection,t,close,refresh,notice}:{
     try {
       if(selection.action==='archive') await publish(selection.dish.localDishId,version,null)
       else {
-        const image=!photo ? null : photo===previousPhoto ? previousPhoto :
-          await displayPhoto(photo).catch(()=>{throw Error('photo')})
+        const image=await publicationPhoto(selection.dish)
         await publish(selection.dish.id,version,toPublicDish(selection.dish,image))
       }
       notice(saved?t('已发布到游客菜单','Published to guest menu'):t('已下架，保留本地记录','Unpublished. Local copy kept.'))
@@ -129,9 +136,9 @@ function PublishDialog({menu,selection,t,close,refresh,notice}:{
       const message=e instanceof Error?e.message:''
       if (message==='409') await refresh()
       setError(message==='409'?t('菜单已有更新，请关闭后重新核对。','The menu changed. Close and review again.'):
-        ['photo','415','413'].includes(message)?t('展示图不可用，请取消勾选或换一张较小的图片。','Remove the photo or choose a smaller image.'):
+        ['photo','415','413'].includes(message)?t('图片处理失败，请返回编辑页更换或移除菜品照片后重试。','Could not process the photo. Replace or remove it in the editor and try again.'):
         ['422','invalid','conflict'].includes(message)?t('请先核对菜名、价格和配料。','Review the name, price and facts first.'):
-        t('操作未确认。请检查本机服务后重试。','Could not confirm. Check the local service and retry.'))
+        t('操作未确认。请检查连接后重试。','Could not confirm. Check your connection and retry.'))
       setBusy(false)
     }
   }
@@ -140,16 +147,10 @@ function PublishDialog({menu,selection,t,close,refresh,notice}:{
       <button aria-label={t('关闭','Close')} disabled={busy} onClick={close}><X size={21}/></button></header>
     <div className="pub-body">
       <div className="pub-preview">
-        {(photo || src) && <img src={media(photo || src)} alt=""/>}
+        {photo && <img src={media(photo)} alt=""/>}
         <strong>{nameOf(selection.dish,t)}</strong><b>¥{saved?saved.price:(selection.dish as Published).priceFen/100}</b>
       </div>
       {saved ? <>
-        {previousPhoto && previousPhoto!==src &&
-          <label><input type="checkbox" checked={photo===previousPhoto} onChange={e=>setPhoto(e.target.checked?previousPhoto:'')}/>
-            {t('保留游客当前看到的图片','Keep the currently published photo')}</label>}
-        {src && <label><input type="checkbox" checked={photo===src} onChange={e=>setPhoto(e.target.checked?src:'')}/>
-          {previousPhoto && previousPhoto!==src ? t('改用本地照片并允许游客查看','Replace with this local photo') :
-            t('允许游客查看这张展示图','Include this photo in the guest menu')}</label>}
         <dl>{facts.map(k=>{
           const entry=saved.details[k]
           const state=entry?.status || 'unknown'
