@@ -45,7 +45,7 @@ function MatchSummary({ venue, result, zh, userId }: Pick<Props, 'result' | 'zh'
     {mode === 'unrestricted' && <p>{zh ? '您未设置特殊饮食限制。' : 'No dietary restrictions selected.'}</p>}
     {mode !== 'browse' && <ReasonList checks={reasons(venue, zh)} zh={zh} count={venue.matchedDishCount} />}
     <RecipeMatchNotice item={venue} zh={zh} alternative={diningTier(venue, result) === 'alternative' ? result.dining : undefined} />
-    <Link to="/settings" state={{ fromRestaurant: true }} onClick={() => window.scrollTo(0, 0)}>
+    <Link to="/me" state={{ fromRestaurant: true }} onClick={() => window.scrollTo(0, 0)}>
       {userId === 'mine' ? zh ? '修改饮食偏好' : 'Edit dietary preferences'
         : zh ? '查看演示用户偏好' : 'View demo preferences'}<ChevronRight size={16} />
     </Link>

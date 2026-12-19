@@ -208,7 +208,7 @@ export function CatalogVenuesPage({ user, profile, zh, cuisines, sharedFilters, 
               {zh ? '切换查看全部附近餐厅' : 'Show all nearby restaurants'}
             </button>
           )}
-          <Link to="/settings">{zh ? '查看饮食偏好' : 'Review preferences'}</Link>
+          <Link to="/me">{zh ? '查看饮食偏好' : 'Review preferences'}</Link>
         </div>
       )}
     </section>

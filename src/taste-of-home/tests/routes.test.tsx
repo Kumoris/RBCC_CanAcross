@@ -99,12 +99,12 @@ describe('Home and Taste of Home navigation', () => {
   it.each([
     [false, {}, 'Add your dietary preferences', 'Set preferences'],
     [true, { completed: ['taste'], tasteFlavors: ['sweet'] }, '尚未设置饮食要求', '去设置'],
-  ] as const)('offers one Settings link while keeping restaurants browsable (zh=%s)', (zh, answers, message, action) => {
+  ] as const)('offers one Me link while keeping restaurants browsable (zh=%s)', (zh, answers, message, action) => {
     const profile = buildProfile(fallbackInfo, normalizeAnswers(answers))
     const html = renderList('taste-of-home', profile, zh)
     expect(html).toContain(message)
     expect(html).toContain(action)
-    expect(html.match(/href="\/settings"/g)).toHaveLength(1)
+    expect(html.match(/href="\/me"/g)).toHaveLength(1)
     expect(html).toContain('data-status="BROWSE"')
     expect(html).not.toMatch(/Browsing without dietary checks|仅浏览，尚未核对饮食要求|status-picker/)
     expect(renderList('discover', profile, zh, true)).not.toContain(message)

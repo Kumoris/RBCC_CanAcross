@@ -170,7 +170,7 @@ export function DietaryBanner({ zh, userId, restricted, labels, checks, status, 
         {restricted && <ReasonList checks={checks} zh={zh} count={count} />}
         {children}
       </div>
-      <Link to="/settings" state={{ fromRestaurant: true }} onClick={() => window.scrollTo(0, 0)}>
+      <Link to="/me" state={{ fromRestaurant: true }} onClick={() => window.scrollTo(0, 0)}>
         {userId !== 'mine' ? (zh ? '查看演示用户偏好' : 'View demo preferences')
           : restricted ? (zh ? '修改饮食偏好' : 'Edit preferences') : (zh ? '设置饮食偏好' : 'Set preferences')}
         <ChevronRight size={17} />

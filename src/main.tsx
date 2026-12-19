@@ -1,6 +1,6 @@
 import './ai-search/chat.css'
 import { LandingEntry } from './landing/LandingEntry'
-import { fromGuide, toGuide } from './profile/guide'
+import { fromGuide } from './profile/guide'
 import { Activity, lazy, StrictMode, Suspense, useEffect, useMemo, useState } from 'react'
 import { createRoot } from 'react-dom/client'
 import { BrowserRouter, Link, Navigate, NavLink, Route, Routes, useLocation, useMatch, useNavigate } from 'react-router-dom'
@@ -18,7 +18,7 @@ import './profile/settings.css'
 import { UserPicker } from './profile/UserPicker'
 import { SavedProvider, useSavedReturn } from './saved/useSavedDishes'
 import { useDemoProfiles, useProfile } from './profile/useProfile'
-import { demoProfile, effectiveProfile, myPersona } from './profile/persona'
+import { effectiveProfile, myPersona } from './profile/persona'
 import { DietaryCardPage } from './dietary-card/DietaryCardPage'
 import { buildProfile } from './profile/document.js'
 import { useRestaurantVisit } from './restaurant/navigation'
@@ -30,7 +30,6 @@ import { LocationProvider } from './location/LocationProvider'
 import { catalogSearchNeeds } from './search/catalogSearch'
 import { LocationButton } from './LocationButton'
 
-const SettingsPage = lazy(() => import('./profile/Settings').then(m => ({ default: m.SettingsPage })))
 const Me = lazy(() => import('./profile/Me').then(m => ({ default: m.Me })))
 const MySaves = lazy(() => import('./saved/MySaves'))
 const RestaurantPage = lazy(() => import('./taste-of-home/RestaurantPage').then(m => ({ default: m.RestaurantPage })))
@@ -45,14 +44,15 @@ function Header({ startSearch, ...props }: Parameters<typeof UserPicker>[0] & { 
   const { pathname, search: queryString } = useLocation()
   const home = /^\/(?:discover|taste-of-home)?\/?$/.test(pathname)
   const search = useMatch('/search')
-  const showProfile = home ? pathname.startsWith('/taste-of-home') : !search && pathname !== '/me'
+  const me = useMatch('/me')
+  const showProfile = home ? pathname.startsWith('/taste-of-home') : !search && !me
   return (
     <header inert={Boolean(search && new URLSearchParams(queryString).get('mode') === 'ai')} className={home ? 'discovery-header' : 'bg-white border-b border-line'}>
       <div className={home ? 'wrap discovery-header-content' : 'wrap header-content compact'}>
-        <Link to="/" className="brand flex items-center gap-2">
+        <a href="/" className="brand flex items-center gap-2">
           <img src="/canacross-map.svg" alt="" />
           CanAcross
-        </Link>
+        </a>
         {home && (
           <div className="ca-search-launch"><Link className="discovery-search" to="/search" state={{ fromHome: true }} onClick={startSearch}>
             <span>{zh ? '搜索菜品或餐厅…' : "Search dishes or restaurants..."}</span>
@@ -114,7 +114,6 @@ function App({ fromWelcome }: { fromWelcome: boolean }) {
     if (state.sync !== 'loading' && !state.showGuide) setDirect(false)
     if (state.showGuide && !direct) clearTaste()
   }, [state.showGuide, state.sync, direct, clearTaste])
-  const [demoLanguage, setDemoLanguage] = useState<boolean>()
   const mine = useMemo(() => myPersona(state.profile), [state.profile])
   const { profiles, saveDemo } = useDemoProfiles()
   const persona = users.find(u => u.id === userId) ?? mine
@@ -126,15 +125,7 @@ function App({ fromWelcome }: { fromWelcome: boolean }) {
     if (user === mine) state.save(next)
     else saveDemo(user.id, next)
   }
-  function resetPreferences() {
-    if (user !== mine) {
-      saveDemo(user.id, buildProfile(profile.basicInfo, demoProfile(persona).answers))
-      return
-    }
-    setDirect(false)
-    state.save(null)
-  }
-  const zh = user === mine && !state.showGuide ? mine.language === 'zh-CN' : demoLanguage ?? mine.language === 'zh-CN'
+  const zh = profile.basicInfo.language === 'zh-CN'
   const picker = { user, mine, change, zh }
   // Keep temporary filters in memory across list/detail visits, scoped to the active answers.
   const scope = JSON.stringify([userId, profile.answers])
@@ -142,8 +133,7 @@ function App({ fromWelcome }: { fromWelcome: boolean }) {
   const [session, setSession] = useState(() => ({ scope, filters: filtersFromProfile(profile) }))
   if (session.scope !== scope) setSession({ scope, filters: filtersFromProfile(profile) })
   function switchLanguage() {
-    if (user !== mine || state.showGuide) return setDemoLanguage(!zh)
-    state.save(buildProfile({ ...state.profile.basicInfo, language: zh ? 'en' : 'zh-CN' }, state.profile.answers))
+    saveActive(buildProfile({ ...profile.basicInfo, language: zh ? 'en' : 'zh-CN' }, profile.answers))
   }
   useEffect(() => { document.documentElement.lang = zh ? 'zh-CN' : 'en' }, [zh])
 
@@ -165,7 +155,7 @@ function App({ fromWelcome }: { fromWelcome: boolean }) {
     <Suspense fallback={loading}>
       <Header {...picker} startSearch={visit.startSearch} />
       {(editing || firstVisit) && <Suspense fallback={null}>
-        <Onboarding initial={toGuide(profile).settings} zh={zh}
+        <Onboarding profile={profile} zh={zh}
           onCancel={editing ? () => setEditing(false) : undefined}
           onComplete={settings => {
             const imported = fromGuide({ version: 1, initialized: true, settings })
@@ -196,7 +186,6 @@ function App({ fromWelcome }: { fromWelcome: boolean }) {
           </Activity>}
           {!firstVisit && <Routes location={background}>
             <Route path="/saved" element={null} />
-            <Route path="/me" element={<Me {...picker} profile={profile} save={saveActive} editGuide={() => setEditing(true)} />} />
             <Route path="/" element={<Navigate replace to="/discover" />} />
             <Route path="/nearby" element={<Navigate replace to="/discover#nearby" />} />
             <Route path="/discover" element={catalog ? <></> : catalog === undefined ? loading :
@@ -225,15 +214,16 @@ function App({ fromWelcome }: { fromWelcome: boolean }) {
                   switchLanguage={switchLanguage} filters={detailNeeds} searchNeeds={searchNeeds} />
               : <RestaurantPage profile={profile} zh={zh}
               userId={user.id} back={visit.back} switchLanguage={switchLanguage} />} />
-            <Route path="/settings" element={<>
+            <Route path="/settings" element={<Navigate replace to="/me" state={origin} />} />
+            <Route path="/me" element={<>
               {fromCard && <button className="restaurant-return" onClick={() => navigate(-1)}>
                 <ArrowLeft size={17} />{zh ? '返回饮食卡' : 'Back to Dietary Card'}
               </button>}
               {visit.fromDetails && <button className="restaurant-return" onClick={visit.backToRestaurant}>
                 <ArrowLeft size={17} />{zh ? '返回餐厅' : 'Back to restaurant'}
               </button>}
-              <SettingsPage editGuide={() => setEditing(true)} resetPreferences={resetPreferences}
-                key={userId} {...picker} state={{ ...state, profile }} setDemoLanguage={setDemoLanguage} fromCard={fromCard} />
+              <Me {...picker} profile={profile} save={saveActive} editGuide={() => setEditing(true)}
+                switchLanguage={switchLanguage} sync={state.sync} retry={state.retry} />
             </>} />
             <Route path="/search" element={catalog === undefined ? loading : <SearchPage catalog={catalog} key={scope}
               initialDietary={catalog ? session.filters : undefined} userId={userId} zh={zh} visit={search} />} />
@@ -251,9 +241,9 @@ function App({ fromWelcome }: { fromWelcome: boolean }) {
         <NavLink to="/scan" state={{ tasteUser: userId }}><ScanLine />{zh ? '扫描' : 'Scan'}</NavLink>
         <NavLink to="/dietary-card" state={{ tasteUser: userId }}><IdCard />{zh ? '饮食卡' : 'Dietary Card'}</NavLink>
         <Link to="/me" state={{ tasteUser: user.id }}
-          className={onSaved || pathname === '/me' || pathname === '/settings' ? 'active' : undefined}
+          className={onSaved || pathname === '/me' ? 'active' : undefined}
           aria-current={pathname === '/me' ? 'page' : undefined} onClick={() => window.scrollTo(0, 0)}>
-          <UserRound />Me
+          <UserRound />{zh ? '我的' : 'Me'}
         </Link>
       </nav>
     </Suspense>

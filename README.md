@@ -32,10 +32,11 @@ After installing dependencies, run `npm run dev:menu` to start the opt-in local 
 The [CanAcross questionnaire](src/onboarding/Onboarding.tsx) runs inside this app. The profile adapter can also import initialized answers from an existing `canacross.settings.v1` browser record.
 
 1. Start with **My profile**. Complete any sections or leave them blank. Select **Explore dishes** to save your answers and open the home page.
-2. Open **Me → Settings** to change the avatar, display name and home country, edit one category or switch the app language. **Edit questionnaire** reopens the guide with your saved answers. Cancel discards the draft.
-   - **Return to landing page** opens the welcome screen without clearing your answers. Select **Let’s start** to replay the questionnaire.
-   - **Reset preferences** asks for confirmation. For **My profile**, it clears the personal profile in the browser and shared demo file and opens a blank questionnaire. For a demo persona, it restores just that persona’s default dining preferences. Both options keep saved restaurants and dishes.
-3. Switch between My profile, Amir, Maya, Linh and Alex using the header or Settings. Edits to demo personas in **Me** stay in the current browser. Look under **To confirm** when a requirement depends on missing evidence.
+2. In **Me**, use **Edit profile** to change your avatar, display name and home country. Select **Edit** beside **My Dietary Profile** to reopen the questionnaire, or select a row to edit one category. Cancel discards the draft.
+   - **Settings** saves language changes immediately for the active user.
+   - **Return to landing page** and the CanAcross logo open the welcome screen without clearing your answers. Select **Let’s start** to replay the questionnaire.
+   - **Reset dietary preferences** asks for confirmation and clears only the active user's dietary answers. It keeps personal details, language, saved restaurants and saved dishes.
+3. Switch between My profile, Amir, Maya, Linh and Alex using the header or the name dropdown in **Me**. Edits to demo personas in **Me** stay in the current browser. Look under **To confirm** when a requirement depends on missing evidence.
 4. Try **I want light Cantonese food without pork.** in Search. Remove a preference chip to update the results. Voice input depends on browser support. Sentence interpretation covers a short list of [demo phrases](src/search/mockIntentParser.ts).
 
 The JSON API and integration examples are documented in the [backend guide](backend/README.md). The profile file stays out of Git. A static-only host can retain edits in the browser but needs the API for file storage.
@@ -70,7 +71,7 @@ Run `VITE_CATALOG=mock npm run dev` to use the original fictional fixtures. The 
 
 In this mode Discover, Taste of Home and the restaurant route share one [eligibility session](src/eligibility/EligibilityProvider.tsx). The matching engine checks saved requirements against the catalog for the current date in Guangzhou. Skipping dietary setup or selecting only tastes enables ordinary browsing.
 
-**Discover Guangzhou** starts with eligible dishes from all regions. In **My Dietary Needs**, pause a saved requirement to recheck the menu for Discover only. **Reapply saved needs** restores the saved checks and keeps extra seafood, pork and beef exclusions. **Clear filters** clears category, flavour and cooking method selections. Edit your saved requirements in Settings. Familiar Flavours uses the source and classic-dish order. Surprise Me shuffles eligible dishes. [Discover](src/discover/Discover.tsx) accepts an optional filter and ranker. Returned scores or ordered restaurant/dish pairs are checked against the current visible set.
+**Discover Guangzhou** starts with eligible dishes from all regions. In **My Dietary Needs**, pause a saved requirement to recheck the menu for Discover only. **Reapply saved needs** restores the saved checks and keeps extra seafood, pork and beef exclusions. **Clear filters** clears category, flavour and cooking method selections. Edit your saved requirements in **Me → My Dietary Profile**. Familiar Flavours uses the source and classic-dish order. Surprise Me shuffles eligible dishes. [Discover](src/discover/Discover.tsx) accepts an optional filter and ranker. Returned scores or ordered restaurant/dish pairs are checked against the current visible set.
 
 The [demo catalog](src/data/mock/index.ts) combines the original fixtures and additional fictional examples. Certifications, kitchen practices, recipes, and photos are illustrative. Do not use these records to make real dietary decisions.
 

@@ -107,7 +107,7 @@ export function DiningDirectory({ items, scope, zh, clearCuisines, cuisines, use
   return <section className="taste-directory" aria-labelledby="taste-directory-heading">
     <div className="taste-directory-header">
       <h2 id="taste-directory-heading" aria-live="polite">{label}{zh ? '餐厅' : ' restaurants'} · {items.length}</h2>
-      <Link to="/settings"><Settings size={16} aria-hidden="true" />{zh ? '修改偏好' : 'Preferences'}</Link>
+      <Link to="/me"><Settings size={16} aria-hidden="true" />{zh ? '修改偏好' : 'Preferences'}</Link>
     </div>
     {items.length ? <>
       <p className="taste-listing-explainer">{zh ? '依据公开资料收录，未核实认证。请向门店确认配料和做法。'

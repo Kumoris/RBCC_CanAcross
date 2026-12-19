@@ -120,9 +120,9 @@ try {
     await status('MATCHED')
   })
   assert.deepEqual(profile(), saved)
-  await measure('Settings add peanut allergy', 0, async () => {
+  await measure('Me add peanut allergy', 0, async () => {
     await click('.rd-summary a')
-    await btn(/^Food allergies/)
+    await btn(/^Allergies/)
     await btn('Peanuts')
     await btn('Save changes')
     await until('.sync:has-text("Saved")')
@@ -169,7 +169,7 @@ try {
     assert.equal(await find('[data-dish=saffron-greens]').count(), 1)
   })
   await measure('Taste-only edit and return', 0, async () => {
-    await click('nav a[href="/settings"]')
+    await click('nav a[href="/me"]')
     await btn(/^Taste preferences/)
     await btn('Flavours & textures')
     await btn('Mild')
@@ -256,7 +256,7 @@ try {
       assert.deepEqual(profile(), mine)
     })
   }
-  for (const [path, selector] of [['settings', '.settings-view'], ['search', '.placeholder'], ['dietary-card', '.dc-paper']]) {
+  for (const [path, selector] of [['me', '.me-page'], ['search', '.placeholder'], ['dietary-card', '.dc-paper']]) {
     await measure('Direct ' + path, 0, () => go(path, selector))
   }
   for (const [id, expected] of [['palm', 'MATCHED'], ['lotus', 'NEEDS_CONFIRMATION'], ['jade', 'EXCLUDED'], ['mist', 'NEEDS_CONFIRMATION']]) {
@@ -354,22 +354,21 @@ try {
     await until('.discover-page article')
     assert.equal(await find('[data-dish=chicken]').count(), 0)
   })
-  await measure('Refill, cancel and save the questionnaire from Settings', 0, async () => {
-    await click('nav a[href="/settings"]')
+  await measure('Refill, cancel and save the questionnaire from Me', 0, async () => {
+    await click('nav a[href="/me"]')
     await until('.sync:has-text("Saved")')
     const saved = profile()
     assert.deepEqual(saved.answers.allergy, ['花生'])
-    await btn('Edit dining questionnaire')
-    await click('[data-section="allergy"]')
-    assert.equal(await find('[data-allergy="花生"]').getAttribute('aria-pressed'), 'true')
-    await click('[data-allergy="花生"]')
+    await click('.me-diet .me-link')
+    const peanut = find('[aria-labelledby=onb-allergy]').getByRole('button', { name: 'Peanuts' })
+    assert.equal(await peanut.getAttribute('aria-pressed'), 'true')
+    await peanut.click()
     await page.keyboard.press('Escape')
     assert.deepEqual(profile(), saved)
-    await btn('Edit dining questionnaire')
-    await click('[data-section="taste"]')
-    await click('[data-value="尝鲜"]')
-    await click('[data-next]')
-    await click('[data-next]')
+    await click('.me-diet .me-link')
+    await click('[aria-labelledby=onb-taste] .onb-more')
+    await btn('Try new things')
+    await click('.onb-submit')
     await until('.sync:has-text("Saved")')
     assert.deepEqual(profile().answers.allergy, ['花生'])
     assert.equal(profile().crossCulturalRecommendation.explore, true)

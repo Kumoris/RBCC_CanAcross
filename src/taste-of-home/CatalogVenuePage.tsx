@@ -262,7 +262,7 @@ export function CatalogVenuePage({ filters, searchNeeds, profile, userId, zh, ba
               <p>{zh ? '您未设置特殊饮食限制。' : 'No dietary restrictions selected.'}</p>
             )}
             {!browse && <ReasonList checks={allReasons} zh={zh} count={venue.matchedDishCount} />}
-            <Link to="/settings" state={{ fromRestaurant: true }} onClick={() => window.scrollTo(0, 0)}>
+            <Link to="/me" state={{ fromRestaurant: true }} onClick={() => window.scrollTo(0, 0)}>
               {userId === 'mine'
                 ? (zh ? '修改饮食偏好' : 'Edit dietary preferences')
                 : (zh ? '查看演示用户偏好' : 'View demo preferences')}

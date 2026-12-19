@@ -74,7 +74,7 @@ export function TasteOfHomePage({ user, result, zh, cuisines, mock, review, setR
 
   return <>
     {browse ? <section aria-live="polite">
-      <Link className="taste-setup" to="/settings">
+      <Link className="taste-setup" to="/me">
         <SlidersHorizontal size={19} aria-hidden="true" />
         <span>{zh ? '尚未设置饮食要求，添加后可为你匹配合适的餐厅。'
           : 'Add your dietary preferences to find restaurants that suit your needs.'}</span>

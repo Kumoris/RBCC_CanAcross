@@ -88,3 +88,5 @@ body:has(.me-page, .saved-page) { background: #fffcf8; }
 }
 .me-saves:hover { background: #f9f3e9; }
 .me-saves span { margin-left: auto; color: var(--muted); font-size: 16px; font-weight: 550; }
+.me-sync { margin-top: 12px; font-size: 14px; color: #994017; }
+.me-sync button { margin-left: 8px; font-weight: 650; text-decoration: underline; }

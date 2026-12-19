@@ -1,37 +1,39 @@
 import { renderToStaticMarkup } from 'react-dom/server'
-import { MemoryRouter } from 'react-router-dom'
 import { describe, expect, it } from 'vitest'
 import { users } from '../lib/guide'
 import { Editor } from './Editor'
-import { blank } from './guide'
-import { demoProfile, myPersona } from './persona'
-import { SettingsPage } from './Settings'
+import { blank, fromGuide, toGuide } from './guide'
+import { demoProfile } from './persona'
+import { SettingsPopover } from './Settings'
 
-describe('Settings demo controls', () => {
-  const personal = blank()
-  const mine = myPersona(personal)
-  const demo = users.find(user => user.id === 'linh')!
-
-  it.each([mine, demo])('offers both actions at the top for $id', user => {
-    const profile = user === mine ? personal : demoProfile(user)
-    const html = renderToStaticMarkup(<MemoryRouter>
-      <SettingsPage user={user} mine={mine} zh={false} change={() => {}}
-        editGuide={() => {}} resetPreferences={() => {}} setDemoLanguage={() => {}}
-        state={{ profile, save: () => {}, sync: 'saved', retry: () => {}, showGuide: false }} />
-    </MemoryRouter>)
-    const top = html.split('class="settings-grid"')[0]
-    expect(top).toContain('href="/"')
-    expect(top).toContain('Return to landing page')
-    expect(top).toContain('Reset preferences')
+describe('Me settings', () => {
+  it.each([false, true])('keeps the three actions in order and marks the active language (zh=%s)', zh => {
+    const html = renderToStaticMarkup(<SettingsPopover zh={zh} switchLanguage={() => {}} confirmReset={() => {}} />)
+    expect(html).toContain('aria-expanded="false"')
+    expect(html).toContain('inert=""')
+    expect(html).toContain('href="/"')
+    expect(html).toContain('aria-pressed="true">' + (zh ? '中文' : 'EN'))
+    expect(html).toMatch(zh ? /语言.*返回欢迎页.*重置饮食偏好/ : /Language.*Return to landing page.*Reset dietary preferences/)
   })
 
-  it('distinguishes a demo reset from clearing the personal profile', () => {
-    const confirm = (resetDemo?: { name: string; zh: boolean }) => renderToStaticMarkup(
-      <Editor panel="reset" profile={personal} close={() => {}} save={() => {}} resetDemo={resetDemo} />)
-    expect(confirm()).toContain('shared demo file')
-    const html = confirm({ name: demo.name, zh: false })
-    expect(html).toContain('default dining preferences for Linh')
-    expect(html).not.toContain('shared demo file')
-    expect(confirm({ name: demo.name, zh: true })).toContain('恢复 Linh 的默认饮食偏好')
+  it.each(['en', 'zh-CN'])('explains the scope of reset in %s', language => {
+    const profile = blank({ ...blank().basicInfo, language })
+    const html = renderToStaticMarkup(<Editor panel="reset" profile={profile} close={() => {}} save={() => {}} />)
+    expect(html).toContain(language === 'en' ? 'Reset dietary preferences?' : '重置饮食偏好？')
+    expect(html).toContain(language === 'en'
+      ? 'This will clear your dietary restrictions, allergies, taste preferences and familiar cuisines.'
+      : '这将清除你的饮食限制、过敏原、口味偏好和熟悉的菜系。')
+    expect(html).toMatch(language === 'en' ? /Cancel.*Reset preferences/ : /取消.*重置偏好/)
+  })
+
+  it.each(users)('clears matching, recommendation and questionnaire data but keeps $id’s identity', user => {
+    const profile = demoProfile(user)
+    const info = { ...profile.basicInfo, language: 'zh-CN' }
+    const cleared = blank(info)
+    expect(cleared.basicInfo).toEqual(info)
+    expect(cleared.answers).not.toEqual(profile.answers)
+    expect(cleared.restaurantMatching).toEqual(blank().restaurantMatching)
+    expect(cleared.crossCulturalRecommendation).toEqual(blank().crossCulturalRecommendation)
+    expect(fromGuide(toGuide(cleared))?.answers).toEqual(blank().answers)
   })
 })

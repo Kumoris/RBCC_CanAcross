@@ -32,7 +32,7 @@ export function ResultList<T>({ zh, mock, browse, filters, notice, matches, pend
             {t('To confirm', '待核实')} · {pending.length}
           </button>}
         </div>}
-      <Link to="/settings"><Settings size={15} />{t('Preferences', '修改偏好')}</Link>
+      <Link to="/me"><Settings size={15} />{t('Preferences', '修改偏好')}</Link>
     </div>
     <p className="scope">
       {filters.length > 0 && <strong>{filters.join(' / ')} · </strong>}
@@ -44,7 +44,7 @@ export function ResultList<T>({ zh, mock, browse, filters, notice, matches, pend
         <Store size={25} />
         <h2>{browse ? empty : t('No matches for these requirements', '暂无符合全部条件的结果')}</h2>
         {!browse && pending.length > 0 && <button onClick={() => setReview(true)}>{t('See what needs confirmation', '查看待核实的原因')}</button>}
-        <Link to="/settings">{t('Review preferences', '查看饮食偏好')}</Link>
+        <Link to="/me">{t('Review preferences', '查看饮食偏好')}</Link>
       </div>}
   </section>
 }
