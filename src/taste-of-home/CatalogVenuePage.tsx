@@ -1,3 +1,4 @@
+import { SaveButton } from '../saved/useSavedDishes'
 import { useEffect, useRef, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import {
@@ -356,16 +357,17 @@ export function CatalogVenuePage({ filters, searchNeeds, profile, userId, zh, ba
               const Icon = statusIcon[st]
               const topReason = dish.conflicts[0] ?? dish.pendingChecks[0] ?? dish.matchedRules[0]
               return (
-                <button
-                  type="button"
+                <div
                   className="rd-item"
                   key={dish.dishId}
                   data-match={st}
                   data-item={dish.dishId}
-                  aria-haspopup="dialog"
-                  onClick={() => setSelectedDish(dish)}
                 >
-                  <span className="rd-thumb"><Photo src={dish.dishImage ?? undefined} food /></span>
+                  <button className="open-dish" aria-label={zh ? dish.nameZh : dish.nameEn || dish.nameZh}
+                    aria-haspopup="dialog" onClick={() => setSelectedDish(dish)} />
+                  <span className="rd-thumb"><Photo src={dish.dishImage ?? undefined} food />
+                    <SaveButton dishId={dish.dishId} venueId={venue.venueId} name={dish.nameEn || dish.nameZh} />
+                  </span>
                   <span className="rd-item-description">
                     <strong>{zh ? dish.nameZh : (dish.nameEn || dish.nameZh)}</strong>
                     <span className="rd-item-taste-inline">
@@ -390,7 +392,7 @@ export function CatalogVenuePage({ filters, searchNeeds, profile, userId, zh, ba
                     )}
                   </span>
                   <ChevronRight size={18} />
-                </button>
+                </div>
               )
             })}
           </div>
@@ -413,7 +415,7 @@ export function CatalogVenuePage({ filters, searchNeeds, profile, userId, zh, ba
       </div>
 
       {selectedDish && (
-        <DishDetailSheet userId={userId}
+        <DishDetailSheet userId={userId} venueId={venue.venueId}
           dishId={selectedDish.dishId}
           preloadedDish={selectedDish}
           fallbackPhoto={selectedDish.dishImage ?? venue.coverPhoto}

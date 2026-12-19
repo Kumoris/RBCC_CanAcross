@@ -1,3 +1,4 @@
+import { SaveButton } from '../saved/useSavedDishes'
 import { useState } from 'react'
 import { BadgeCheck, ChevronRight, CircleHelp, FileText, Info, ListChecks, MapPin, Sparkles, Store } from 'lucide-react'
 import { ResultList, type Review } from '../ResultList'
@@ -7,7 +8,7 @@ import type { Dish, DishResult, Ingredient, MatchingResult, Restaurant } from '.
 import { dishKey, type DiscoverCandidate, type pendingDishes } from './adapter'
 import type { Extra, Ordering } from './discoverFilters'
 import type { TasteList } from '../restaurant/navigation'
-import { findRestaurant, reasonText } from '../restaurant/presentation'
+import { findRestaurant, Photo, reasonText } from '../restaurant/presentation'
 import { DishDetails } from './DishDetails'
 import { comparisonName, DishTitle, dishTags, familiarComparison, formatDistance, tagLabel } from './dishPresentation'
 import './discover-page.css'
@@ -48,12 +49,13 @@ function IngredientBadge({ dish, zh }: { dish: Dish; zh: boolean }) {
   </span>
 }
 
-export function DishCard({ item, zh, browse, familiar, distanceMeters, open }: {
+export function DishCard({ item, zh, browse, familiar, distanceMeters, open, check }: {
+  check?: React.ReactNode
   item: DishPick | (DishResult & { restaurant: Restaurant }); zh: boolean; browse: boolean; familiar: string[]; distanceMeters?: number; open: () => void
 }) {
   const { dish, restaurant } = item
   const pending = item.status === 'NEEDS_CONFIRMATION'
-  const warning = !browse && 'pendingChecks' in item && item.pendingChecks[0]
+  const warning = !check && !browse && 'pendingChecks' in item && item.pendingChecks[0]
   const comparison = !browse && !pending && familiarComparison(dish, familiar)
   const tags = dishTags(dish)
   const place = [restaurant.district, formatDistance(distanceMeters)].filter(Boolean).join(' · ')
@@ -61,8 +63,9 @@ export function DishCard({ item, zh, browse, familiar, distanceMeters, open }: {
 
   return <article className="card dish-card" data-status={browse ? 'BROWSE' : item.status} data-venue={restaurant.id} data-dish={dish.id}>
     <div className="photo">
-      {dish.image && <img src={dish.image} alt="" loading="lazy" />}
+      {dish.image ? <img src={dish.image} alt="" loading="lazy" /> : <Photo food />}
       <IngredientBadge dish={dish} zh={zh} />
+      <SaveButton dishId={dish.id} venueId={dish.restaurantId} name={dish.nameEn || dish.nameZh} />
     </div>
     <div className="info">
       <DishTitle dish={dish} zh={zh} />
@@ -88,6 +91,7 @@ export function DishCard({ item, zh, browse, familiar, distanceMeters, open }: {
       <Store size={16} aria-hidden="true" /><span className="truncate" title={name}>{name}</span>
       {place && <span className="dish-location"><MapPin size={15} aria-hidden="true" />{place}</span>}
     </div>
+    {check}
   </article>
 }
 

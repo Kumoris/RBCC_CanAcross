@@ -109,3 +109,21 @@ export function useProfile() {
 
   return { profile, sync, showGuide, save, retry }
 }
+
+// Edits to a demo use the same profile document, but never overwrite the personal API record.
+export function useDemoProfiles() {
+  const [profiles, setProfiles] = useState<Record<string, Profile>>(() => {
+    const cached = read('canacross.demo-profiles.v1')
+    const profiles: Record<string, Profile> = {}
+    for (const [id, value] of Object.entries(cached ?? {})) {
+      try { profiles[id] = parseProfile(value) } catch { /* Fall back to this persona's fixture. */ }
+    }
+    return profiles
+  })
+  function saveDemo(id: string, profile: Profile) {
+    const next = { ...profiles, [id]: profile }
+    setProfiles(next)
+    try { localStorage.setItem('canacross.demo-profiles.v1', JSON.stringify(next)) } catch { /* Keep in memory. */ }
+  }
+  return { profiles, saveDemo }
+}

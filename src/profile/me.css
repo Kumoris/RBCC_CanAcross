@@ -1,0 +1,74 @@
+body:has(.me-page, .saved-page) { background: #fffcf8; }
+.me-page, .saved-page {
+  --olive: #405827;
+  --muted: #716b61;
+  color: var(--color-ink);
+  padding-bottom: env(safe-area-inset-bottom);
+  overflow-wrap: anywhere;
+}
+.me-page { max-width: 980px; margin: 4px auto 0; }
+.me-heading, .me-link, .me-person, .me-person label, .me-diet h2, .me-row, .me-row > span, .me-card-link {
+  display: flex; align-items: center; gap: 8px;
+}
+.me-heading, .me-person, .me-row { justify-content: space-between; gap: 16px; }
+.me-heading h1 { font-size: clamp(32px, 4vw, 42px); }
+.me-heading h2 { font: 640 24px/1.25 var(--font-display); letter-spacing: -.03em; }
+.me-link { color: var(--olive); font-size: 15px; font-weight: 650; min-height: 40px; flex: none; }
+.me-link:hover { text-decoration: underline; text-underline-offset: 4px; }
+.me-person {
+  min-height: 80px;
+  margin: 16px 0 20px;
+  padding: 12px 26px;
+  background: #f9f3e9;
+  border-radius: 16px;
+}
+.me-person label { position: relative; gap: 12px; min-width: 0; }
+.me-person img { border-radius: 50%; width: 52px; aspect-ratio: 1; object-fit: cover; }
+.me-person strong { font-size: 21px; letter-spacing: -.02em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.me-person svg, .me-diet svg { flex: none; }
+.me-person label:focus-within { outline: 2px solid var(--olive); outline-offset: 4px; border-radius: 6px; }
+.me-diet { padding: 19px 30px 24px; background: #eff3e5; border-radius: 16px; }
+.me-diet .me-heading { margin-bottom: 6px; }
+.me-diet h2 { font-size: clamp(21px, 3vw, 28px); gap: 11px; color: #344920; }
+.me-row {
+  width: 100%;
+  text-align: left;
+  min-height: 54px;
+  padding-block: 10px;
+  font-size: 16px;
+  font-weight: 610;
+  color: #383c2a;
+}
+.me-row + .me-row { border-top: 1px solid #40582722; }
+.me-row > span:first-child { flex: none; gap: 12px; }
+.me-row svg { color: var(--olive); }
+.me-row:hover > span:first-child { text-decoration: underline; text-underline-offset: 4px; }
+.me-row .me-tags { flex-wrap: wrap; justify-content: end; gap: 6px; font-size: 14px; }
+.me-tags span { padding: 5px 13px; border-radius: 18px; background: #dfeace; color: #3c5427; }
+.me-tags[data-section=allergy] span { color: #914510; background: #ffdfc6; }
+.me-tags em { font-weight: 500; color: #676c5b; font-style: normal; }
+.me-card-link {
+  margin: 14px auto 0;
+  width: fit-content;
+  padding: 12px 26px;
+  border-radius: 30px;
+  background: var(--olive);
+  color: white;
+  font-weight: 660;
+}
+.me-card-link:hover { background: #344920; }
+@media (max-width: 640px) {
+  .me-person { padding: 12px 14px; min-height: 72px; margin: 12px 0 16px; gap: 8px; }
+  .me-person img { width: 42px; }
+  .me-person label, .me-link { gap: 6px; }
+  .me-link { font-size: 14px; }
+  .me-person strong { font-size: 18px; }
+  .me-diet { padding: 12px 16px 18px; }
+  .me-heading, .me-diet h2 { gap: 7px; }
+  .me-heading h2 { font-size: clamp(18px, 5vw, 22px); }
+  .me-diet h2 svg { width: 20px; }
+  .me-row { flex-wrap: wrap; gap: 8px; font-size: 15px; }
+  .me-row .me-tags { justify-content: start; font-size: 13px; }
+  .me-tags span { padding: 4px 10px; }
+  .me-card-link { font-size: 15px; }
+}

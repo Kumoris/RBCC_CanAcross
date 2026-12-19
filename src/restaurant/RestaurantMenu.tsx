@@ -1,3 +1,4 @@
+import { SaveButton } from '../saved/useSavedDishes'
 import { useState } from 'react'
 import { ChevronRight, ClipboardList } from 'lucide-react'
 import type { DishResult, MatchStatus } from '../matching'
@@ -46,9 +47,9 @@ export function RestaurantMenu(props: MenuProps) {
           const status = browse ? 'BROWSE' : item.status
           const Icon = statusIcon[status]
           const evidence = !browse && dishEvidence(item, zh)
-          return <button className="rd-item" key={item.dishId} data-match={status} data-item={item.dishId}
-            aria-haspopup="dialog" onClick={() => select(item)}>
-            <span className="rd-thumb"><Photo src={dish.image} food /></span>
+          return <div className="rd-item" key={item.dishId} data-match={status} data-item={item.dishId}>
+            <button className="open-dish" aria-label={zh ? dish.nameZh : dish.nameEn} aria-haspopup="dialog" onClick={() => select(item)} />
+            <span className="rd-thumb"><Photo src={dish.image} food /><SaveButton dishId={dish.id} venueId={dish.restaurantId} name={dish.nameEn || dish.nameZh} /></span>
             <span className="rd-item-description">
               <strong>{zh ? dish.nameZh : dish.nameEn}{dish.price && <span>{dish.price}</span>}</strong>
               <span lang={zh ? 'en' : 'zh-CN'}>{zh ? dish.nameEn : dish.nameZh}</span>
@@ -59,7 +60,7 @@ export function RestaurantMenu(props: MenuProps) {
               </span>}
             </span>
             <ChevronRight size={18} />
-          </button>
+          </div>
         })}
       </div>
       {selected && <MenuItemDetails {...props} item={selected} close={() => select(undefined)} />}

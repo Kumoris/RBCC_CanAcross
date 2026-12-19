@@ -2,35 +2,16 @@ import { useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { ArrowLeftRight, ArrowRight, ArrowUpRight, Check, ChevronDown, CircleCheck, CloudOff, Globe2, IdCard,
   Landmark, Languages, Leaf, LoaderCircle, NutOff, Pencil, Plus, RotateCcw, Sparkles } from 'lucide-react'
-import { users } from '../lib/guide'
-import { demoProfile, type Persona } from './persona'
+import { UserPicker, type SwitchProps } from './UserPicker'
 import { buildProfile } from './document.js'
 import { Editor, titles, type Panel, type Section } from './Editor'
 import { countryName, preferenceTags, summaries } from './options'
 import type { useProfile } from './useProfile'
-import './settings.css'
-
-type SwitchProps = { user: Persona; mine: Persona; change: (id: string) => void; zh: boolean }
-
-export function UserPicker({ user, mine, change, zh }: SwitchProps) {
-  return <select className="absolute inset-0 w-full cursor-pointer opacity-0"
-    aria-label={zh ? '切换用户' : 'Demo persona'} value={user.id} onChange={e => change(e.target.value)}>
-    <option value="mine">{zh ? '我的画像' : 'My profile'}{mine.name !== 'My profile' && mine.name !== '我的画像' ? ' · ' + mine.name : ''}</option>
-    {users.map(u => <option key={u.id} value={u.id}>{u.name} · {u.profile}</option>)}
-  </select>
-}
 
 const displaySections: readonly Section[] = ['diet', 'veg', 'allergy', 'taste']
 const icons = { diet: Landmark, veg: Leaf, allergy: NutOff, taste: Sparkles }
 const tagLimit = 4
 const tagLengthLimit = 40
-
-// Demo fixtures use catalog IDs instead of questionnaire labels.
-function demoAnswers(user: Persona, zh: boolean) {
-  const a = demoProfile(user).answers
-  const flavors: Record<string, string> = { soft: zh ? '柔软' : 'Soft', silky: zh ? '丝滑' : 'Silky' }
-  return { ...a, allergy: a.allergy.map(v => v === 'peanut' ? '花生' : v), flavor: a.flavor.map(v => flavors[v] ?? v) }
-}
 
 export function SettingsPage({ editGuide, state, setDemoLanguage, fromCard, ...props }: SwitchProps & {
   editGuide: () => void
@@ -43,7 +24,7 @@ export function SettingsPage({ editGuide, state, setDemoLanguage, fromCard, ...p
   const navigate = useNavigate()
   const t = (en: string, cn: string) => zh ? cn : en
   const mine = user.id === 'mine'
-  const answers = mine ? profile.answers : demoAnswers(user, zh)
+  const { answers } = profile
   const tags = preferenceTags(answers, zh).map(tag => {
     const chars = Array.from(tag.text)
     return { ...tag, preview: chars.length > tagLengthLimit ? chars.slice(0, tagLengthLimit).join('') + '…' : tag.text }

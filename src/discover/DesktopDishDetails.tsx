@@ -1,3 +1,4 @@
+import { SaveButton } from '../saved/useSavedDishes'
 import { useLayoutEffect, useRef, useState, type KeyboardEvent, type ReactNode } from 'react'
 import { ArrowLeft, ArrowRight, ChevronRight, MapPin, Star, Utensils, X } from 'lucide-react'
 import type { DishDetailRecord, DishDetailResponse, VenueSummary } from '../api/catalogApi'
@@ -12,6 +13,7 @@ type VenueProps = {
 }
 type Props = VenueProps & {
   dish?: DishDetailRecord
+  venueId?: string
   detail: DishDetailResponse | null
   photo?: string
   browse: boolean
@@ -20,13 +22,16 @@ type Props = VenueProps & {
   actionSlot?: ReactNode
 }
 
-function DishOverview({ dish, zh, photo, title, listing }: { listing: boolean; dish: DishDetailRecord; zh: boolean; photo?: string; title: string }) {
+function DishOverview({ dish, zh, photo, title, listing, venueId }: { venueId?: string; listing: boolean; dish: DishDetailRecord; zh: boolean; photo?: string; title: string }) {
   const translation = zh ? dish.nameEn : dish.nameZh
   const taste = dish.tasteTags
   const score = taste.factors?.composite_score ?? taste.compositeScore
   const description = zh ? dish.flavorBridgeNotesZh || dish.flavorBridgeNotes : dish.flavorBridgeNotes
   return <section className="dish-overview">
-    <div className="dish-picture"><Photo src={photo} food /></div>
+    <div className="dish-picture">
+      <Photo src={photo} food />
+      <SaveButton dishId={dish.dishId} venueId={venueId} name={dish.nameEn || dish.nameZh} />
+    </div>
     <div>
       <h2 id={listing ? undefined : 'rd-dish-title'}>{title}</h2>
       {translation && translation !== title && <p lang={zh ? 'en' : 'zh'}>{translation}</p>}
@@ -105,7 +110,7 @@ function cycleFocus(event: KeyboardEvent<HTMLDivElement>) {
   }
 }
 
-export default function DesktopDishDetails({ dish, detail, photo, zh, browse, openVenue, close, actionSlot, error }: Props) {
+export default function DesktopDishDetails({ dish, venueId, detail, photo, zh, browse, openVenue, close, actionSlot, error }: Props) {
   const { location } = useUserLocation()
   // Keep long lists within the current frame, but let short lists fit their content.
   const [listMaxHeight, setListMaxHeight] = useState<number>()
@@ -157,7 +162,7 @@ export default function DesktopDishDetails({ dish, detail, photo, zh, browse, op
           {error || (zh ? '正在加载菜品详情…' : 'Loading dish details…')}
         </p>}
         {dish && title && <>
-          <DishOverview listing={listing} dish={dish} zh={zh} title={title} photo={photo} />
+          <DishOverview venueId={venueId} listing={listing} dish={dish} zh={zh} title={title} photo={photo} />
           <DietaryCompatibility dish={dish} browse={browse} zh={zh} />
           <RecipeDetails dish={dish} zh={zh} />
           {actionSlot}

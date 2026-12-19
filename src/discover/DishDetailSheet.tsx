@@ -1,3 +1,4 @@
+import { SaveButton } from '../saved/useSavedDishes'
 import { lazy, Suspense, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from 'react'
 import { useLocation, useNavigate } from 'react-router-dom'
 import { AlertTriangle, Check, ChevronRight, CircleAlert, CircleHelp, Info, MapPin, ShieldAlert, Sparkles, Star, Store, Utensils, X } from 'lucide-react'
@@ -23,6 +24,7 @@ type Props = {
   radiusOverride?: number | null
   cuisines?: string[]
   dishId: string
+  venueId?: string
   /** If opened from inside a restaurant page, pass the already-loaded dish detail directly */
   preloadedDish?: DishDetailRecord
   /** Optional photo fallback (e.g. nearest venue or current restaurant cover photo) */
@@ -52,7 +54,7 @@ const STATUS_META = {
 } as const
 
 export function DishDetailSheet({
-  userId, cuisines, radiusOverride, dishId, preloadedDish, fallbackPhoto, profile, pausedNeeds, extras, religionTabooIds, overrideVeg, overrideVegExtra, overrideAllergens, zh, browse, close, showNearbyVenues = false, nearbyVenueCount, actionSlot,
+  userId, cuisines, radiusOverride, dishId, venueId, preloadedDish, fallbackPhoto, profile, pausedNeeds, extras, religionTabooIds, overrideVeg, overrideVegExtra, overrideAllergens, zh, browse, close, showNearbyVenues = false, nearbyVenueCount, actionSlot,
 }: Props) {
   const desktop = useSyncExternalStore(subscribeToDesktop, () => window.matchMedia(desktopQuery).matches, () => false)
   const venueLimit = desktop && nearbyVenueCount ? nearbyVenueCount : 20
@@ -124,7 +126,7 @@ export function DishDetailSheet({
           <X size={21} aria-hidden="true" />
         </button>
       </div>}>
-        <DesktopDishDetails dish={dish} browse={browse} zh={zh} close={close} error={error}
+        <DesktopDishDetails dish={dish} venueId={venueId} browse={browse} zh={zh} close={close} error={error}
           photo={dish?.dishImage || (!preloadedDish ? fallbackPhoto : undefined)}
           detail={showNearbyVenues ? detail : null} openVenue={openVenue} actionSlot={actionSlot} />
       </Suspense>
@@ -152,6 +154,7 @@ export function DishDetailSheet({
       <div>
         <div className="rd-sheet-image">
           <Photo src={displayPhoto} food />
+          {dish && <SaveButton dishId={dishId} venueId={venueId} name={dish.nameEn || dish.nameZh} />}
           <button type="button" onClick={close} aria-label={zh ? '关闭' : 'Close'}>
             <X size={21} />
           </button>

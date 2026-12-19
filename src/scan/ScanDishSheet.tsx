@@ -1,3 +1,4 @@
+import { SaveButton } from '../saved/useSavedDishes'
 import { useLayoutEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { Ban, Check, CircleHelp, MessageSquareText, ScanSearch, X } from 'lucide-react'
@@ -118,6 +119,7 @@ export function ScanDishSheet(props: ScanProps & DishProps & {
     onClick={e => { if (e.target === dialog.current) close() }}>
     <div>
       <div className="lens-bar"><h2 id="lens-title">{dishTitle(props)}</h2>
+        {recipe && <SaveButton dishId={recipe.dishId} name={recipe.nameEn || recipe.nameZh} />}
         <button onClick={close} aria-label={zh ? '关闭' : 'Close'}><X /></button></div>
       {props.menu ? <Analysis {...props} /> : <ScanSource {...props} />}
       <div className="lens-actions">

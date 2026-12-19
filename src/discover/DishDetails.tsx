@@ -1,3 +1,4 @@
+import { SaveButton } from '../saved/useSavedDishes'
 import { useLayoutEffect, useRef } from 'react'
 import { ArrowRight, Check, Sparkles, Store, X } from 'lucide-react'
 import type { Dish, DishResult, Ingredient, MatchingCriteria, Restaurant } from '../matching/types'
@@ -65,6 +66,7 @@ export function DishDetails({ item, restaurant, ingredients, distanceMeters, zh,
     <div className="dish-scroll" tabIndex={0}>
       <div className="dish-hero">
         <Photo src={dish.image} food />
+        <SaveButton dishId={dish.id} venueId={dish.restaurantId} name={dish.nameEn || dish.nameZh} />
         <button aria-label={zh ? '关闭' : 'Close'} onClick={close}><X size={22} /></button>
       </div>
       <div className="dish-content">

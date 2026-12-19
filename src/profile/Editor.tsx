@@ -95,10 +95,15 @@ export function Editor({ panel, profile, close, save }: Props) {
   }
 
   function picks(key: keyof typeof options, title?: string) {
+    const values = Object.keys(options[key])
+    if (key === 'flavor') {
+      if (profile.answers.flavor.includes('silky')) values[values.indexOf('软滑')] = 'silky'
+      if (profile.answers.flavor.includes('soft')) values.push('soft')
+    }
     return <fieldset className="pick-field">
       {title && <legend>{title}</legend>}
       <div className="pick-list">
-        {Object.keys(options[key]).map(v => {
+        {values.map(v => {
           const selected = key === 'veg' ? a.veg === v : a[key].includes(v)
           return <button type="button" key={v} aria-pressed={selected} onClick={() => select(key, v)}>
             {selected && <Check size={15} />}{label(v, zh)}

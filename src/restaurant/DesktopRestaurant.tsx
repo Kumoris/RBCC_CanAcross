@@ -72,7 +72,7 @@ export function DesktopRestaurant(props: Props) {
     const taste = tastes.get(dishId)
     const evidence = dishEvidence(item, zh)
     return {
-      dishId, status, nameEn: dish.nameEn, nameZh: dish.nameZh, image: dish.image, price: dish.price,
+      dishId, venueId: r.id, status, nameEn: dish.nameEn, nameZh: dish.nameZh, image: dish.image, price: dish.price,
       description: taste ? tasteDescription(taste, zh) : ingredientList(ingredients.slice(0, 3), zh, dictionary),
       statusLabel: evidence.label, reason: evidence.reason,
       select: () => select(item),

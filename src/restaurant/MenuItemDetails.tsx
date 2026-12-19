@@ -1,3 +1,4 @@
+import { SaveButton } from '../saved/useSavedDishes'
 import { useLayoutEffect, useRef } from 'react'
 import { X } from 'lucide-react'
 import { catalog } from '../data/catalog'
@@ -100,6 +101,7 @@ export function MenuItemDetails({ item, venue, criteria, zh, close, communicatio
     <div>
       <div className={'rd-sheet-image' + (dish.ingredientEvidence === 'gz_standard_recipe' && !dish.image ? ' taste-no-image' : '')}>
         {(dish.ingredientEvidence !== 'gz_standard_recipe' || dish.image) && <Photo src={dish.image} food />}
+        <SaveButton dishId={dish.id} venueId={dish.restaurantId} name={dish.nameEn || dish.nameZh} />
         <button onClick={close} aria-label={zh ? '关闭' : 'Close'}><X size={21} /></button>
       </div>
       <div className="rd-sheet-body">

@@ -1,3 +1,4 @@
+import { SaveButton } from '../saved/useSavedDishes'
 import { useEffect, useRef, useState } from 'react'
 import { ArrowLeft, Check, ChevronDown, CircleAlert, Globe2, SlidersHorizontal, Store, X } from 'lucide-react'
 import { fetchPublishedVenue, type DishDetailRecord, type PublishedVenueResponse } from '../api/catalogApi'
@@ -100,15 +101,15 @@ function ScopeEditor({profile,saveScope,zh,close}:{close:()=>void} & Pick<Props,
   </section>
 }
 
-function preferenceText(props:Props) {
+function preferenceText(props:Pick<Props,'zh'|'profile'>) {
   const {zh,profile:{answers}}=props
   if(!answers.avoid.includes('不吃猪肉')) return zh?'设置猪来源偏好':'Set pork preference'
   return answers.porkDetails.length ? answers.porkDetails.map(v=>label(v,zh)).join(zh?'、':', ')
     : zh?'不吃猪肉 · 范围待定':'No pork · scope undecided'
 }
 
-function MenuDialog({page,detail,dish,close,stale}:{
-  page:Props;detail:PublishedVenueResponse;dish:DishDetailRecord;close:()=>void;stale:boolean
+export function MenuDialog({page,detail,dish,close,stale}:{
+  page:Pick<Props,'zh'|'userId'|'profile'|'saveScope'>;detail:PublishedVenueResponse;dish:DishDetailRecord;close:()=>void;stale:boolean
 }) {
   const {zh,userId,profile,saveScope}=page
   const ref=useRef<HTMLDialogElement>(null)
@@ -131,7 +132,10 @@ function MenuDialog({page,detail,dish,close,stale}:{
           <h2 id="local-dish">{zh?dish.nameZh:dish.nameEn} <span>¥{dish.dishPriceRmb?.toFixed(2)}</span></h2></div>
         <button type="button" aria-label={zh?'关闭':'Close'} onClick={close}><X size={22}/></button>
       </header>
-      {dish.dishImage && <img className="live-dish-photo" src={dish.dishImage} alt=""/>}
+      <div className="published-photo">
+        {dish.dishImage && <img className="live-dish-photo" src={dish.dishImage} alt=""/>}
+        <SaveButton dishId={dish.dishId} venueId={detail.venue.venueId} name={dish.nameEn || dish.nameZh} />
+      </div>
       <section className="live-decision" data-result={status} aria-live="polite">
         {stale?<p role="alert">{zh?'连接已中断，以下信息可能已过期。':'Connection lost. Information may be outdated.'}</p>:null}
         <strong><Icon size={18}/>{ask && status==='NEEDS_CONFIRMATION'?(zh?'待确认个人偏好':'Confirm your preference'):statusName(status,zh)}</strong>

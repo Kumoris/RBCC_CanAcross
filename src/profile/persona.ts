@@ -5,8 +5,8 @@ import type { Profile } from './guide'
 
 export type Persona = User & { country: string; profile: string; avatar: string; familiar?: string[] }
 
-export function effectiveProfile(user: Persona, personal: Profile): Profile {
-  return user.id === 'mine' ? personal : demoProfile(user)
+export function effectiveProfile(user: Persona, personal: Profile, editedDemo?: Profile): Profile {
+  return user.id === 'mine' ? personal : editedDemo ?? demoProfile(user)
 }
 
 // A display identity only. Personal matching always uses the full v2 document.
@@ -27,11 +27,11 @@ export function demoProfile(user: Persona): Profile {
   const halal = user.templates.includes('halal')
   const vegetarian = user.templates.includes('vegetarian')
   const familiar = user.familiar ?? []
-  return buildProfile({ ...fallbackInfo, country: user.homeCountry, name: user.name }, normalizeAnswers({
+  return buildProfile({ ...fallbackInfo, country: user.homeCountry, name: user.name, avatar: user.avatar }, normalizeAnswers({
     completed: ['diet', 'veg', 'allergy', 'taste'],
     avoid: halal ? ['餐厅须有清真认证', '不吃猪肉', '不含酒精或料酒'] : [],
     porkDetails: halal ? ['全部猪来源成分'] : [],
-    allergy: user.allergens,
+    allergy: user.allergens.map(v => v === 'peanut' ? '花生' : v),
     veg: vegetarian ? '蛋奶素' : '非素食',
     other: user.customExclusions.join(','),
     taste: [...(user.likes?.length ? ['直接选口感/味道'] : []), ...(familiar.length ? ['熟悉的菜'] : [])],
