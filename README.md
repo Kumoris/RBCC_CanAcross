@@ -28,8 +28,10 @@ After installing dependencies, run `npm run dev:menu` to start the opt-in local 
 The [CanAcross questionnaire](src/onboarding/Onboarding.tsx) runs inside this app. The profile adapter can also import initialized answers from an existing `canacross.settings.v1` browser record.
 
 1. Start with **My profile**. Complete any sections or leave them blank. Select **Explore dishes** to save your answers and open the home page.
-2. Open **Settings** to change the avatar, display name and home country, edit one category or switch the app language. **Edit dining questionnaire** reopens the full guide with your saved answers. Cancel discards the draft. **Reset preferences** clears the personal profile.
-3. Switch between My profile, Amir, Maya, Linh and Alex using the header or Settings. The four demo profiles are read-only. Look under **To confirm** when a requirement depends on missing evidence.
+2. Open **Me → Settings** to change the avatar, display name and home country, edit one category or switch the app language. **Edit questionnaire** reopens the guide with your saved answers. Cancel discards the draft.
+   - **Return to landing page** opens the welcome screen without clearing your answers. Select **Let’s start** to replay the questionnaire.
+   - **Reset preferences** asks for confirmation. For **My profile**, it clears the personal profile in the browser and shared demo file and opens a blank questionnaire. For a demo persona, it restores just that persona’s default dining preferences. Both options keep saved restaurants and dishes.
+3. Switch between My profile, Amir, Maya, Linh and Alex using the header or Settings. Edits to demo personas in **Me** stay in the current browser. Look under **To confirm** when a requirement depends on missing evidence.
 4. Try **I want light Cantonese food without pork.** in Search. Remove a preference chip to update the results. Voice input depends on browser support. Sentence interpretation covers a short list of [demo phrases](src/search/mockIntentParser.ts).
 
 The JSON API and integration examples are documented in the [backend guide](backend/README.md). The profile file stays out of Git. A static-only host can retain edits in the browser but needs the API for file storage.

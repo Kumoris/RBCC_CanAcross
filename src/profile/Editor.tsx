@@ -59,8 +59,14 @@ async function readAvatar(file: File) {
   return canvas.toDataURL('image/jpeg', 0.86)
 }
 
-type Props = { panel: Panel; profile: Profile; close: () => void; save: (p: Profile | null) => void }
-export function Editor({ panel, profile, close, save }: Props) {
+type Props = {
+  panel: Panel
+  profile: Profile
+  close: () => void
+  save: (p: Profile | null) => void
+  resetDemo?: { name: string; zh: boolean }
+}
+export function Editor({ panel, profile, close, save, resetDemo }: Props) {
   const dialog = useRef<HTMLDialogElement>(null)
   const [info, changeInfo] = useState(profile.basicInfo)
   const [a, set] = useState(() => panel === 'allergy' ? editableAllergies(profile.answers) : profile.answers)
@@ -68,7 +74,7 @@ export function Editor({ panel, profile, close, save }: Props) {
   const [reviewing, setReviewing] = useState(false)
   const [reading, setReading] = useState(false)
   const [invalidImage, setInvalidImage] = useState(false)
-  const zh = info.language === 'zh-CN'
+  const zh = resetDemo?.zh ?? (info.language === 'zh-CN')
   const t = (en: string, cn: string) => zh ? cn : en
   const reset = panel === 'reset'
   useEffect(() => {
@@ -117,7 +123,7 @@ export function Editor({ panel, profile, close, save }: Props) {
     onClick={e => { if (e.target === dialog.current) close() }}>
     <form onSubmit={e => { e.preventDefault(); commit() }}>
       <div className="edit-top">
-        <h2 id="edit-title">{titles(zh)[panel]}</h2>
+        <h2 id="edit-title">{resetDemo ? t('Reset demo preferences?', '恢复演示偏好？') : titles(zh)[panel]}</h2>
         <button type="button" aria-label={t('Close', '关闭')} onClick={close}><X size={20} /></button>
       </div>
       <div className="edit-body">
@@ -372,8 +378,11 @@ export function Editor({ panel, profile, close, save }: Props) {
           </>}
           {a.taste.includes('直接选口感/味道') && picks('flavor', t('Flavours & textures', '口感与味道'))}
         </>}
-        {reset && <p>{t('Clear your profile from this browser and the shared demo file. The four demo profiles will stay unchanged.',
-          '清空此浏览器和演示服务中的个人画像，保留四位演示用户。')}</p>}
+        {reset && <p>{resetDemo
+          ? t(`Restore the default dining preferences for ${resetDemo.name}. Other profiles and saved items will stay unchanged.`,
+            `恢复 ${resetDemo.name} 的默认饮食偏好。其他用户的画像和所有收藏保持不变。`)
+          : t('Clear your profile from this browser and the shared demo file. The four demo profiles and saved items will stay unchanged.',
+            '清空此浏览器和演示服务中的个人画像，保留四位演示用户及所有收藏。')}</p>}
       </div>
       <div className="edit-actions">
         <button type="button" onClick={close}>{t('Cancel', '取消')}</button>

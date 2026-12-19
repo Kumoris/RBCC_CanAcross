@@ -18,7 +18,7 @@ import './profile/settings.css'
 import { UserPicker } from './profile/UserPicker'
 import { SavedProvider, useSavedReturn } from './saved/useSavedDishes'
 import { useDemoProfiles, useProfile } from './profile/useProfile'
-import { effectiveProfile, myPersona } from './profile/persona'
+import { demoProfile, effectiveProfile, myPersona } from './profile/persona'
 import { DietaryCardPage } from './dietary-card/DietaryCardPage'
 import { buildProfile } from './profile/document.js'
 import { useRestaurantVisit } from './restaurant/navigation'
@@ -109,7 +109,7 @@ function App({ fromWelcome }: { fromWelcome: boolean }) {
   const home = onHome || pathname === '/'
   const homeActive = home || (visit.onDetail && !visit.fromSearch)
   // Direct list and restaurant links support browsing before onboarding.
-  const [direct, setDirect] = useState(visit.onDetail || visit.fromDetails || onHome || ['/scan', '/nearby', '/me', '/saved'].includes(pathname))
+  const [direct, setDirect] = useState(visit.onDetail || visit.fromDetails || onHome || ['/scan', '/nearby', '/me', '/saved', '/settings'].includes(pathname))
   useEffect(() => {
     if (state.sync !== 'loading' && !state.showGuide) setDirect(false)
     if (state.showGuide && !direct) clearTaste()
@@ -125,6 +125,14 @@ function App({ fromWelcome }: { fromWelcome: boolean }) {
   function saveActive(next: typeof profile) {
     if (user === mine) state.save(next)
     else saveDemo(user.id, next)
+  }
+  function resetPreferences() {
+    if (user !== mine) {
+      saveDemo(user.id, buildProfile(profile.basicInfo, demoProfile(persona).answers))
+      return
+    }
+    setDirect(false)
+    state.save(null)
   }
   const zh = user === mine && !state.showGuide ? mine.language === 'zh-CN' : demoLanguage ?? mine.language === 'zh-CN'
   const picker = { user, mine, change, zh }
@@ -220,7 +228,8 @@ function App({ fromWelcome }: { fromWelcome: boolean }) {
               {visit.fromDetails && <button className="restaurant-return" onClick={visit.backToRestaurant}>
                 <ArrowLeft size={17} />{zh ? '返回餐厅' : 'Back to restaurant'}
               </button>}
-              <SettingsPage editGuide={() => setEditing(true)} key={userId} {...picker} state={{ ...state, profile }} setDemoLanguage={setDemoLanguage} fromCard={fromCard} />
+              <SettingsPage editGuide={() => setEditing(true)} resetPreferences={resetPreferences}
+                key={userId} {...picker} state={{ ...state, profile }} setDemoLanguage={setDemoLanguage} fromCard={fromCard} />
             </>} />
             <Route path="/search" element={catalog === undefined ? loading : <SearchPage catalog={catalog} key={scope}
               initialDietary={catalog ? session.filters : undefined} userId={userId} zh={zh} visit={search} />} />

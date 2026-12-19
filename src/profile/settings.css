@@ -25,7 +25,23 @@
 .edit-top,.edit-actions,.avatar-options,.pick-list,.pick-list button,.profile-check {
   display:flex; align-items:center; gap:8px;
 }
-.settings-title { justify-content:space-between; margin-bottom:22px; }
+.settings-title { justify-content:space-between; margin-bottom:12px; }
+.settings-shortcuts { display:flex; flex-wrap:wrap; gap:8px 12px; margin-bottom:20px; }
+.settings-shortcuts > :is(a,button) {
+  display:inline-flex;
+  align-items:center;
+  justify-content:center;
+  gap:7px;
+  min-height:44px;
+  padding:9px 14px;
+  border:1px solid var(--edge);
+  border-radius:12px;
+  background:var(--paper);
+  font-size:15px;
+  font-weight:600;
+}
+.settings-shortcuts .ca-replay { color:var(--color-teal); }
+.settings-shortcuts > :is(a,button):hover { background:#f9f3e9; }
 .settings-title h1 { font-size:clamp(34px,5vw,46px); }
 .sync { font-size:13px; color:#557368; font-weight:550; gap:6px; }
 .sync.error,.settings-view [role="alert"] { color:#994017; }
@@ -262,6 +278,7 @@ img[src="/bowl.svg"].profile-avatar,.avatar-options img[src="/bowl.svg"] { paddi
   .settings-view :is(.preference-card,.preference-arrow,.shortcut-action svg) { transition:none; transform:none !important; }
 }
 
-@media (max-width: 767px) {
-  .settings-title .ca-replay { font-size: 5px; min-height: 24px; line-height: 24px; }
+@media (max-width: 440px) {
+  .settings-shortcuts { display:grid; grid-template-columns:1fr; }
+  .settings-shortcuts > :is(a,button) { justify-content:flex-start; }
 }

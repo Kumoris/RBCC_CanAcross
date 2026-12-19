@@ -13,8 +13,9 @@ const icons = { diet: Landmark, veg: Leaf, allergy: NutOff, taste: Sparkles }
 const tagLimit = 4
 const tagLengthLimit = 40
 
-export function SettingsPage({ editGuide, state, setDemoLanguage, fromCard, ...props }: SwitchProps & {
+export function SettingsPage({ editGuide, resetPreferences, state, setDemoLanguage, fromCard, ...props }: SwitchProps & {
   editGuide: () => void
+  resetPreferences: () => void
   state: ReturnType<typeof useProfile>; setDemoLanguage: (zh: boolean) => void; fromCard?: boolean
 }) {
   const { profile, sync, save, retry } = state
@@ -46,13 +47,21 @@ export function SettingsPage({ editGuide, state, setDemoLanguage, fromCard, ...p
   return <div className="settings-view">
     <div className="settings-title">
       <h1>{t('Settings', '设置')}</h1>
-      <a href="/" className="ca-replay">{t('Return to the welcome page', '返回欢迎页')} ↗</a>
       {mine && (failed
         ? <button className="sync error" onClick={retry}><CloudOff size={16} />{syncLabel}</button>
         : <span className="sync" role="status">{sync === 'saving' ? <LoaderCircle size={16} /> : <CircleCheck size={17} />}{syncLabel}</span>)}
     </div>
     {mine && failed && <p role="alert">{sync === 'memory' ? t('Save failed. Keep this tab open and retry.', '保存失败，请保持页面打开并重试。') :
       t('Browser only. Retry when the demo service is available.', '仅保存在浏览器。演示服务恢复后请重试。')}</p>}
+
+    <div className="settings-shortcuts">
+      <a href="/" className="ca-replay">
+        <ArrowUpRight size={17} aria-hidden="true" />{t('Return to landing page', '返回欢迎页')}
+      </a>
+      <button type="button" className="reset-row" onClick={() => open('reset')}>
+        <RotateCcw size={16} aria-hidden="true" />{t('Reset preferences', '重置偏好')}
+      </button>
+    </div>
 
     <div className="settings-grid">
       <section className="identity" aria-label={t('My profile', '我的画像')}>
@@ -135,19 +144,19 @@ export function SettingsPage({ editGuide, state, setDemoLanguage, fromCard, ...p
         <span className="current-choice">{mine ? t('Me', '我') : user.name}<ChevronDown size={15} /></span>
         <UserPicker {...props} />
       </label>
-      {mine ? <button className="reset-row" onClick={() => open('reset')}>
-        <RotateCcw size={16} />{t('Reset preferences', '重置偏好')}
-      </button> : <button className="reset-row return-mine" onClick={() => change('mine')}>
+      {!mine && <button className="reset-row return-mine" onClick={() => change('mine')}>
         <Check size={16} />{t('Use my profile', '切换回我的画像')}
       </button>}
     </div>
-    {panel && <Editor key={panel} panel={panel} profile={profile} close={() => open(null)} save={next => {
-      open(null)
-      save(next)
-      if (!next) {
+    {panel && <Editor key={panel} panel={panel} profile={profile} close={() => open(null)}
+      resetDemo={mine ? undefined : { name: user.name, zh }}
+      save={next => {
+        open(null)
+        if (next) return save(next)
+        resetPreferences()
+        if (!mine) return
         if (fromCard) navigate(-1)
         else navigate('/')
-      }
-    }} />}
+      }} />}
   </div>
 }
