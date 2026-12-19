@@ -9,6 +9,7 @@ import { ContactFacts, sourceText } from './RestaurantFacts'
 import { recipeLabels } from './recipeEvidence'
 import { RecipeMatchNotice } from '../taste-of-home/RecipeMatchNotice'
 import { forStaff } from '../taste-of-home/recipePreview'
+import { dishEvidence } from '../taste-of-home/matchEvidence'
 
 type Dictionary = ReadonlyMap<string, Ingredient>
 const defaultIngredients: Dictionary = new Map(catalog.ingredients.map(ingredient => [ingredient.id, ingredient]))
@@ -105,7 +106,7 @@ export function MenuItemDetails({ item, venue, criteria, zh, close, communicatio
         <h2 id="rd-dish-title">{zh ? dish.nameZh : dish.nameEn}</h2>
         <p className="rd-translation">{zh ? dish.nameEn : dish.nameZh}{dish.price && ' · ' + dish.price}</p>
         <div className="rd-dish-check" data-match={status}>
-          <h3><Icon size={18} />{statusName(status, zh)}</h3>
+          <h3><Icon size={18} />{status === 'BROWSE' ? statusName(status, zh) : dishEvidence(item, zh).label}</h3>
           <RecipeMatchNotice item={item} zh={zh} />
           {status !== 'BROWSE' && <ReasonList checks={reasons(item, zh)
             .filter(check => status !== 'EXCLUDED' || check.status !== 'MATCHED')} zh={zh} />}

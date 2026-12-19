@@ -156,6 +156,11 @@ export type DishCardItem = {
 
 export type DishDetailRecord = {
   dishId: string
+  source?: 'merchant'
+  dishPriceRmb?: number
+  publishedAt?: string
+  merchantFacts?: Partial<Record<'ingredients'|'cookingOil'|'broth'|'sauces'|'allergens'|'method'|'crossContact',
+    {value:string;status:'confirmed'|'unknown'|'suggested'}>>
   nameZh: string
   nameEn: string
   dishImage: string | null
@@ -191,6 +196,7 @@ export type DishDetailRecord = {
 }
 
 export type CatalogMeta = {
+  publicMenu?: boolean
   loadedInMs: number
   defaultLocation: {
     latWgs84: number
@@ -246,6 +252,14 @@ export type VenueDetailResponse = {
   dishes: DishDetailRecord[]
 }
 
+// A published venue has no location, directions, ratings or average spend.
+export type PublishedVenueResponse = Pick<VenueDetailResponse, 'criteria'|'dishes'> & {
+  revision: number
+  source: 'merchant'
+  venue: Pick<VenueSummary, 'venueId'|'nameZh'|'nameEn'|'status'|'totalDishCount'|
+    'matchedDishCount'|'pendingDishCount'|'excludedDishCount'|'pendingChecks'|'conflicts'>
+}
+
 export type DishesQueryResponse = {
   criteria: { mode: 'browse' | 'unrestricted' | 'restricted'; excludedTags: string[]; allergens: string[] }
   location: { lat: number; lon: number; radiusKm: number | null }
@@ -256,14 +270,15 @@ export type DishesQueryResponse = {
 
 export type DishDetailResponse = {
   dish: DishDetailRecord
-  location: { lat: number; lon: number; radiusKm: number | null }
+  revision?: number
+  location?: { lat: number; lon: number; radiusKm: number | null }
   servingCounts: { inRadius: number; cityWide: number; showingFallbackCityWide: boolean }
   nearbyVenues: VenueSummary[]
 }
 
 let cachedMeta: Promise<CatalogMeta> | null = null
 
-async function postJson<T>(url: string, body: { profile: Profile }, signal?: AbortSignal): Promise<T> {
+export async function postJson<T>(url: string, body: { profile: Profile }, signal?: AbortSignal): Promise<T> {
   // The catalog needs dietary answers only. Keep identity, avatar and other preferences local.
   const { completed, avoid, porkDetails, seaDetails, other, allergy, allergyUncertain, veg, vegAvoid, vegExtra, religionTaboos,
     customAllergy, dietaryInterpretation, allergyInterpretation } = body.profile.answers
@@ -321,7 +336,7 @@ export function queryVenues(params: {
   return postJson<VenuesQueryResponse>('/api/v1/catalog/venues/query', params, signal)
 }
 
-export function fetchVenueDetail(venueId: string, params: {
+type VenueParams = {
   profile: Profile
   pausedNeeds?: string[]
   extras?: string[]
@@ -329,6 +344,13 @@ export function fetchVenueDetail(venueId: string, params: {
   overrideVeg?: string
   overrideVegExtra?: string[]
   overrideAllergens?: string[]
+}
+
+export function fetchPublishedVenue(params: VenueParams, signal?: AbortSignal): Promise<PublishedVenueResponse> {
+  return postJson<PublishedVenueResponse>('/api/v1/catalog/venues/GZ_M_RONGJI', params, signal)
+}
+
+export function fetchVenueDetail(venueId: string, params: VenueParams & {
   lat: number
   lon: number
 }, signal?: AbortSignal): Promise<VenueDetailResponse> {

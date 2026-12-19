@@ -2,15 +2,18 @@ import { createServer } from 'node:http'
 import { fileURLToPath } from 'node:url'
 import sirv from 'sirv'
 import api from './server.cjs'
+import access from './demoAccess.cjs'
 import { merchantMiddleware } from './merchant-dist/deepseek.js'
 
+const demo = access.demoAccess(process.env)
 const merchant = merchantMiddleware(
-  () => process.env.MERCHANT_DEEPSEEK_API_KEY, fetch, process.env.MERCHANT_ORIGIN
+  () => process.env.MERCHANT_DEEPSEEK_API_KEY, fetch, process.env.MERCHANT_ORIGIN, demo?.authenticated
 )
 
 const dist = fileURLToPath(new URL('../dist/', import.meta.url))
 const serve = sirv(dist)
-const handleApi = api.createProfileServer(process.env.PROFILE_FILE).listeners('request')[0]
+const backend = api.configuredServer({hosted:true, demo})
+const handleApi = backend.listeners('request')[0]
 
 const server = createServer((req, res) => {
   const path = req.url.split('?')[0]
@@ -27,4 +30,7 @@ const server = createServer((req, res) => {
     res.writeHead(404).end()
   })
 })
-api.attachSpeech(server).listen(Number(process.env.PORT || 3000), '0.0.0.0')
+server.once('close', () => backend.close())
+api.attachSpeech(server)
+if (process.argv[1] === fileURLToPath(import.meta.url)) server.listen(Number(process.env.PORT || 3000), '0.0.0.0')
+export default server

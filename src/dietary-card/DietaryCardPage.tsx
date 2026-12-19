@@ -59,7 +59,9 @@ export function ContextCard({ context, ...props }: Props & { context: Communicat
   const scope = performance.timeOrigin + useId()
   const { open, layer, close } = useCardViewer(scope)
   const { zh } = props
-  const title = context.dish ? zh ? '询问这道菜' : 'Ask About This Dish' : zh ? '出示饮食卡' : 'Show Dietary Card'
+  const personalOnly = context.pendingChecks.some(r=>r.ruleId==='PORK_SCOPE') &&
+    !context.questions.length && !context.conflicts?.length
+  const title = context.dish && !personalOnly ? zh ? '询问这道菜' : 'Ask About This Dish' : zh ? '出示饮食卡' : 'Show Dietary Card'
   return <>
     <button type="button" className="dc-launch" aria-haspopup="dialog" onClick={() => open('context')}>
       <IdCard size={19} />{title}

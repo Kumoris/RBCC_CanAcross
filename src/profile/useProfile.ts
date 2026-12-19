@@ -4,6 +4,8 @@ import { blank, fromGuide, guideKey, toGuide, type Profile } from './guide'
 
 const key = 'rbcc.current-profile.v2'
 const api = '/api/v1/profile'
+// The hosted app has no visitor accounts. Never send a cached profile to a shared file.
+const browserOnly = import.meta.env.PROD
 type Sync = 'loading' | 'saving' | 'saved' | 'offline' | 'memory'
 
 function read(name: string) {
@@ -45,8 +47,14 @@ export function useProfile() {
   }
 
   function save(data: Profile | null) {
-    pending.current = data
     present(data)
+    if (browserOnly) {
+      const saved = cache(data, false)
+      pending.current = saved ? undefined : data
+      setSync(saved ? 'saved' : 'memory')
+      return
+    }
+    pending.current = data
     const id = ++sequence.current
     const cached = cache(data, true)
     setSync('saving')
@@ -78,6 +86,11 @@ export function useProfile() {
       const guide = fromGuide(read(guideKey))
       if (!snapshot && guide) {
         if (active) save(guide)
+        return
+      }
+      if (browserOnly) {
+        present(local)
+        setSync('saved')
         return
       }
       if (snapshot?.pending && (local || snapshot.profile === null)) {

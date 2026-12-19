@@ -1,10 +1,11 @@
 import { useState } from 'react'
 import { ChevronRight, ClipboardList } from 'lucide-react'
 import type { DishResult, MatchStatus } from '../matching'
-import { dishReason, Photo, reasonText, statusIcon, statusName } from './presentation'
+import { Photo, statusIcon, statusName } from './presentation'
 import { ingredientList, MenuItemDetails, type MenuProps } from './MenuItemDetails'
 import { recipeLabels } from './recipeEvidence'
 import { isRecipeMatch } from '../taste-of-home/recipePreview'
+import { dishEvidence } from '../taste-of-home/matchEvidence'
 
 export function RestaurantMenu(props: MenuProps) {
   const { venue, criteria, zh } = props
@@ -44,7 +45,7 @@ export function RestaurantMenu(props: MenuProps) {
             ? recipeLabels(dish.ingredients ?? [], props.dictionary) : dish.ingredients
           const status = browse ? 'BROWSE' : item.status
           const Icon = statusIcon[status]
-          const check = dishReason(item)
+          const evidence = !browse && dishEvidence(item, zh)
           return <button className="rd-item" key={item.dishId} data-match={status} data-item={item.dishId}
             aria-haspopup="dialog" onClick={() => select(item)}>
             <span className="rd-thumb"><Photo src={dish.image} food /></span>
@@ -52,10 +53,9 @@ export function RestaurantMenu(props: MenuProps) {
               <strong>{zh ? dish.nameZh : dish.nameEn}{dish.price && <span>{dish.price}</span>}</strong>
               <span lang={zh ? 'en' : 'zh-CN'}>{zh ? dish.nameEn : dish.nameZh}</span>
               {!!ingredients?.length && <span>{ingredientList(ingredients.slice(0, 3), zh, props.dictionary)}</span>}
-              {!browse && <span className="rd-item-reason"><Icon size={16} />
-                <span><b>{statusName(status, zh)}</b>{isRecipeMatch(item)
-                  ? <span className="taste-unverified"> · {zh ? '未经门店核实' : 'Unverified by restaurant'}</span>
-                  : check && ' · ' + reasonText(check, zh)}</span>
+              {evidence && <span className="rd-item-reason"><Icon size={16} />
+                <span><b>{evidence.label}</b>{evidence.reason &&
+                  <span className={isRecipeMatch(item) ? 'taste-unverified' : undefined}> · {evidence.reason}</span>}</span>
               </span>}
             </span>
             <ChevronRight size={18} />

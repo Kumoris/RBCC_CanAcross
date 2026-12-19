@@ -2,6 +2,8 @@ const fs = require('node:fs')
 const path = require('node:path')
 const readline = require('node:readline')
 const { catalogNotes, catalogTags, specificNames, specificStatus } = require('./ai/catalogRules.mjs')
+const { venueId: merchantId, prefix: merchantDishPrefix } = require('./localMenuStore.cjs')
+const { merchantVenue } = require('./merchantCatalog.cjs')
 
 const CANTON_TOWER = {
   latWgs84: 23.10647,
@@ -80,31 +82,6 @@ const VEG_BASE_TAGS = ['meat', 'poultry', 'land_animal', 'seafood', 'fish', 'cru
 const VEGAN_EXTRA_TAGS = ['animal_derived', 'egg', 'dairy', 'honey', 'bird_nest']
 const ALLIUM_TAGS = ['five_pungent', 'garlic', 'scallion', 'onion', 'chive', 'leek']
 
-// Verified 1-to-1 dish photo mapping loaded from backend/dishImagesMap.json (246 dishes).
-// Discover defaults to showing only dishes with verified dish images.
-const VERIFIED_DISH_IMAGES = (() => {
-  const mapPath = path.join(__dirname, 'dishImagesMap.json')
-  if (fs.existsSync(mapPath)) {
-    return JSON.parse(fs.readFileSync(mapPath, 'utf8'))
-  }
-  return {}
-})()
-
-// Bilingual flavor notes (EN->ZH) and ordering tips (ZH->EN)
-const DISH_NOTES_BILINGUAL = (() => {
-  const p = path.join(__dirname, 'dishNotesBilingual.json')
-  return fs.existsSync(p) ? JSON.parse(fs.readFileSync(p, 'utf8')) : { notesZh: {}, tipsEn: {} }
-})()
-
-// Supplement bilingual English names for dishes & venues missing English in source JSON
-const BILINGUAL_NAMES_MAP = (() => {
-  const mapPath = path.join(__dirname, 'bilingualNamesMap.json')
-  if (fs.existsSync(mapPath)) {
-    return JSON.parse(fs.readFileSync(mapPath, 'utf8'))
-  }
-  return { dishes: {}, venues: {} }
-})()
-
 function resolveDataDir() {
   if (process.env.CATALOG_DATA_DIR && fs.existsSync(process.env.CATALOG_DATA_DIR)) {
     return process.env.CATALOG_DATA_DIR
@@ -147,7 +124,7 @@ function makeReason(ruleId, ruleType, status, messageZh, messageEn, extra = {}) 
   return { ruleId, ruleType, status, messageZh, messageEn, ...extra }
 }
 
-function parseCriteria(profile, options = {}, religionTaboosById = null) {
+function parseCriteria(profile, options = {}, religionTaboosById = null, merchant = false) {
   const paused = new Set(Array.isArray(options.pausedNeeds) ? options.pausedNeeds : [])
   const extras = Array.isArray(options.extras) ? options.extras : []
   const answers = profile?.answers || {}
@@ -180,6 +157,7 @@ function parseCriteria(profile, options = {}, religionTaboosById = null) {
   let requiredVenueType = undefined
   const requiredChecks = []
   const excludedTags = new Set()
+  let needsPorkScope = false
   const allergenKeys = new Map() // core14_key -> { key, tags, zh, en }
   const customUnresolved = []
   const customTags = new Set()
@@ -201,7 +179,10 @@ function parseCriteria(profile, options = {}, religionTaboosById = null) {
       if (!paused.has('kitchen:meat_dairy_separation')) requiredChecks.push('meat_dairy_separation')
     } else if (s === '不吃猪肉') {
       if (!paused.has('exclude:pork') && !paused.has('exclude:pork_origin')) {
-        if (porkDetails.includes('只避开猪肉本身') && porkDetails.length === 1) {
+        if (merchant) {
+          excludedTags.add('pork')
+          needsPorkScope = !porkDetails.length || porkDetails.includes('范围不确定，需再确认')
+        } else if (porkDetails.includes('只避开猪肉本身') && porkDetails.length === 1) {
           excludedTags.add('pork')
         } else {
           PORK_ALL_TAGS.forEach(t => excludedTags.add(t))
@@ -426,12 +407,43 @@ function parseCriteria(profile, options = {}, religionTaboosById = null) {
     religionCertRules,
     allergyUncertain: allergyUncertain && !paused.has('allergen:uncertain'),
     customUnresolved, customTags, checkContact,
+    ...(merchant ? { needsPorkScope } : {}),
+  }
+}
+
+async function *venueLines(file) {
+  const lines = readline.createInterface({ input:fs.createReadStream(file, { encoding:'utf8' }), crlfDelay:Infinity })
+  for await (const line of lines) if (line.trim()) yield JSON.parse(line)
+}
+
+async function readLocalCatalog(dir) {
+  const read = async file => JSON.parse(await fs.promises.readFile(file,'utf8'))
+  const optional = async (file, fallback) => fs.existsSync(file) ? read(file) : fallback
+  const bundled = path.join(dir,'rules')
+  const rules = fs.existsSync(bundled) ? bundled : path.resolve(dir,'..','rules')
+  const wantFull = process.env.CATALOG_VENUE_SET === 'complete_all' || process.env.USE_FULL_VENUE_CATALOG === '1'
+  const prototype = path.join(dir,'gz_venues_prototype_demo.jsonl')
+  const index = path.join(dir,'dish_to_prototype_demo_venues_index.json')
+  const demo = !wantFull && fs.existsSync(prototype) && fs.existsSync(index)
+  const inverse = await read(demo ? index : path.join(dir,'dish_to_complete_venues_index.json'))
+  return {
+    mode:demo ? 'prototype_demo' : 'complete_all',
+    venues:venueLines(demo ? prototype : path.join(dir,'gz_venues_complete_all.jsonl')),
+    dishes:(await read(path.join(dir,'gz_dishes_for_complete_venues.json'))).dishes,
+    inverse:new Map(Object.entries(inverse.by_dish_id || {}).map(([id,row])=>[id,row.venue_ids || []])),
+    taxonomy:await optional(path.join(rules,'atomic_tags_taxonomy.json'),{}),
+    religion:await optional(path.join(rules,'religion_filters.json'),null),
+    images:await optional(path.join(__dirname,'dishImagesMap.json'),{}),
+    notes:await optional(path.join(__dirname,'dishNotesBilingual.json'),{}),
+    names:await optional(path.join(__dirname,'bilingualNamesMap.json'),{}),
+    ingredientNames:require('../src/data/ingredientNames.json'),
   }
 }
 
 class CatalogStore {
-  constructor(dataDir) {
-    this.dataDir = dataDir || resolveDataDir()
+  constructor(dataDir, localMenu, loadCatalog) {
+    this.localMenu = localMenu
+    this.loadCatalog = loadCatalog || (() => readLocalCatalog(dataDir || resolveDataDir()))
     this.readyPromise = null
     this.venues = []
     this.venuesById = new Map()
@@ -439,6 +451,7 @@ class CatalogStore {
     this.dishesById = new Map()
     this.dishToVenueIds = new Map()
     this.tagLabels = new Map()
+    this.tagDefinitions = {}
     this.religionFilters = null
     this.religionTaboosById = new Map()
     this.meta = null
@@ -454,31 +467,31 @@ class CatalogStore {
   async _load() {
     const start = Date.now()
 
-    // 1. Load atomic tag labels + 7-religion two-level filter rules
-    const bundledRulesDir = path.join(this.dataDir, 'rules')
-    const rulesDir = fs.existsSync(bundledRulesDir) ? bundledRulesDir : path.resolve(this.dataDir, '..', 'rules')
-    const rulesTaxonomy = path.join(rulesDir, 'atomic_tags_taxonomy.json')
-    if (fs.existsSync(rulesTaxonomy)) {
-      const tax = JSON.parse(await fs.promises.readFile(rulesTaxonomy, 'utf8'))
-      for (const [id, info] of Object.entries(tax.tags || {})) {
-        this.tagLabels.set(id, { zh: info.zh || id, en: info.en || id.replaceAll('_', ' ') })
-      }
+    const source = await this.loadCatalog().catch(error => {
+      // A connection failure before indexing is safe to retry on the next request.
+      this.readyPromise = null
+      throw error
+    })
+    this.images = source.images
+    this.notes = source.notes
+    this.ingredientNames = source.ingredientNames
+    this.venueDatasetMode = source.mode || 'prototype_demo'
+    this.dishToVenueIds = source.inverse
+    // Lens needs aliases and parent tags from the same release as the recipes.
+    this.tagDefinitions = source.taxonomy.tags || {}
+    for (const [id, info] of Object.entries(this.tagDefinitions)) {
+      this.tagLabels.set(id, { zh: info.zh || id, en: info.en || id.replaceAll('_', ' ') })
     }
-    const religionRulesPath = path.join(rulesDir, 'religion_filters.json')
-    if (fs.existsSync(religionRulesPath)) {
-      this.religionFilters = JSON.parse(await fs.promises.readFile(religionRulesPath, 'utf8'))
-      for (const rel of this.religionFilters.religions || []) {
-        for (const tb of rel.taboos || []) {
-          this.religionTaboosById.set(tb.id, { ...tb, religionId: rel.id })
-        }
+    this.religionFilters = source.religion
+    for (const rel of this.religionFilters?.religions || []) {
+      for (const tb of rel.taboos || []) {
+        this.religionTaboosById.set(tb.id, { ...tb, religionId: rel.id })
       }
     }
 
-    // 2. Load linked dishes
-    const dishesRaw = JSON.parse(await fs.promises.readFile(path.join(this.dataDir, 'gz_dishes_for_complete_venues.json'), 'utf8'))
-    for (const d of dishesRaw.dishes) {
-      if (d.names && !d.names.en_canonical && BILINGUAL_NAMES_MAP.dishes?.[d.dish_id]) {
-        d.names.en_canonical = BILINGUAL_NAMES_MAP.dishes[d.dish_id]
+    for (const d of source.dishes) {
+      if (d.names && !d.names.en_canonical && source.names.dishes?.[d.dish_id]) {
+        d.names.en_canonical = source.names.dishes[d.dish_id]
       }
       const exp = d.atomic_facts?.expanded_tags_by_status || {}
       d._confirmed = new Set(exp.confirmed || [])
@@ -489,34 +502,11 @@ class CatalogStore {
       this.dishesById.set(d.dish_id, d)
     }
 
-    // 3. Decide venue dataset mode: default to prototype_demo (1,204 curated-threshold venues)
-    //    Set CATALOG_VENUE_SET=complete_all or USE_FULL_VENUE_CATALOG=1 to switch back to all 14,201 venues.
-    const wantFull = process.env.CATALOG_VENUE_SET === 'complete_all' || process.env.USE_FULL_VENUE_CATALOG === '1'
-    const protoVenuesPath = path.join(this.dataDir, 'gz_venues_prototype_demo.jsonl')
-    const protoIndexPath = path.join(this.dataDir, 'dish_to_prototype_demo_venues_index.json')
-    const usePrototypeDemo = !wantFull && fs.existsSync(protoVenuesPath) && fs.existsSync(protoIndexPath)
-    const venuesFile = usePrototypeDemo ? protoVenuesPath : path.join(this.dataDir, 'gz_venues_complete_all.jsonl')
-    const indexFile = usePrototypeDemo ? protoIndexPath : path.join(this.dataDir, 'dish_to_complete_venues_index.json')
-    this.venueDatasetMode = usePrototypeDemo ? 'prototype_demo' : 'complete_all'
-
-    // Load dish -> venue IDs inverted index matching active venue dataset
-    const invRaw = JSON.parse(await fs.promises.readFile(indexFile, 'utf8'))
-    for (const [did, entry] of Object.entries(invRaw.by_dish_id || {})) {
-      this.dishToVenueIds.set(did, entry.venue_ids || [])
-    }
-
-    // 4. Stream-load active venue dataset
-    const rl = readline.createInterface({
-      input: fs.createReadStream(venuesFile, { encoding: 'utf8' }),
-      crlfDelay: Infinity,
-    })
     const districtCounts = {}
     const cuisineCounts = {}
-    for await (const line of rl) {
-      if (!line.trim()) continue
-      const v = JSON.parse(line)
-      if (v.names && !v.names.en && BILINGUAL_NAMES_MAP.venues?.[v.venue_id]) {
-        v.names.en = BILINGUAL_NAMES_MAP.venues[v.venue_id]
+    for await (const v of source.venues) {
+      if (v.names && !v.names.en && source.names.venues?.[v.venue_id]) {
+        v.names.en = source.names.venues[v.venue_id]
       }
       this.venues.push(v)
       this.venuesById.set(v.venue_id, v)
@@ -528,11 +518,12 @@ class CatalogStore {
 
     this.meta = {
       loadedInMs: Date.now() - start,
+      ...(source.id && { catalogSource:'postgres', catalogRelease:source.id }),
       venueDatasetMode: this.venueDatasetMode,
       defaultLocation: CANTON_TOWER,
       totalVenues: this.venues.length,
       totalDishes: this.dishes.length,
-      verifiedImageDishCount: Object.keys(VERIFIED_DISH_IMAGES).filter(id => this.dishesById.has(id)).length,
+      verifiedImageDishCount: Object.keys(this.images).filter(id => this.dishesById.has(id)).length,
       religionFilters: this.religionFilters,
       radiusOptionsKm: [1, 3, 5, 10, null],
       defaultRadiusKm: 3,
@@ -1136,7 +1127,7 @@ class CatalogStore {
       dishId: dish.dish_id,
       nameZh: dish.names.zh_canonical,
       nameEn: (dish.names.en_canonical || '').trim() || dish.names.zh_canonical,
-      dishImage: VERIFIED_DISH_IMAGES[dish.dish_id] || null,
+      dishImage: this.images[dish.dish_id] || null,
       dishCategory: dish.dish_category,
       menuCategory: dish.menu_category,
       servingTemperature: dish.serving_temperature,
@@ -1154,7 +1145,7 @@ class CatalogStore {
       },
       cookingMethods: dish.sensory_profile?.cooking_methods || [],
       flavorBridgeNotes: dish.sensory_profile?.flavor_bridge_notes || '',
-      flavorBridgeNotesZh: DISH_NOTES_BILINGUAL.notesZh?.[dish.dish_id] || '',
+      flavorBridgeNotesZh: this.notes.notesZh?.[dish.dish_id] || '',
       taggingLayer: dish.audit_meta?.tagging_layer || 'C_title_and_kitchen_prior',
       confidenceGrade: dish.audit_meta?.confidence_grade || '',
       recipePriorN: dish.audit_meta?.recipe_prior_n || 0,
@@ -1206,7 +1197,7 @@ class CatalogStore {
       dishId: dish.dish_id,
       nameZh: dish.names.zh_canonical,
       nameEn: (dish.names.en_canonical || '').trim() || dish.names.zh_canonical,
-      dishImage: VERIFIED_DISH_IMAGES[dish.dish_id] || null,
+      dishImage: this.images[dish.dish_id] || null,
       aliases: dish.names.raw_menu_aliases || [],
       dishCategory: dish.dish_category,
       menuCategory: dish.menu_category,
@@ -1227,7 +1218,7 @@ class CatalogStore {
       cookingMethods: dish.sensory_profile?.cooking_methods || [],
       textures: dish.sensory_profile?.textures || [],
       flavorBridgeNotes: dish.sensory_profile?.flavor_bridge_notes || '',
-      flavorBridgeNotesZh: DISH_NOTES_BILINGUAL.notesZh?.[dish.dish_id] || '',
+      flavorBridgeNotesZh: this.notes.notesZh?.[dish.dish_id] || '',
       factEntries,
       confirmedTags: (exp.confirmed || []).map(t => ({ id: t, ...this.tagLabel(t) })),
       likelyHiddenTags: (exp.likely_hidden || []).map(t => ({ id: t, ...this.tagLabel(t) })),
@@ -1235,7 +1226,7 @@ class CatalogStore {
       vegetarianCompatibility: dish.derived_classifications?.vegetarian_compatibility || {},
       religionStatus: dish.derived_classifications?.religion_taboo_hits?.by_religion_default_status || {},
       actionableTipsZh: dish.derived_classifications?.actionable_dining_tips_zh || [],
-      actionableTipsEn: DISH_NOTES_BILINGUAL.tipsEn?.[dish.dish_id] || [],
+      actionableTipsEn: this.notes.tipsEn?.[dish.dish_id] || [],
       taggingLayer: dish.audit_meta?.tagging_layer || '',
       confidenceGrade: dish.audit_meta?.confidence_grade || '',
       recipePriorN: dish.audit_meta?.recipe_prior_n || 0,
@@ -1246,7 +1237,7 @@ class CatalogStore {
     }
   }
 
-  async queryVenues(body = {}) {
+  async queryVenues(body = {}, fullCatalog = false) {
     await this.ensureLoaded()
     const lat = Number.isFinite(Number(body.lat)) ? Number(body.lat) : CANTON_TOWER.latWgs84
     const lon = Number.isFinite(Number(body.lon)) ? Number(body.lon) : CANTON_TOWER.lonWgs84
@@ -1284,6 +1275,7 @@ class CatalogStore {
 
       const cuisineId = v.path_a_venue_identity?.cuisine_signage_primary || 'other_dining'
       if (cuisines.size > 0 && !cuisines.has(cuisineId)) continue
+      if (fullCatalog && body.excludedCuisines?.includes(cuisineId)) continue
 
       if (Array.isArray(body.districts) && body.districts.length && !body.districts.includes(v.location.district)) continue
       if (homeCountry) {
@@ -1328,7 +1320,7 @@ class CatalogStore {
       target = matched
     }
 
-    const page = target.slice(offset, offset + limit).map(({ v, ev, dist }) => this.formatVenueSummary(v, ev, dist))
+    const page = (fullCatalog ? target : target.slice(offset, offset + limit)).map(({ v, ev, dist }) => this.formatVenueSummary(v, ev, dist))
 
     return {
       criteria: { mode: criteria.mode, requiredCertifications: criteria.requiredCertifications, requiredVenueType: criteria.requiredVenueType },
@@ -1346,6 +1338,10 @@ class CatalogStore {
 
   async getVenueDetail(venueId, body = {}) {
     await this.ensureLoaded()
+    if (this.localMenu && venueId === merchantId) {
+      const criteria = parseCriteria(body.profile, body, this.religionTaboosById, true)
+      return merchantVenue(this, await this.localMenu.read(), criteria)
+    }
     const v = this.venuesById.get(venueId)
     if (!v) return null
 
@@ -1403,7 +1399,7 @@ class CatalogStore {
     }
   }
 
-  async queryDishes(body = {}) {
+  async queryDishes(body = {}, fullCatalog = false) {
     await this.ensureLoaded()
     const lat = Number.isFinite(Number(body.lat)) ? Number(body.lat) : CANTON_TOWER.latWgs84
     const lon = Number.isFinite(Number(body.lon)) ? Number(body.lon) : CANTON_TOWER.lonWgs84
@@ -1437,6 +1433,7 @@ class CatalogStore {
       if (radiusMeters !== null && dist > radiusMeters) continue
       const cuisineId = v.path_a_venue_identity?.cuisine_signage_primary || 'other_dining'
       if (cuisines.size > 0 && !cuisines.has(cuisineId)) continue
+      if (fullCatalog && body.excludedCuisines?.includes(cuisineId)) continue
 
       const checks = this.venueRequirements(v, criteria)
       if (!checks.conflicts.length) venueDistMap.set(v.venue_id, { v, dist, checks })
@@ -1449,7 +1446,7 @@ class CatalogStore {
 
     const dishFilters = { cookingMethods: Array.isArray(body.cookingMethods) ? body.cookingMethods : [], menuCategories, intensity, flavorPreferences, spiciness }
     for (const d of this.dishes) {
-      if (onlyWithVerifiedImage && !VERIFIED_DISH_IMAGES[d.dish_id]) continue
+      if (onlyWithVerifiedImage && !this.images[d.dish_id]) continue
       if (!this.matchesDishFilters(d, dishFilters)) continue
 
       if (search) {
@@ -1513,7 +1510,7 @@ class CatalogStore {
       target = matched
     }
 
-    const page = target.slice(offset, offset + limit).map(({ d, ev, nearest, nearestDist, nearbyCount }) =>
+    const page = (fullCatalog ? target : target.slice(offset, offset + limit)).map(({ d, ev, nearest, nearestDist, nearbyCount }) =>
       this.formatDishCard(d, ev, nearest, nearestDist, nearbyCount)
     )
 
@@ -1532,6 +1529,12 @@ class CatalogStore {
 
   async getDishDetail(dishId, body = {}) {
     await this.ensureLoaded()
+    if (this.localMenu && dishId.startsWith(merchantDishPrefix)) {
+      const detail = await this.getVenueDetail(merchantId, body)
+      const dish = detail.dishes.find(d => d.dishId === dishId)
+      return dish ? { dish, revision:detail.revision, nearbyVenues:[],
+        servingCounts:{inRadius:0,cityWide:1,showingFallbackCityWide:false} } : null
+    }
     const d = this.dishesById.get(dishId)
     if (!d) return null
 

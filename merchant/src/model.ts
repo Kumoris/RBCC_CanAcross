@@ -55,6 +55,7 @@ export type Dish = {
  textReview?:TextReview
  demo?:boolean
 }
+export const dishPhoto=(dish:Dish)=>dish.input.photo || dish.image || null
 export const uid=()=>crypto.randomUUID?.() ?? Math.random().toString(36).slice(2)+Date.now().toString(36)
 export const blankDish=():Dish=>({id:uid(),nameZh:'',nameEn:'',price:'',category:'other',input:{},details:{},status:'draft'})
 export type DishProps = {

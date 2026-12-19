@@ -3,7 +3,9 @@ import { Link, useLocation, useParams } from 'react-router-dom'
 import { ArrowLeft, BookOpen, ChevronRight, CircleHelp, Clock, Info, Languages, MapPin, Phone, ShieldCheck, ShieldX, Store } from 'lucide-react'
 import { isRecipeMatch, forStaff } from '../taste-of-home/recipePreview'
 import { RecipeMatchNotice } from '../taste-of-home/RecipeMatchNotice'
-import type { Ingredient, MatchingResult, RestaurantResult } from '../matching'
+import type { Ingredient, RestaurantResult } from '../matching'
+import type { TasteMatches } from '../taste-of-home/dining'
+import { diningTier } from '../taste-of-home/restaurantResults'
 import { communicationData, type CommunicationSlot } from './communication'
 import { findRestaurant, VenuePhoto, ReasonList, reasons, restaurantName, venueMeta } from './presentation'
 import { RestaurantFacts } from './RestaurantFacts'
@@ -16,7 +18,7 @@ import type { Profile } from '../profile/guide'
 
 type Props = {
   profile?: Profile
-  result: MatchingResult
+  result: TasteMatches
   ingredients?: Ingredient[]
   userId: string
   day: string
@@ -41,7 +43,7 @@ function MatchSummary({ venue, result, zh, userId }: Pick<Props, 'result' | 'zh'
     <h2><Icon size={22} />{title}</h2>
     {mode === 'unrestricted' && <p>{zh ? '您未设置特殊饮食限制。' : 'No dietary restrictions selected.'}</p>}
     {mode !== 'browse' && <ReasonList checks={reasons(venue, zh)} zh={zh} count={venue.matchedDishCount} />}
-    <RecipeMatchNotice item={venue} zh={zh} />
+    <RecipeMatchNotice item={venue} zh={zh} alternative={diningTier(venue, result) === 'alternative' ? result.dining : undefined} />
     <Link to="/settings" state={{ fromRestaurant: true }} onClick={() => window.scrollTo(0, 0)}>
       {userId === 'mine' ? zh ? '修改饮食偏好' : 'Edit dietary preferences'
         : zh ? '查看演示用户偏好' : 'View demo preferences'}<ChevronRight size={16} />
@@ -83,6 +85,7 @@ export function RestaurantDetails({ profile, result, userId, day, zh, back, swit
   const menuKey = JSON.stringify([r.id, userId, result.criteria.mode, venue.dishes.map(item => [item.dishId, item.status])])
   const content = desktop ? (
     <DesktopRestaurant key={menuKey} venue={venue} criteria={result.criteria} dictionary={dictionary}
+      alternative={diningTier(venue, result) === 'alternative' ? result.dining : undefined}
       profile={profile} userId={userId} day={day} zh={zh} back={back} backText={backText}
       language={language} communicationSlot={communicationSlot} />
   ) : <>

@@ -5,8 +5,15 @@ const path = require('node:path')
 const { randomUUID } = require('node:crypto')
 const { parseProfile } = require('../src/profile/document.js')
 const { CatalogStore } = require('./catalogStore.cjs')
+const { createLocalMenu, handleLocalMenu } = require('./localMenuStore.cjs')
+const { createPool } = require('./database/connection.cjs')
+const { createDatabaseMenu } = require('./database/menu.cjs')
+const { readCatalog, serveCatalogImage } = require('./database/catalog.cjs')
 const { createTasteCatalogHandler } = require('./tasteCatalog.cjs')
 const { createInterpretHandler } = require('./ai/dietaryParser.mjs')
+
+const { createScanHandler } = require('./ai/scanAnalyzer.mjs')
+const { createMatchHandler } = require('./ai/scanMatching.mjs')
 
 const dataFile = path.join(__dirname, 'data', 'current-profile.json')
 
@@ -38,17 +45,28 @@ async function readJsonBody(req, maxBytes = 512 * 1024) {
   }
 }
 
-// One shared prototype slot + local Guangzhou real catalog & distance query engine.
-function createProfileServer(file = dataFile, catalogDir = process.env.CATALOG_DATA_DIR, aiOptions) {
+// The visitor profile stays local even when the public catalog uses Supabase.
+function createProfileServer(file = dataFile, catalogDir = process.env.CATALOG_DATA_DIR, aiOptions, localOptions) {
   const interpret = createInterpretHandler({ readJsonBody, respond }, aiOptions)
   const { searchTask } = require('./ai/searchIntent.mjs')
+  const { createCatalogAgent } = require('./ai/catalogAgent.mjs')
   const interpretSearch = createInterpretHandler({ readJsonBody, respond }, aiOptions, searchTask)
   let pending = Promise.resolve()
-  const store = new CatalogStore(catalogDir)
+  const pool = localOptions?.pool
+  const hosted = localOptions?.hosted
+  const demo = localOptions?.demo
+  // Gate the shared store itself, including catalog venue and dish lookups.
+  const localMenu = hosted && !demo ? undefined : pool ? createDatabaseMenu(pool)
+    : localOptions?.directory && createLocalMenu(localOptions.directory)
+  const store = new CatalogStore(catalogDir, localMenu, pool ? () => readCatalog(pool) : undefined)
+  const scan = createScanHandler(respond, aiOptions)
+  const match = createMatchHandler(store, readJsonBody, respond)
+  const searchChat = createInterpretHandler({ readJsonBody, respond }, aiOptions, createCatalogAgent(store))
   const tasteCatalog = createTasteCatalogHandler(store)
   // Pre-warm catalog in the background so first request is instant.
-  store.ensureLoaded().catch(err => {
-    console.error('[catalog] Failed to load Guangzhou catalog:', err.message)
+  const ready = store.ensureLoaded()
+  ready.catch(err => {
+    console.error('[catalog] Failed to load Guangzhou catalog:', pool ? err.code || 'Check npm run db:check' : err.message)
   })
 
   function commit(write) {
@@ -63,12 +81,33 @@ function createProfileServer(file = dataFile, catalogDir = process.env.CATALOG_D
     const pathname = parsedUrl.pathname
 
     try {
+      if (req.method === 'GET' && pathname === '/api/health') return respond(res,200,{ok:true})
+      if (req.method === 'GET' && pathname === '/api/ready') {
+        const meta = await store.ensureLoaded()
+        if (pool && meta.catalogSource !== 'postgres') return respond(res,503,{ok:false})
+        if (localMenu?.version) await localMenu.version()
+        else if (pool) await pool.query('select 1')
+        return respond(res,200,{ok:true,storage:pool?'postgres':'file',publicMenu:!!demo,
+          catalogRelease:meta.catalogRelease,commit:process.env.RAILWAY_GIT_COMMIT_SHA})
+      }
+      if (pathname === '/api/v1/scan/analyze') return await scan(req, res)
+      if (pathname === '/api/v1/scan/match') return await match(req, res)
+      if (pool && req.method === 'GET') {
+        const image = /^\/api\/v1\/catalog\/images\/([a-f0-9]{64})\.webp$/.exec(pathname)
+        if (image) return await serveCatalogImage(pool,image[1],res)
+      }
+      const localPath = '/api/v1/local-menu'
+      if (localMenu && (pathname === localPath || pathname.startsWith(localPath + '/'))) {
+        return await handleLocalMenu(localMenu, pathname.slice(localPath.length), req, res, respond, readJsonBody, demo)
+      }
+      if (pathname === '/api/v1/search/chat') return await searchChat(req, res)
       if (pathname === '/api/v1/search/interpret') return await interpretSearch(req, res)
       if (req.url === '/api/v1/dietary/interpret') return await interpret(req, res)
       if (pathname === '/api/v1/taste-of-home/catalog' && req.method === 'GET') return await tasteCatalog(req, res)
 
       // ---- 1. Profile CRUD (/api/v1/profile) ----
       if (pathname === '/api/v1/profile') {
+        if (hosted) return respond(res,404,{error:'Browser profiles only'})
         if (req.method === 'GET') {
           await pending
           const data = await fs.readFile(file, 'utf8').catch(error => {
@@ -113,7 +152,7 @@ function createProfileServer(file = dataFile, catalogDir = process.env.CATALOG_D
       // ---- 2. Real Guangzhou Catalog & Distance Query API (/api/v1/catalog/*) ----
       if (pathname === '/api/v1/catalog/meta' && req.method === 'GET') {
         const meta = await store.ensureLoaded()
-        return respond(res, 200, meta)
+        return respond(res, 200, demo ? {...meta,publicMenu:true} : meta)
       }
 
       if (pathname === '/api/v1/catalog/venues/query' && req.method === 'POST') {
@@ -155,17 +194,32 @@ function createProfileServer(file = dataFile, catalogDir = process.env.CATALOG_D
       return respond(res, 404, { error: 'Not found' })
     } catch (err) {
       if (err && err.statusCode) return respond(res, err.statusCode, { error: err.message })
+      if (pool) {
+        console.error('[server] Request failed', pathname, err.code || 'unavailable')
+        return respond(res, 503, { error: 'Service unavailable' })
+      }
       console.error('[server] Error handling', pathname, err)
       return respond(res, 500, { error: 'Server error' })
     }
   })
+  server.catalogReady = ready
   return attachSpeech(server)
 }
 
-module.exports = { createProfileServer, attachSpeech }
+function configuredServer(localOptions) {
+  if (process.env.CANACROSS_STORAGE !== 'supabase') {
+    return createProfileServer(process.env.PROFILE_FILE, undefined, undefined, localOptions)
+  }
+  const pool = createPool()
+  const server = createProfileServer(process.env.PROFILE_FILE, undefined, undefined, {...localOptions,pool})
+  server.once('close', () => pool.end())
+  return server
+}
+
+module.exports = { createProfileServer, configuredServer, attachSpeech }
 if (require.main === module) {
   const port = Number(process.env.PROFILE_PORT || 3010)
-  createProfileServer(process.env.PROFILE_FILE).listen(port, '127.0.0.1', () => {
+  configuredServer().listen(port, '127.0.0.1', () => {
     console.log('Beyond the Menu API listening on http://127.0.0.1:' + port)
   })
 }

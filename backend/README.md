@@ -1,6 +1,6 @@
 # DiningProfile 2.0.0
 
-The Node service stores one shared demo document in `backend/data/current-profile.json`. It is created on first save and replaced atomically. Clearing the profile deletes the document. No database, login or per-visitor isolation is provided. Run on a trusted demo machine with fictional data. Keep runtime files out of Git.
+The Node service stores one shared demo document in `backend/data/current-profile.json` by default. It is created on first save and replaced atomically. Clearing the profile deletes the document. This document stays local even with the [Supabase catalog and published menu](../docs/supabase.md). There is no login or per-visitor isolation. Run on a trusted demo machine with fictional data. Keep runtime files out of Git.
 
 ## Run
 

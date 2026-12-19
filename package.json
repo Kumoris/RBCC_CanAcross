@@ -5,6 +5,15 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
+    "dev:menu": "LOCAL_MENU_ENABLED=1 PROFILE_FILE=backend/data/local-menu-demo/profile.json vite --host 127.0.0.1 --port 5173 --strictPort",
+    "dev:supabase": "CANACROSS_STORAGE=supabase PROFILE_FILE=backend/data/local-menu-demo/profile.json node --env-file-if-exists=.env.local ./node_modules/vite/bin/vite.js --host 127.0.0.1 --port 5173 --strictPort",
+    "db:source": "node scripts/catalog-source.cjs",
+    "db:check": "node --env-file-if-exists=.env.local scripts/catalog-db.cjs check",
+    "db:import": "node --env-file-if-exists=.env.local scripts/catalog-db.cjs import",
+    "db:verify": "node --env-file-if-exists=.env.local scripts/catalog-db.cjs verify",
+    "db:import-published": "node --env-file-if-exists=.env.local scripts/import-published.cjs",
+    "test:menu": "node scripts/check-local-menu.mjs",
+    "test:postgres": "node scripts/check-postgres.cjs",
     "build": "tsc --noEmit && vite build && vite build --ssr merchant/server/deepseek.ts --outDir backend/merchant-dist",
     "build:merchant": "npm --prefix merchant run build && node -e \"require('node:fs').copyFileSync('merchant/CanAcross-Merchant.html','public/landing/merchant.html')\"",
     "preview": "vite preview",
@@ -16,11 +25,14 @@
     "@fontsource-variable/fraunces": "^5.2.5",
     "country-flag-icons": "^1.6.20",
     "lucide-react": "^0.577.0",
+    "pg": "^8.23.1",
     "react": "^19.2.0",
     "react-dom": "^19.2.0",
     "react-router-dom": "^7.13.0",
+    "sharp": "^0.35.6",
     "sirv": "^3.0.2",
-    "ws": "^8.23.3"
+    "ws": "^8.23.3",
+    "zod": "^4.6.7"
   },
   "devDependencies": {
     "@tailwindcss/vite": "^4.2.0",

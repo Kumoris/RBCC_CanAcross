@@ -1,13 +1,13 @@
 import { useRef, useState } from 'react'
 import { ChevronDown, ChevronRight, ClipboardList, Search, X } from 'lucide-react'
-import type { DishDetailRecord, TasteTags, VenueDetailResponse } from '../api/catalogApi'
+import type { DishDetailRecord, PublishedVenueResponse, TasteTags, VenueDetailResponse } from '../api/catalogApi'
 import { Photo, statusIcon, statusName } from '../restaurant/presentation'
 
 const previewSize = 6
 const groups = ['all', 'MATCHED', 'NEEDS_CONFIRMATION', 'EXCLUDED'] as const
 type Group = typeof groups[number]
 type Props = {
-  detail: VenueDetailResponse
+  detail: VenueDetailResponse | PublishedVenueResponse
   zh: boolean
   onSelect: (dish: DishDetailRecord) => void
 }
@@ -16,6 +16,7 @@ export type MenuRow = Pick<DishDetailRecord, 'dishId' | 'nameEn' | 'nameZh' | 's
   image?: string
   price?: string | number
   description: string
+  statusLabel?: string
   reason?: string
   select: () => void
 }
@@ -54,7 +55,7 @@ function MenuItem({ dish, zh, restricted }: { dish: MenuRow; zh: boolean; restri
         {restricted && <span className="venue-check">
           <Icon size={16} aria-hidden="true" />
           <span>
-            <b>{statusName(status, zh)}</b>
+            <b>{dish.statusLabel ?? statusName(status, zh)}</b>
             {dish.reason && ' · ' + dish.reason}
           </span>
         </span>}
@@ -67,16 +68,22 @@ function MenuItem({ dish, zh, restricted }: { dish: MenuRow; zh: boolean; restri
 export function CatalogVenueMenu({ detail, zh, onSelect }: Props) {
   const dishes = detail.dishes.map(dish => {
     const reason = dish.conflicts[0] ?? dish.pendingChecks[0]
+    const merchant = dish.source === 'merchant'
     return {
       dishId: dish.dishId, nameEn: dish.nameEn, nameZh: dish.nameZh, status: dish.status,
-      image: dish.dishImage ?? undefined, description: tasteDescription(dish.tasteTags, zh),
-      reason: dish.status === 'MATCHED'
+      price: dish.dishPriceRmb == null ? undefined : '¥' + dish.dishPriceRmb.toFixed(2),
+      image: dish.dishImage ?? undefined,
+      description: merchant ? dish.merchantFacts?.ingredients?.status === 'confirmed' ? dish.merchantFacts.ingredients.value : ''
+        : tasteDescription(dish.tasteTags, zh),
+      reason: merchant && dish.status === 'MATCHED' ? (zh ? '已核实信息未见冲突' : 'No conflict in verified facts')
+        : dish.status === 'MATCHED'
         ? (zh ? '参考配方符合要求，点单前请向门店核实。' : 'Based on the usual recipe. Confirm with staff.')
         : zh ? reason?.messageZh : reason?.messageEn,
       select: () => onSelect(dish),
     }
   })
-  return <DesktopMenu dishes={dishes} zh={zh} restricted={detail.criteria.mode === 'restricted'} />
+  return <DesktopMenu dishes={dishes} zh={zh} restricted={detail.criteria.mode === 'restricted'}
+    notice={'source' in detail && detail.source==='merchant' ? (zh?'商家发布 · 价格按份显示':'Published by the restaurant · Prices per serving') : undefined}/>
 }
 
 export function DesktopMenu({ dishes, zh, restricted, notice }: {

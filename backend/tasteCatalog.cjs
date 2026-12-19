@@ -1,8 +1,6 @@
 const { gzipSync } = require('node:zlib')
 const { CUISINE_META } = require('./catalogStore.cjs')
 const { specificNames, specificStatus } = require('./ai/catalogRules.mjs')
-const images = require('./dishImagesMap.json')
-const ingredientNames = require('../src/data/ingredientNames.json')
 
 // Only a projection of the Guangzhou source records. No location, user input,
 // Discover ranking, radius, diet verdicts or "image required" filter here.
@@ -19,7 +17,7 @@ const equivalents = new Map([
   ['animal_derived', 'animal_product'], ['five_pungent', 'allium'],
   ['cilantro_coriander', 'cilantro'], ['chili_pepper', 'chili'], ['lamb_mutton', 'lamb'],
 ])
-function ingredient(id, label) {
+function ingredient(id, label, ingredientNames) {
   const other = equivalents.get(id)
   const names = ingredientNames[id]
   // Catalog labels can include research notes and examples in parentheses.
@@ -28,7 +26,7 @@ function ingredient(id, label) {
   return { id, nameZh, nameEn, tags: other ? [id, other] : [id] }
 }
 
-function recipe(d) {
+function recipe(d, images) {
   const confirmed = new Set(d._confirmed)
   const possible = new Set(d._likely)
   for (const id of specificNames.keys()) {
@@ -83,9 +81,9 @@ function restaurant(v, menuIds) {
 }
 
 function buildTasteCatalog(store) {
-  const ingredients = [...store.tagLabels].map(([id, label]) => ingredient(id, label))
+  const ingredients = [...store.tagLabels].map(([id, label]) => ingredient(id, label, store.ingredientNames))
   for (const [id, label] of specificNames) {
-    if (!store.tagLabels.has(id)) ingredients.push(ingredient(id, label))
+    if (!store.tagLabels.has(id)) ingredients.push(ingredient(id, label, store.ingredientNames))
   }
   const recipes = new Map()
   const restaurants = store.venues.map(v => {
@@ -94,7 +92,7 @@ function buildTasteCatalog(store) {
       if (recipes.has(id)) continue
       const d = store.dishesById.get(id)
       if (!d) throw new Error('Missing Guangzhou menu reference ' + id)
-      recipes.set(id, recipe(d))
+      recipes.set(id, recipe(d, store.images))
     }
     return restaurant(v, menuIds)
   })

@@ -1,0 +1,66 @@
+{
+  "times": [
+    {
+      "revision": 1,
+      "action": "publish",
+      "ms": 1312
+    },
+    {
+      "revision": 2,
+      "action": "facts",
+      "ms": 1813
+    },
+    {
+      "revision": 3,
+      "action": "price",
+      "ms": 2313
+    },
+    {
+      "revision": 4,
+      "action": "unpublish",
+      "ms": 1812
+    },
+    {
+      "revision": 5,
+      "action": "publish",
+      "ms": 1810
+    },
+    {
+      "revision": 6,
+      "action": "facts",
+      "ms": 1810
+    },
+    {
+      "revision": 7,
+      "action": "price",
+      "ms": 1812
+    },
+    {
+      "revision": 8,
+      "action": "unpublish",
+      "ms": 2328
+    },
+    {
+      "revision": 9,
+      "action": "publish",
+      "ms": 1795
+    },
+    {
+      "revision": 10,
+      "action": "facts",
+      "ms": 2312
+    },
+    {
+      "revision": 11,
+      "action": "price",
+      "ms": 1829
+    },
+    {
+      "revision": 12,
+      "action": "unpublish",
+      "ms": 2311
+    }
+  ],
+  "maxMs": 2328,
+  "over5s": 0
+}

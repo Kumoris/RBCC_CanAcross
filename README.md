@@ -1,6 +1,6 @@
 # Beyond the Menu
 
-A mobile-first Guangzhou dining guide for demos and user testing. It uses a local Guangzhou catalog, bundled dish images and a single JSON file for the current personal profile.
+A mobile-first Guangzhou dining guide for demos and user testing. Choose the bundled catalog or the shared Supabase catalog and published menu. The current visitor profile stays in a local JSON file.
 
 这就是我们的 [CanAcross](https://canacross-web-production.up.railway.app/)。
 
@@ -15,6 +15,18 @@ npm run dev
 
 Open the URL printed by Vite. The profile API starts automatically. Run `npm test` for matching, profile and dietary card tests. Run `npm run build` followed by `npm run preview` to try the production bundle with the same API. This prototype is for one person at a time. Use fictional data only.
 
+## Railway menu demo
+
+After the reviewed deployment, follow [Railway configuration and verification](docs/supabase.md#railway). Sign in under **Menu**, open **Scan to view** on the merchant computer and scan the guest QR with a phone. Preview and confirm a saved dish, change its price and republish, then unpublish. The phone checks for updates while the page is visible.
+
+## Supabase two-window demo
+
+With the server connection in `.env.local` and the catalog imported, run `npm run dev:supabase`. Open [Merchant menu](http://127.0.0.1:5173/landing/merchant.html#/menu) and [Guest menu](http://127.0.0.1:5173/restaurants/GZ_M_RONGJI). Published items, photos and prices are shared through PostgreSQL. See [setup, verification and data boundaries](docs/supabase.md).
+
+## Local two-window menu demo
+
+After installing dependencies, run `npm run dev:menu` to start the opt-in local demo. Open [Merchant menu](http://127.0.0.1:5173/landing/merchant.html#/menu) and [Rong Ji Dim Sum](http://127.0.0.1:5173/restaurants/GZ_M_RONGJI) in separate windows. Publish a saved dish to see the guest view and dietary checks update. The demo uses a separate local menu and profile file. It leaves the Guangzhou recommendation indexes unchanged. See the [bilingual demo walkthrough and checks](docs/local-menu.md).
+
 ## Guide and Settings
 
 The [CanAcross questionnaire](src/onboarding/Onboarding.tsx) runs inside this app. The profile adapter can also import initialized answers from an existing `canacross.settings.v1` browser record.
@@ -25,6 +37,10 @@ The [CanAcross questionnaire](src/onboarding/Onboarding.tsx) runs inside this ap
 4. Try **I want light Cantonese food without pork.** in Search. Remove a preference chip to update the results. Voice input depends on browser support. Sentence interpretation covers a short list of [demo phrases](src/search/mockIntentParser.ts).
 
 The JSON API and integration examples are documented in the [backend guide](backend/README.md). The profile file stays out of Git. A static-only host can retain edits in the browser but needs the API for file storage.
+
+## Scan
+
+Open [CanAcross Lens](http://localhost:5173/scan) to photograph a menu or dish, upload an image or try a preloaded sample. Switch personas to compare the same dishes and use **Show to Staff** for bilingual questions. Check the [demo and configuration guide](docs/scan.md) before using live recognition.
 
 ## My Dietary Card
 

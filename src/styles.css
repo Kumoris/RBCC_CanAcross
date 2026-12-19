@@ -227,13 +227,15 @@ nav a {
   gap: 4px;
   height: var(--nav-height);
   flex: 1 1 0;
+  min-width: 0;
   max-width: 240px;
   color: #69746e;
   font-size: 12px;
   font-weight: 600;
 }
 nav a.active { color: var(--color-orange-ink); font-weight: 750; }
-nav a.active svg { stroke-width: 2.6; }
+nav a svg { width: 24px; height: 24px; stroke-width: 2; }
+@media (max-width: 360px) { nav a { font-size: 11px; } }
 dialog {
   position: fixed;
   margin: auto auto 0;
