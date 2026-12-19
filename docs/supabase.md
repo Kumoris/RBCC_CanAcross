@@ -43,7 +43,7 @@ Dockerfile 先构建商家 HTML，再构建主站及服务端。启动命令为 
 
 - [商家菜单](http://127.0.0.1:5173/landing/merchant.html#/menu) 显示「榕记点心 · 云端同步」。点「游客可见」可查当前公开清单。选一道已入库的菜，点「预览并发布」并核对内容，最后点「确认发布」。
 - [游客门店](http://127.0.0.1:5173/restaurants/GZ_M_RONGJI) 在窗口可见时每两秒查询菜单版本。改价、换图、更新食材或下架后，列表、详情和饮食判断一起刷新。查看[双窗口演示步骤](local-menu.md#现场操作)。
-- [目录元数据](http://127.0.0.1:5173/api/v1/catalog/meta) 的 `catalogSource` 为 `postgres`，`catalogRelease` 显示实际加载的 Git 提交。可以打开[来源分支新增门店](http://127.0.0.1:5173/restaurants/GZ_KOSHER_001)检查目录图片。
+- [目录元数据](http://127.0.0.1:5173/api/v1/catalog/meta) 的 `catalogSource` 为 `postgres`，`catalogRelease` 显示实际加载的 Git 提交。可以打开[含双皮奶的门店](http://127.0.0.1:5173/restaurants/GZ_04092)检查目录图片。
 
 商家工作区和游客端通过同一个 Node API 通信。可在多台开发机上使用同一 Supabase 项目，每台都需运行自己的回环地址服务。菜品草稿、AI 对话、录音、证件和门店资料草稿不会随发布写入 Supabase。游客画像保留在本机文件中。已发布的菜品名称、价格、事实及确认状态、照片和发布时间存入云端。上传照片按内容保存，内置样例使用资源路径。
 
@@ -66,10 +66,10 @@ SUPABASE_DB_CA_FILE=backend/data/prod-ca-2021.crt
 
 ## 首次导入或切换目录版本
 
-默认来源是 [tan8leddd/catalog-search-location 的 e3ba86a](https://github.com/Kumoris/RBCC_CanAcross/tree/e3ba86a8766a89bd33d58ab58d814c83cb41760e)。导入使用 Git 中的文件，工作树和数据库中的个人数据均不参与目录导入。浅克隆缺少提交时先获取来源分支。
+默认来源是 [main 的 ffb625c](https://github.com/Kumoris/RBCC_CanAcross/tree/ffb625cd237cd2db478b7badbe7f587d3550e25a)。导入使用 Git 中的文件，工作树和数据库中的个人数据均不参与目录导入。更新应用代码不会切换已部署的数据库。执行 `db:import` 前请核对目标环境与当前活动版本。
 
 ```sh
-git fetch origin tan8leddd/catalog-search-location
+git fetch origin ffb625cd237cd2db478b7badbe7f587d3550e25a
 npm run db:source
 npm run db:check
 npm run db:import
@@ -87,15 +87,17 @@ npm run dev:supabase
 
 打开 Table Editor，将 schema 切换到 `canacross`。底层表保留历史版本，查看最新目录请使用下表中的 `current_*` 视图。
 
-| 名称 | 用途 | e3ba86a 核对结果 |
+| 名称 | 用途 | ffb625c 导入预期 |
 | --- | --- | ---: |
-| `current_venues` | 广州餐厅 | 1,506 |
-| `current_dishes` | 标准菜品，保留未关联菜品 | 3,086 |
-| `current_venue_dishes` | 菜单关联与排序 | 15,922 |
-| `current_dishes.image_path` | 有图片映射的菜品 | 2,385 |
+| `current_venues` | 广州餐厅 | 1,204 |
+| `current_dishes` | 标准菜品，保留未关联菜品 | 3,165 |
+| `current_venue_dishes` | 菜单关联与排序 | 15,644 |
+| `current_dishes.image_path` | 有图片映射的菜品 | 246 |
 | `menus`、`published_dishes`、`published_photos` | 当前商家菜单版本、已发布菜品、上传照片 | 随发布变化 |
 
-2,388 道标准菜出现在至少一家餐厅菜单中。`documents` 保存原始头信息、清单、双语补充、规则及仓库内的示例数据。旧 CSV 只列出 1,204 家门店，旧菜品文件头仍写着 3,165。实际数量由 JSONL 和菜品数组逐条统计。分支未包含说明文档提到的 14,201 家底库。`image_paths` 保留当前版本的 2,389 个资源路径，包含示例餐厅与人物资源。`catalog_images` 按哈希复用图片。发布菜品的自传照片独立存储，最后一条公开引用消失后删除。
+2,425 道标准菜出现在至少一家餐厅菜单中。其余 740 条保留在标准菜谱库中。246 条图片映射中，白灼菜心（`GZ_DISH_3402`）没有关联餐厅，所以 Discover 在全广州、无饮食筛选时可展示 245 道菜。普通搜索和 Taste of Home 允许无图菜品。
+
+`documents` 保存原始头信息、清单、双语补充、规则及仓库内的示例数据。`image_paths` 保留 250 个资源路径，包含示例餐厅与人物资源。`catalog_images` 按哈希复用图片。发布菜品的自传照片独立存储，最后一条公开引用消失后删除。
 
 ```sql
 select id, counts from canacross.releases where active;

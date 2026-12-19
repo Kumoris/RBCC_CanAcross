@@ -370,6 +370,15 @@ describe('Public Guangzhou listings', () => {
     expect(rows.some(d => d.restaurantId === 'GZ_TOH_SALANDER_XIHUA' && d.nameZh === '羊肉汤')).toBe(true)
   })
 
+  it.each(['SALANDER_TERMINAL', 'SALANDER_XIHUA'])('links %s to the canonical lamb recipe while retaining its menu name', branch => {
+    const dish = data.dishes.find(d => d.restaurantId === 'GZ_TOH_' + branch && d.nameZh === '精品手抓肉')
+    expect(dish).toMatchObject({
+      ingredientEvidence: 'gz_standard_recipe', ingredientStatus: 'unknown',
+      menuEvidence: { catalogId: 'GZ_DISH_0218', catalogName: '手抓羊肉' },
+    })
+    expect(dish?.ingredients?.length).toBeGreaterThan(0)
+  })
+
   it('rejects different branches, preserves supplied menus and falls back if a recipe ID is reused', () => {
     const restaurant = data.restaurants.find(v => v.id === 'GZ_TOH_SILK_ROAD')!
     const template = data.dishes.find(d => d.id.endsWith('::GZ_DISH_0646'))!

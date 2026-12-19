@@ -64,7 +64,7 @@ export const publicMenus: PublicMenu[] = [
     entries: [
       gz('2453', '碎肉抓饭', 'Minced meat pilaf'),
       gz('1995', '新疆烤包子', 'Xinjiang baked buns'),
-      gz('1254', '精品手抓羊肉', 'Hand-served meat', '精品手抓肉'),
+      gz('0218', '手抓羊肉', 'Hand-served meat', '精品手抓肉'),
       gz('0155', '新疆炒米粉', 'Xinjiang stir-fried rice noodles'),
       ref('laghman', '过油肉拌面', 'Xinjiang noodles with stir-fried meat'),
       gz('1381', '椒麻鸡', 'Peppercorn chicken', '秘制椒麻鸡'),
@@ -165,7 +165,7 @@ export const publicMenus: PublicMenu[] = [
       gz('0155', '新疆炒米粉', 'Xinjiang stir-fried rice noodles'),
       gz('0037', '羊肉串', 'Lamb skewers'),
       gz('0331', '羊肉汤', 'Lamb soup'),
-      gz('1254', '精品手抓羊肉', 'Hand-served meat', '精品手抓肉'),
+      gz('0218', '手抓羊肉', 'Hand-served meat', '精品手抓肉'),
     ],
   },
   {

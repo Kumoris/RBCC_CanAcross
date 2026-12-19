@@ -5,9 +5,9 @@ const { tmpdir } = require('node:os')
 const { join } = require('node:path')
 const assert = require('node:assert/strict')
 
-// Pinned input from origin/tan8leddd/catalog-search-location, independent of
-// the checked-out code and of the owner's untracked demo data.
-const defaultCommit = 'e3ba86a8766a89bd33d58ab58d814c83cb41760e'
+// Pin the reviewed main catalog so import and verification use identical files regardless of
+// local edits or later branch updates.
+const defaultCommit = 'ffb625cd237cd2db478b7badbe7f587d3550e25a'
 const catalog = 'backend/catalog_data/'
 const fixtures = ['confidence','dietTemplates','dishes','ingredientNames','ingredients','religionFilters','restaurants','users']
 
@@ -78,8 +78,10 @@ function parseSource(root, commit) {
   }
   if (commit === defaultCommit) {
     assert.deepEqual([counts.venues, counts.dishes, counts.links, counts.linkedDishes, counts.mappedDishes],
-      [1506,3086,15922,2388,2385])
-    assert.deepEqual([counts.paths, counts.images], [2389,2324])
+      [1204,3165,15644,2425,246])
+    assert.deepEqual([counts.paths, counts.images], [250,250])
+    // Discover requires both an image and a serving venue.
+    assert.equal(Object.keys(imageMap).filter(id => reverse.has(id)).length, 245)
   }
   return { commit, venues, dishes, imageMap, documents, links, images, imagePaths, counts }
 }
