@@ -1,6 +1,43 @@
 # CanAcross 双端同步
 
-## 打开演示
+## Railway
+
+**上线顺序**　先让队友审核 PR，合入后确认 Railway 的 `canacross-web` 已部署该版本。旧版启用 Supabase 会只监听回环地址。请勿提前切换存储，也无需重新导入或迁移数据库。
+
+在服务的 Variables 保留原有变量，按下表补充配置。仅在服务器运行时使用这些值，不加 `VITE_` 前缀。演示使用一个实例。
+
+| 变量 | 取值 |
+|---|---|
+| `CANACROSS_STORAGE` | `supabase` |
+| `CANACROSS_PUBLIC_MENU_ENABLED` | `true` |
+| `MERCHANT_ORIGIN` | `https://canacross-web-production.up.railway.app`，不加末尾斜杠 |
+| `MERCHANT_DEMO_CODE` | 用密码管理器生成独立随机口令，建议 32 个英数字符。仅给演示商家，禁止复用数据库密码 |
+| `SUPABASE_DB_URL` | 已导入目录的 Supabase Session pooler URI，端口 5432。优先用只可读目录、读写本店菜单和照片的运行账号 |
+| `SUPABASE_DB_CA_PEM` | 该项目根证书全文，含起止行。支持真实换行或字面量 `\n`，请勿填写本机文件路径 |
+| `MERCHANT_DEEPSEEK_API_KEY` | 沿用现有商家 AI 密钥。手动录入、样例和发布不需要它 |
+
+Dockerfile 先构建商家 HTML，再构建主站及服务端。启动命令为 `node backend/host.mjs`。在 Railway 的 Healthcheck Path 填写 `/api/ready`。若域名变化，请同时更新 `MERCHANT_ORIGIN`。无需修改游客端代码或分享商家口令。
+
+**先做只读检查**
+
+- [就绪检查](https://canacross-web-production.up.railway.app/api/ready) 应返回 200、`storage=postgres` 和 `publicMenu=true`。如有 `commit`，对照 Railway 部署的 Git 提交。`/api/health` 仅反映进程可访问。
+- [目录信息](https://canacross-web-production.up.railway.app/api/v1/catalog/meta) 应包含 `catalogSource=postgres` 和活动数据版本 `catalogRelease`。目录版本与应用代码提交不同。
+- [游客菜单](https://canacross-web-production.up.railway.app/restaurants/GZ_M_RONGJI) 应显示已发布菜品和照片。游客偏好只保存在各自浏览器中，匹配请求会发送本次判断所需的饮食条件。
+
+**现场演示**　以下步骤会改动真实菜单，确认获得门店授权后再操作。
+
+1. 电脑打开[商家菜单](https://canacross-web-production.up.railway.app/landing/merchant.html#/menu)，输入演示口令。点「手机扫码」，用手机打开游客菜单。二维码只含门店链接。
+2. 新增一道演示菜，上传照片或试用样例，填入价格 28 元，确认入库。此时游客端不应出现新菜。
+3. 点击「预览并发布」，核对后「确认发布」。手机保持页面可见，每两秒检查版本。点菜品看照片和配料。仅标记不吃猪肉时，已确认的猪油应触发补充偏好提示。
+4. 在原电脑将价格改为 32 元，保存后点「修改待发布」并再次确认。手机应自动变价。最后仅下架刚才新增的演示菜，确认手机移除它，退出商家登录。
+
+**边界和回滚**　仅支持榕记点心一家演示门店，使用共享口令，不提供个人账号。会话由单实例在内存中管理，8 小时或服务重启后重新登录。更换口令需重新部署。其他设备可以登录查看和下架，编辑仍需原浏览器的本地菜品。真实商家 AI 在启用公网菜单时要求登录。草稿、录音和对话不随菜单发布。
+
+如只需关停菜单，设 `CANACROSS_PUBLIC_MENU_ENABLED=false` 后重新部署，目录仍可读。该开关关闭后商家 AI 恢复原有来源校验，若需一并停用请移除商家 AI 密钥。若回滚到旧代码，先撤销 `CANACROSS_STORAGE=supabase` 和公网开关，再恢复原镜像。不要清库。
+
+**本地验收**　按本文末尾配置本机独立测试库。完成两端构建后运行 `npm run test:postgres -- --browser --public`。额外的 HTTPS 测试通过 OpenSSL 生成临时证书，用 Chrome 的两个独立上下文模拟电脑和手机。测试脚本不连接线上项目。
+
+## 本机双窗口演示
 
 已完成配置和导入的电脑，在项目根目录运行 `npm run dev:supabase`。等终端显示 `PostgreSQL ready` 和 Vite 地址。请让同一端口只运行一个服务。
 

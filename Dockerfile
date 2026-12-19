@@ -2,8 +2,10 @@ FROM node:22.19.0-bookworm-slim AS build
 WORKDIR /app
 COPY package*.json ./
 RUN npm ci --include=dev
+COPY merchant/package*.json ./merchant/
+RUN npm --prefix merchant ci --include=dev
 COPY . .
-RUN npm run build && npm prune --omit=dev
+RUN npm run build:merchant && npm run build && npm prune --omit=dev
 
 FROM node:22.19.0-bookworm-slim
 WORKDIR /app

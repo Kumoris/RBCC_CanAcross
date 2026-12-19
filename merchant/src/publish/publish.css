@@ -5,7 +5,15 @@
 .pub-head>div{flex:1;min-width:180px}
 .pub-bar p,.pub-modal p{font-size:13px;color:var(--muted);line-height:1.55}
 .pub-head a,.pub-live button,.pub-bar p button{color:var(--brown);font-weight:650;font-size:14px}
-.pub-head a{display:inline-flex;align-items:center;gap:6px;border-radius:11px;padding:9px 13px;border:1px solid #f0c797;background:white}
+.pub-head a,.pub-scan{display:inline-flex;align-items:center;justify-content:center;gap:6px;border-radius:11px;padding:9px 13px;border:1px solid #f0c797;background:white;color:var(--brown);font-weight:650;font-size:14px}
+.pub-auth,.pub-auth span{display:flex;align-items:center;gap:9px}
+.pub-auth{flex-wrap:wrap;margin:12px 0 5px;font-size:14px;color:var(--brown);font-weight:600}
+.pub-auth span{flex:1;color:#2f6c45}
+.pub-auth input{flex:1;min-width:150px;max-width:350px;scroll-margin-top:130px;background:white;border:1px solid #ebc190;border-radius:12px;padding:10px 13px;font-size:16px}
+.pub-auth button{font-size:14px;min-height:40px;padding:8px 14px}
+.pub-qr{display:grid;justify-items:center;text-align:center;gap:7px;padding:16px 0 6px}
+.pub-qr svg{background:white;border-radius:12px}
+@media(max-width:520px){.pub-head:has(.pub-scan)>div{flex-basis:calc(100% - 60px)}.pub-head .pub-scan,.pub-head:has(.pub-scan) a{flex:1;white-space:nowrap;padding:9px 5px;font-size:13px}}
 .pub-live{border-top:1px solid #f2dbbe;margin-top:12px}
 .pub-live>button,.pub-live>div{padding:9px 0;width:100%}
 .pub-live>button span,.pub-live>div b{margin-left:auto}

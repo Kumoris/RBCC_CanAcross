@@ -72,6 +72,11 @@ async function run(url) {
         stdio:'inherit',env:{...process.env,CANACROSS_TEST_DB_URL:url},
       })
     }
+    if(process.argv.includes('--public')) {
+      execFileSync(process.execPath,['scripts/check-public-menu.mjs'],{
+        stdio:'inherit',env:{...process.env,CANACROSS_TEST_DB_URL:url},
+      })
+    }
     const merchant=await endpoints(db)
     instances.push(merchant.server)
     const guest=await endpoints(other,scanFixture)

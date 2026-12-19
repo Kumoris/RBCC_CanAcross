@@ -196,6 +196,7 @@ export type DishDetailRecord = {
 }
 
 export type CatalogMeta = {
+  publicMenu?: boolean
   loadedInMs: number
   defaultLocation: {
     latWgs84: number
