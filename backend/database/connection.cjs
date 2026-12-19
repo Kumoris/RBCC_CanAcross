@@ -24,7 +24,9 @@ function connectionOptions(env) {
   const port = Number(url.port || 5432)
   if (!local && port !== 5432) throw new Error('Use the Session pooler or Direct connection on port 5432')
   const ssl = local ? false : { rejectUnauthorized:true }
-  if (ssl && env.SUPABASE_DB_CA_FILE) ssl.ca = readFileSync(env.SUPABASE_DB_CA_FILE, 'utf8')
+  const pem = env.SUPABASE_DB_CA_PEM?.trim()
+  if (ssl && pem) ssl.ca = pem.replaceAll('\\n', '\n')
+  else if (ssl && env.SUPABASE_DB_CA_FILE) ssl.ca = readFileSync(env.SUPABASE_DB_CA_FILE, 'utf8')
   return { host:host === '[::1]' ? '::1' : host, port, database:url.pathname.slice(1), user, password, ssl,
     application_name:'canacross', max:4, connectionTimeoutMillis:12000, idleTimeoutMillis:30000 }
 }

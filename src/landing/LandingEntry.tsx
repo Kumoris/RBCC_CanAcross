@@ -8,7 +8,10 @@ export function LandingEntry({ children }: { children: (fromWelcome: boolean) =>
   useEffect(() => {
     if (entered !== 'welcome') return
     function start(event: MessageEvent) {
-      if (event.source === frame.current?.contentWindow && event.data === 'canacross:start') {
+      if (event.source !== frame.current?.contentWindow) return
+      if (event.data === 'canacross:merchant') {
+        window.location.assign('/landing/merchant.html')
+      } else if (event.data === 'canacross:start') {
         window.scrollTo(0, 0)
         setEntered('started')
       }

@@ -91,7 +91,6 @@ export function SettingsPage({ editGuide, resetPreferences, state, setDemoLangua
       <section className="dining-preferences" aria-labelledby="dining-title">
         <div className="dining-heading">
           <h2 id="dining-title">{t('Dining preferences', '饮食偏好')}</h2>
-          <p>{t('Personalize your restaurant and dish recommendations.', '根据你的偏好，为你推荐餐厅和菜品。')}</p>
           {mine && <button className="settings-edit" onClick={editGuide}>
             <Pencil size={15} />{t('Edit questionnaire', '编辑问卷')}
           </button>}

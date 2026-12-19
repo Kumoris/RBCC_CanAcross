@@ -15,6 +15,10 @@ npm run dev
 
 Open the URL printed by Vite. The profile API starts automatically. Run `npm test` for matching, profile and dietary card tests. Run `npm run build` followed by `npm run preview` to try the production bundle with the same API. This prototype is for one person at a time. Use fictional data only.
 
+## Railway menu demo
+
+Before deploying, configure the [Supabase Auth account and Railway service](docs/supabase.md#railway). Sign in under **Menu** with the Rong Ji merchant email and password. Open **Scan to view** and scan the guest QR with a phone. Preview and confirm a saved dish, change its price and republish, then unpublish. Guests don't need an account. The phone checks for updates while the page is visible.
+
 ## Supabase two-window demo
 
 With the server connection in `.env.local` and the catalog imported, run `npm run dev:supabase`. Open [Merchant menu](http://127.0.0.1:5173/landing/merchant.html#/menu) and [Guest menu](http://127.0.0.1:5173/restaurants/GZ_M_RONGJI). Published items, photos and prices are shared through PostgreSQL. See [setup, verification and data boundaries](docs/supabase.md).

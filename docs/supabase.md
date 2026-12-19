@@ -1,12 +1,55 @@
 # CanAcross 双端同步
 
-## 打开演示
+## Railway
+
+**上线顺序**　在 Supabase 的 Authentication → Users 确认已有榕记点心用户。如果是新项目，启用邮箱密码登录，选择 Add user → Create new user，使用门店专用邮箱和随机密码。仅对由管理员直接配置的演示账号勾选 Auto confirm user。把用户 UID、项目 URL 和 Publishable key 配到 Railway。不要把商家密码、管理员密钥或 service_role key 放入应用配置。无需重新导入数据库或修改现有数据库角色。
+
+已有线上版本使用共享口令时，在合并前补齐以下三个 Auth 变量，保留旧版运行配置。通过审核合入后，确认 `canacross-web` 已部署合并提交并用新账号验收，再移除旧变量 `MERCHANT_DEMO_CODE`。新版不读取该变量。启用公网菜单时缺少 Auth 配置会导致启动失败。
+
+在服务的 Variables 保留原有变量，按下表补充配置。仅在服务器运行时使用这些值，不加 `VITE_` 前缀。演示使用一个实例。
+
+| 变量 | 取值 |
+|---|---|
+| `CANACROSS_STORAGE` | `supabase` |
+| `CANACROSS_PUBLIC_MENU_ENABLED` | `true` |
+| `MERCHANT_ORIGIN` | `https://canacross-web-production.up.railway.app`，不加末尾斜杠 |
+| `SUPABASE_URL` | 同一项目的 HTTPS 地址，格式为 `https://<project-ref>.supabase.co`，末尾不加斜杠 |
+| `SUPABASE_PUBLISHABLE_KEY` | Project Settings → API Keys → Publishable key，以 `sb_publishable_` 开头 |
+| `MERCHANT_AUTH_USER_ID` | Authentication → Users 中榕记点心账号的 UID。其他账号即使成功通过 Supabase 验证也没有本店权限 |
+| `SUPABASE_DB_URL` | 已导入目录的 Supabase Session pooler URI，端口 5432。优先用只可读目录、读写本店菜单和照片的运行账号 |
+| `SUPABASE_DB_CA_PEM` | 该项目根证书全文，含起止行。支持真实换行或字面量 `\n`，请勿填写本机文件路径 |
+| `MERCHANT_DEEPSEEK_API_KEY` | 沿用现有商家 AI 密钥。手动录入、样例和发布不需要它 |
+
+Dockerfile 先构建商家 HTML，再构建主站及服务端。启动命令为 `node backend/host.mjs`。在 Railway 的 Healthcheck Path 填写 `/api/ready`。若域名变化，请同时更新 `MERCHANT_ORIGIN`。游客无需登录。商家页面不提供注册，项目级注册策略仍由 Supabase 管理员控制。
+
+**先做只读检查**
+
+- [就绪检查](https://canacross-web-production.up.railway.app/api/ready) 应返回 200、`storage=postgres` 和 `publicMenu=true`。如有 `commit`，对照 Railway 部署的 Git 提交。`/api/health` 仅反映进程可访问。
+- [目录信息](https://canacross-web-production.up.railway.app/api/v1/catalog/meta) 应包含 `catalogSource=postgres` 和活动数据版本 `catalogRelease`。目录版本与应用代码提交不同。
+- [游客菜单](https://canacross-web-production.up.railway.app/restaurants/GZ_M_RONGJI) 应显示已发布菜品和照片。游客偏好只保存在各自浏览器中，匹配请求会发送本次判断所需的饮食条件。
+
+**现场演示**　以下步骤会改动真实菜单，确认获得门店授权后再操作。
+
+1. 电脑打开[商家菜单](https://canacross-web-production.up.railway.app/landing/merchant.html#/menu)，输入门店邮箱和密码，点击「商家登录」。刷新后应显示「商家已登录」。点「手机扫码」，用手机打开游客菜单。二维码只含门店链接。
+2. 新增一道演示菜，上传照片或试用样例，填入价格 28 元，确认入库。此时游客端不应出现新菜。
+3. 点击「预览并发布」，核对后「确认发布」。手机保持页面可见，每两秒检查版本。点菜品看照片和配料。仅标记不吃猪肉时，已确认的猪油应触发补充偏好提示。
+4. 在原电脑将价格改为 32 元，保存后点「修改待发布」并再次确认。手机应自动变价。最后仅下架刚才新增的演示菜，确认手机移除它，退出商家登录。
+
+**账号与会话**　当前仅支持榕记点心一家门店。服务端调用 Supabase Auth 验证邮箱和密码，只接受配置的已确认用户 UID。浏览器只保留 HttpOnly 会话 Cookie。单实例在内存中保存令牌，并在需要时续期和重新核对 UID。退出时撤销本机会话并请求 Supabase 结束本次登录，其他设备不受影响。8 小时或服务重启后需重新登录。如需紧急撤销权限，在 Auth 停用账号并重启服务，清除尚未到期的本机会话。
+
+**数据范围**　其他设备可以登录查看和下架，编辑仍需原浏览器的本地菜品。真实商家 AI 在启用公网菜单时要求登录。草稿、录音和对话不随菜单发布。没有收信能力的演示账号由项目管理员管理密码。
+
+**回滚**　如需回滚到上一版共享口令登录，确认旧版的 `MERCHANT_DEMO_CODE` 仍可用，再恢复上一版镜像，保留 Supabase 数据库配置和菜单数据。如只需关停菜单，设 `CANACROSS_PUBLIC_MENU_ENABLED=false` 后重新部署，目录仍可读。该开关关闭后商家 AI 恢复原有来源校验，若需一并停用请移除商家 AI 密钥。
+
+**本地验收**　按本文末尾配置本机独立测试库。完成两端构建后运行 `npm run test:postgres -- --browser --public`。HTTPS 测试通过 OpenSSL 生成临时证书，用 Chrome 的独立上下文模拟电脑和手机，默认模拟 Auth。若要测试真实登录，在本机安全注入以上三个 Auth 变量及 `MERCHANT_TEST_EMAIL`、`MERCHANT_TEST_PASSWORD`，运行 `npm run test:postgres -- --public --live-auth`。只有登录和退出请求会发往指定的 Supabase Auth，菜单读写仍限定在本机测试库。不要将账号密码放入命令行参数或仓库。
+
+## 本机双窗口演示
 
 已完成配置和导入的电脑，在项目根目录运行 `npm run dev:supabase`。等终端显示 `PostgreSQL ready` 和 Vite 地址。请让同一端口只运行一个服务。
 
 - [商家菜单](http://127.0.0.1:5173/landing/merchant.html#/menu) 显示「榕记点心 · 云端同步」。点「游客可见」可查当前公开清单。选一道已入库的菜，点「预览并发布」并核对内容，最后点「确认发布」。
 - [游客门店](http://127.0.0.1:5173/restaurants/GZ_M_RONGJI) 在窗口可见时每两秒查询菜单版本。改价、换图、更新食材或下架后，列表、详情和饮食判断一起刷新。查看[双窗口演示步骤](local-menu.md#现场操作)。
-- [目录元数据](http://127.0.0.1:5173/api/v1/catalog/meta) 的 `catalogSource` 为 `postgres`，`catalogRelease` 显示实际加载的 Git 提交。可以打开[来源分支新增门店](http://127.0.0.1:5173/restaurants/GZ_KOSHER_001)检查目录图片。
+- [目录元数据](http://127.0.0.1:5173/api/v1/catalog/meta) 的 `catalogSource` 为 `postgres`，`catalogRelease` 显示实际加载的 Git 提交。可以打开[含双皮奶的门店](http://127.0.0.1:5173/restaurants/GZ_04092)检查目录图片。
 
 商家工作区和游客端通过同一个 Node API 通信。可在多台开发机上使用同一 Supabase 项目，每台都需运行自己的回环地址服务。菜品草稿、AI 对话、录音、证件和门店资料草稿不会随发布写入 Supabase。游客画像保留在本机文件中。已发布的菜品名称、价格、事实及确认状态、照片和发布时间存入云端。上传照片按内容保存，内置样例使用资源路径。
 
@@ -29,12 +72,19 @@ SUPABASE_DB_CA_FILE=backend/data/prod-ca-2021.crt
 
 ## 首次导入或切换目录版本
 
-默认来源是 [tan8leddd/catalog-search-location 的 e3ba86a](https://github.com/Kumoris/RBCC_CanAcross/tree/e3ba86a8766a89bd33d58ab58d814c83cb41760e)。导入使用 Git 中的文件，工作树和数据库中的个人数据均不参与目录导入。浅克隆缺少提交时先获取来源分支。
+`db:source`、`db:import` 和 `db:verify` 默认使用 [tan8leddd/catalog-search-location 的 8bb8b3f](https://github.com/Kumoris/RBCC_CanAcross/tree/8bb8b3ff8f50a81745825872da778f47c0673df8)。三个命令共用 `scripts/catalog-source.cjs` 中的 `defaultCommit`。数据库分支继续更新时，核对新版本的统计数和图片覆盖情况后，再同步更新该提交、校验值及下表。
+
+只克隆了 `main` 或本地缺少指定提交时，先获取该提交。脚本找不到提交会停止，不会改用工作区文件。更新应用代码不会切换已部署的数据库。
 
 ```sh
-git fetch origin tan8leddd/catalog-search-location
+git fetch origin 8bb8b3ff8f50a81745825872da778f47c0673df8
 npm run db:source
 npm run db:check
+```
+
+核对目标环境和活动版本。若已启用目标目录，直接运行 `npm run db:verify`。仅在首次导入或需要切换时执行以下命令。
+
+```sh
 npm run db:import
 npm run db:verify
 npm run dev:supabase
@@ -50,15 +100,17 @@ npm run dev:supabase
 
 打开 Table Editor，将 schema 切换到 `canacross`。底层表保留历史版本，查看最新目录请使用下表中的 `current_*` 视图。
 
-| 名称 | 用途 | e3ba86a 核对结果 |
+| 名称 | 用途 | 8bb8b3f 导入预期 |
 | --- | --- | ---: |
 | `current_venues` | 广州餐厅 | 1,506 |
 | `current_dishes` | 标准菜品，保留未关联菜品 | 3,086 |
 | `current_venue_dishes` | 菜单关联与排序 | 15,922 |
-| `current_dishes.image_path` | 有图片映射的菜品 | 2,385 |
+| `current_dishes.image_path` | 有图片映射的菜品 | 2,389 |
 | `menus`、`published_dishes`、`published_photos` | 当前商家菜单版本、已发布菜品、上传照片 | 随发布变化 |
 
-2,388 道标准菜出现在至少一家餐厅菜单中。`documents` 保存原始头信息、清单、双语补充、规则及仓库内的示例数据。旧 CSV 只列出 1,204 家门店，旧菜品文件头仍写着 3,165。实际数量由 JSONL 和菜品数组逐条统计。分支未包含说明文档提到的 14,201 家底库。`image_paths` 保留当前版本的 2,389 个资源路径，包含示例餐厅与人物资源。`catalog_images` 按哈希复用图片。发布菜品的自传照片独立存储，最后一条公开引用消失后删除。
+2,388 道标准菜关联了至少一家餐厅，全部有图片映射。其余 698 条保留在标准菜谱库中，其中白灼菜心（`GZ_DISH_3402`）也有图片。因此 Discover 在全广州、无饮食筛选时可展示 2,388 道菜。统计以实际记录和菜单关联为准，旧 CSV 和文件头中的数量可能不同。
+
+`documents` 保存原始头信息、清单、双语补充、规则及仓库内的示例数据。`image_paths` 保留 2,393 个资源路径，包含示例餐厅与人物资源。`catalog_images` 按哈希去重后，该版本引用 2,327 张图片。商家上传的菜品照片独立存储，最后一条公开引用消失后删除。
 
 ```sql
 select id, counts from canacross.releases where active;
