@@ -5,9 +5,9 @@ const { tmpdir } = require('node:os')
 const { join } = require('node:path')
 const assert = require('node:assert/strict')
 
-// Pin the reviewed main catalog so import and verification use identical files regardless of
-// local edits or later branch updates.
-const defaultCommit = 'ffb625cd237cd2db478b7badbe7f587d3550e25a'
+// Pin tan8leddd/catalog-search-location so source, import and verify use the
+// same catalog even after the source branch moves.
+const defaultCommit = '8bb8b3ff8f50a81745825872da778f47c0673df8'
 const catalog = 'backend/catalog_data/'
 const fixtures = ['confidence','dietTemplates','dishes','ingredientNames','ingredients','religionFilters','restaurants','users']
 
@@ -78,16 +78,21 @@ function parseSource(root, commit) {
   }
   if (commit === defaultCommit) {
     assert.deepEqual([counts.venues, counts.dishes, counts.links, counts.linkedDishes, counts.mappedDishes],
-      [1204,3165,15644,2425,246])
-    assert.deepEqual([counts.paths, counts.images], [250,250])
+      [1506,3086,15922,2388,2389])
+    assert.deepEqual([counts.paths, counts.images], [2393,2327])
     // Discover requires both an image and a serving venue.
-    assert.equal(Object.keys(imageMap).filter(id => reverse.has(id)).length, 245)
+    for (const id of reverse.keys()) assert.ok(imageMap[id], 'Missing photo for linked dish ' + id)
   }
   return { commit, venues, dishes, imageMap, documents, links, images, imagePaths, counts }
 }
 
 function readSource(commit = defaultCommit) {
   assert.match(commit, /^[a-f0-9]{40}$/, 'Use a full Git commit ID')
+  try {
+    execFileSync('git', ['cat-file', '-e', commit + '^{commit}'], {stdio:'ignore'})
+  } catch (cause) {
+    throw new Error('Catalog commit unavailable. Run git fetch origin ' + commit + ' and retry.', {cause})
+  }
   const root = mkdtempSync(join(tmpdir(), 'canacross-source-'))
   try {
     const archive = join(root, 'catalog.tar')
