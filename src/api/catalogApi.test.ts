@@ -187,7 +187,8 @@ describe('Real Guangzhou CatalogStore & Distance Engine', () => {
       onlyWithVerifiedImage: true,
       limit: 50,
     })
-    expect(imgDishes.items.length).toBeGreaterThanOrEqual(18)
+    expect(imgDishes.pagination.total).toBe(245)
+    expect(imgDishes.items).toHaveLength(50)
     for (const d of imgDishes.items) {
       expect(d.dishImage).toMatch(/^\/images\/.+\.webp$/)
     }

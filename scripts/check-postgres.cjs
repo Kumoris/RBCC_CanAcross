@@ -91,7 +91,12 @@ async function run(url) {
     const taste=await (await guest.call('/api/v1/taste-of-home/catalog')).json()
     assert.equal(taste.restaurants.length,source.counts.venues)
     assert.equal(taste.recipes.length,source.counts.linkedDishes)
-    const photo=taste.recipes.find(d=>d.image)
+    const withPhotos = taste.recipes.filter(d => d.image)
+    const discover = await (await guest.call(catalog+'/dishes/query','POST',{
+      radiusKm:null, onlyWithVerifiedImage:true, limit:1,
+    })).json()
+    assert.equal(discover.pagination.total, withPhotos.length)
+    const photo=withPhotos[0]
     const asset=await guest.call(photo.image)
     assert.equal(asset.headers.get('content-type'),'image/webp')
     const sha=new Map(source.imagePaths).get(source.imageMap[photo.id])
