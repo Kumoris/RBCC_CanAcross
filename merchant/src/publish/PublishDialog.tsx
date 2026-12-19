@@ -1,5 +1,5 @@
 import {useCallback, useEffect, useRef, useState} from 'react'
-import {Check, CloudUpload, ExternalLink, Eye, Store, X, QrCode, LockKeyhole} from 'lucide-react'
+import {Check, CloudUpload, ExternalLink, Eye, EyeOff, Mail, Store, X, QrCode, LockKeyhole} from 'lucide-react'
 import {QRCodeSVG} from 'qrcode.react'
 import {nameOf} from '../data'
 import {media} from '../media'
@@ -50,29 +50,49 @@ type Controller=ReturnType<typeof usePublishedMenu>
 function MerchantSession({control,t}:{control:Controller;t:T}) {
   const [busy,setBusy]=useState(false)
   const [error,setError]=useState('')
+  const [visible,setVisible]=useState(false)
   const signedIn=control.menu?.access==='merchant'
+  useEffect(()=>{setVisible(false);setError('')},[signedIn])
   return <>
-    <form className="pub-auth" onSubmit={async event=>{
+    <form className="pub-auth" aria-label={t('商家登录','Merchant sign-in')} onSubmit={async event=>{
       event.preventDefault()
       if (busy) return
       const form=event.currentTarget
+      const data=new FormData(form)
       setBusy(true)
+      setVisible(false)
       setError('')
       try {
-        await merchantSession(signedIn ? undefined : String(new FormData(form).get('code')))
+        await merchantSession(signedIn ? undefined : {
+          email:String(data.get('email')).trim(),password:String(data.get('password')),
+        })
         form.reset()
         await control.refresh()
       } catch(e) {
         const status=e instanceof Error?e.message:''
-        setError(status==='401'?t('口令有误，请重试。','Incorrect code. Try again.'):
+        setError(status==='401'?t('邮箱或密码有误，请使用本店的商家账号登录。','Check your email and password and use this store’s account.'):
           status==='429'?t('尝试次数过多，请稍后再试。','Too many attempts. Try again shortly.'):
+          status==='503'?t('登录服务暂时不可用，请稍后再试。','Sign-in is temporarily unavailable. Try again later.'):
           t('连接失败，请重试。','Connection failed. Try again.'))
       } finally { setBusy(false) }
     }}>
-      {signedIn ? <span><Check size={16}/>{t('商家已登录','Signed in as merchant')}</span> :
-        <input id="pub-code" type="password" name="code" required autoComplete="current-password"
-          placeholder={t('输入商家演示口令','Enter merchant demo code')} aria-label={t('商家演示口令','Merchant demo code')}/>}
-      <button disabled={busy} className={signedIn?'':'primary'}>{busy?t('处理中…','Please wait…'):
+      {signedIn ? <span><Check size={16}/>{t('商家已登录','Signed in as merchant')}</span> : <>
+        <div className="pub-field">
+          <Mail size={18} aria-hidden/>
+          <input id="pub-email" name="email" type="email" required autoComplete="username" autoCapitalize="none"
+            spellCheck={false} readOnly={busy} placeholder={t('商家邮箱','Merchant email')} aria-label={t('商家邮箱','Merchant email')}/>
+        </div>
+        <div className="pub-field">
+          <LockKeyhole size={18} aria-hidden/>
+          <input id="pub-password" name="password" type={visible?'text':'password'} required autoComplete="current-password"
+            readOnly={busy} placeholder={t('密码','Password')} aria-label={t('密码','Password')}/>
+          <button type="button" disabled={busy} className="pub-reveal" aria-controls="pub-password"
+            aria-label={visible?t('隐藏密码','Hide password'):t('显示密码','Show password')} onClick={()=>setVisible(!visible)}>
+            {visible?<EyeOff size={18}/>:<Eye size={18}/>}
+          </button>
+        </div>
+      </>}
+      <button type="submit" disabled={busy} className={signedIn?'':'primary'}>{busy?t('处理中…','Please wait…'):
         signedIn?t('退出登录','Sign out'):t('商家登录','Sign in')}</button>
     </form>
     {error && <p role="alert">{error}</p>}
@@ -132,7 +152,7 @@ export function PublishAction({control,dish,t}:{control:Controller;dish:Dish;t:T
   },[dish,publishedPhoto])
   if (!control.menu || dish.status!=='saved') return null
   if (control.menu.access==='guest') return <div className="pub-actions">
-    <button onClick={()=>document.getElementById('pub-code')?.focus()}><LockKeyhole size={15}/>{t('登录后发布','Sign in to publish')}</button>
+    <button onClick={()=>document.getElementById('pub-email')?.focus()}><LockKeyhole size={15}/>{t('登录后发布','Sign in to publish')}</button>
   </div>
   let changed=false
   if(current) {

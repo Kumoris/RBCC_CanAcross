@@ -17,7 +17,7 @@ Open the URL printed by Vite. The profile API starts automatically. Run `npm tes
 
 ## Railway menu demo
 
-After the reviewed deployment, follow [Railway configuration and verification](docs/supabase.md#railway). Sign in under **Menu**, open **Scan to view** on the merchant computer and scan the guest QR with a phone. Preview and confirm a saved dish, change its price and republish, then unpublish. The phone checks for updates while the page is visible.
+Before deploying, configure the [Supabase Auth account and Railway service](docs/supabase.md#railway). Sign in under **Menu** with the Rong Ji merchant email and password. Open **Scan to view** and scan the guest QR with a phone. Preview and confirm a saved dish, change its price and republish, then unpublish. Guests don't need an account. The phone checks for updates while the page is visible.
 
 ## Supabase two-window demo
 

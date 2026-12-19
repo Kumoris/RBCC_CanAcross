@@ -2,17 +2,17 @@ import { createServer } from 'node:http'
 import { fileURLToPath } from 'node:url'
 import sirv from 'sirv'
 import api from './server.cjs'
-import access from './demoAccess.cjs'
+import access from './merchantAccess.cjs'
 import { merchantMiddleware } from './merchant-dist/deepseek.js'
 
-const demo = access.demoAccess(process.env)
+const merchantAuth = access.merchantAccess(process.env)
 const merchant = merchantMiddleware(
-  () => process.env.MERCHANT_DEEPSEEK_API_KEY, fetch, process.env.MERCHANT_ORIGIN, demo?.authenticated
+  () => process.env.MERCHANT_DEEPSEEK_API_KEY, fetch, process.env.MERCHANT_ORIGIN, merchantAuth?.authenticated
 )
 
 const dist = fileURLToPath(new URL('../dist/', import.meta.url))
 const serve = sirv(dist)
-const backend = api.configuredServer({hosted:true, demo})
+const backend = api.configuredServer({hosted:true, merchantAuth})
 const handleApi = backend.listeners('request')[0]
 
 const server = createServer((req, res) => {
