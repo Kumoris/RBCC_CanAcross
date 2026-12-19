@@ -3,6 +3,7 @@ import { listingFor, type DiningListing } from './dining'
 import { halalAdditions, halalBranches } from './halalDirectory'
 import { branchPhoto } from './branchPhotos'
 import { attachMenus } from './attachMenus'
+import { directoryBranch } from './catalogBranches'
 
 const chabad: Restaurant = {
   id: 'GZ_TOH_CHABAD',
@@ -46,23 +47,45 @@ for (const [key, nameZh, nameEn, district, street, ...sources] of halalAdditions
   })
 }
 
+function listedVenue(r: Restaurant) {
+  const diningListing = directory.get(r.id)
+  const venue = { ...r, diningListing }
+  if (!diningListing || !listingFor(venue)) return venue
+  if (diningListing.nameEn) venue.nameEn = diningListing.nameEn
+  const photo = branchPhoto(r.id, r.address ?? '')
+  if (photo && (!r.image || r.image === photo.src)) {
+    venue.image = photo.src
+    venue.diningListing = { ...diningListing, photo }
+  }
+  return venue
+}
+
+// Only live menu rows participate in matching, counts, examples and detail views.
+// The separate public menu references have no dish photographs of their own.
+export function photoCatalog(data: Catalog, unavailable = new Set<string>()): Catalog {
+  const dishes = data.dishes.filter(d => d.image?.trim() && !unavailable.has(d.image))
+  const visible = new Set(dishes.map(d => d.restaurantId))
+  const restaurants = data.restaurants.filter(r => visible.has(r.id)).map(r => {
+    const branch = directoryBranch(r)
+    if (!branch) return listedVenue(r)
+    const original = additions.find(entry => entry.id === branch.oldId)
+    const record = original && listingFor(listedVenue(original))
+    if (!record) return listedVenue(r)
+    const diningListing = { ...record, namePart: branch.namePart, address: branch.address }
+    const venue = { ...r, diningListing }
+    if (!listingFor(venue)) return listedVenue(r)
+    if (record.photo) venue.image = record.photo.src
+    return venue
+  })
+  return { ...data, restaurants, dishes }
+}
+
 export function withDiningDirectory(data: Catalog): Catalog {
   const ids = new Set(data.restaurants.map(r => r.id))
   const venues = [...data.restaurants, ...additions.filter(r => !ids.has(r.id))]
   return attachMenus({
     ...data,
     // Attach only our reviewed branch links, never URLs from the incoming catalog.
-    restaurants: venues.map(r => {
-      const diningListing = directory.get(r.id)
-      const venue = { ...r, diningListing }
-      if (!diningListing || !listingFor(venue)) return venue
-      if (diningListing.nameEn) venue.nameEn = diningListing.nameEn
-      const photo = branchPhoto(r.id, r.address ?? '')
-      if (photo && (!r.image || r.image === photo.src)) {
-        venue.image = photo.src
-        venue.diningListing = { ...diningListing, photo }
-      }
-      return venue
-    }),
+    restaurants: venues.map(listedVenue),
   })
 }

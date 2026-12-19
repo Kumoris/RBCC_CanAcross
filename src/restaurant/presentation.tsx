@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { createContext, useContext, useState } from 'react'
 import { Check, CircleAlert, CircleHelp, Info, Store, Utensils } from 'lucide-react'
 import type { Decision, DishResult, MatchingResult, MatchReason, MatchStatus, Restaurant, RestaurantResult } from '../matching'
 import { cuisineName } from '../matching/catalog'
@@ -36,11 +36,17 @@ export function venueMeta(r: Restaurant, zh: boolean) {
   return [cuisine, districtName(r, zh), price].filter(Boolean)
 }
 
+export const DishPhotoError = createContext<((src: string) => void) | undefined>(undefined)
+
 export function Photo({ src, food = false }: { src?: string; food?: boolean }) {
+  const reportFailure = useContext(DishPhotoError)
   const [failed, setFailed] = useState<string>()
   const Icon = food ? Utensils : Store
   return src && failed !== src
-    ? <img src={src} alt="" loading="lazy" referrerPolicy="no-referrer" onError={() => setFailed(src)} />
+    ? <img src={src} alt="" loading="lazy" referrerPolicy="no-referrer" onError={() => {
+      setFailed(src)
+      if (food) reportFailure?.(src)
+    }} />
     : <span aria-hidden="true" className="rd-fallback"><Icon size={38} strokeWidth={1.4} /></span>
 }
 

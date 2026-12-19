@@ -24,7 +24,7 @@ const venueKey = (ref: SavedVenue) => ref.venueId
 export function SavedRestaurants({ nearest }: { nearest: boolean }) {
   const { restaurants: { rows } } = useSaves()
   const { result } = useEligibility()
-  const { value: taste, userId, mock } = useTasteSnapshot(rows.some(row => row.taste))
+  const { value: taste, userId, mock } = useTasteSnapshot(rows.some(row => row.taste), 'saved')
   const pending = useMemo(() => rows.filter(row => !mock && !row.taste && !findRestaurant(result, row.venueId)), [rows, result, mock])
   const details = useSavedCatalog(pending, venueKey, loadVenue)
 
