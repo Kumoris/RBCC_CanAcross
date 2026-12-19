@@ -7,7 +7,7 @@ export interface ParsedSearchIntent {
   search?: string
   cuisines?: string[]
   menuCategories?: string[]
-  intensity?: 'light'
+  intensity?: 'light' | 'balanced' | 'bold'
   flavorPreferences?: string[]
   spiciness?: 'not_spicy' | 'spicy'
   radiusKm?: NonNullable<RadiusKm>

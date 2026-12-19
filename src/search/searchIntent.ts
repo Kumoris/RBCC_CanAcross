@@ -7,7 +7,7 @@ import type { Dish, Ingredient, MatchingProfile, Restaurant } from '../matching/
 import type { ParsedSearchIntent } from './mockIntentParser'
 import type { SearchFilters } from './search'
 
-export const searchPlaceholder = (zh: boolean) => zh ? '搜索菜品、餐厅或描述你的需求…' : 'Search dishes, restaurants or describe what you’d like to eat'
+export const searchPlaceholder = (zh: boolean) => zh ? '搜索菜品或餐厅…' : 'Search dishes or restaurants'
 
 export type Interpretation = Omit<ParsedSearchIntent, 'intent' | 'cuisines' | 'menuCategories' | 'flavorPreferences'>
 

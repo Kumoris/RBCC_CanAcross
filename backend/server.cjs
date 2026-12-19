@@ -49,6 +49,7 @@ async function readJsonBody(req, maxBytes = 512 * 1024) {
 function createProfileServer(file = dataFile, catalogDir = process.env.CATALOG_DATA_DIR, aiOptions, localOptions) {
   const interpret = createInterpretHandler({ readJsonBody, respond }, aiOptions)
   const { searchTask } = require('./ai/searchIntent.mjs')
+  const { createCatalogAgent } = require('./ai/catalogAgent.mjs')
   const interpretSearch = createInterpretHandler({ readJsonBody, respond }, aiOptions, searchTask)
   let pending = Promise.resolve()
   const pool = localOptions?.pool
@@ -56,6 +57,7 @@ function createProfileServer(file = dataFile, catalogDir = process.env.CATALOG_D
   const store = new CatalogStore(catalogDir, localMenu, pool ? () => readCatalog(pool) : undefined)
   const scan = createScanHandler(respond, aiOptions)
   const match = createMatchHandler(store, readJsonBody, respond)
+  const searchChat = createInterpretHandler({ readJsonBody, respond }, aiOptions, createCatalogAgent(store))
   const tasteCatalog = createTasteCatalogHandler(store)
   // Pre-warm catalog in the background so first request is instant.
   const ready = store.ensureLoaded()
@@ -85,6 +87,7 @@ function createProfileServer(file = dataFile, catalogDir = process.env.CATALOG_D
       if (localMenu && (pathname === localPath || pathname.startsWith(localPath + '/'))) {
         return await handleLocalMenu(localMenu, pathname.slice(localPath.length), req, res, respond, readJsonBody)
       }
+      if (pathname === '/api/v1/search/chat') return await searchChat(req, res)
       if (pathname === '/api/v1/search/interpret') return await interpretSearch(req, res)
       if (req.url === '/api/v1/dietary/interpret') return await interpret(req, res)
       if (pathname === '/api/v1/taste-of-home/catalog' && req.method === 'GET') return await tasteCatalog(req, res)

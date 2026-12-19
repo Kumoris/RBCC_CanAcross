@@ -1237,7 +1237,7 @@ class CatalogStore {
     }
   }
 
-  async queryVenues(body = {}) {
+  async queryVenues(body = {}, fullCatalog = false) {
     await this.ensureLoaded()
     const lat = Number.isFinite(Number(body.lat)) ? Number(body.lat) : CANTON_TOWER.latWgs84
     const lon = Number.isFinite(Number(body.lon)) ? Number(body.lon) : CANTON_TOWER.lonWgs84
@@ -1275,6 +1275,7 @@ class CatalogStore {
 
       const cuisineId = v.path_a_venue_identity?.cuisine_signage_primary || 'other_dining'
       if (cuisines.size > 0 && !cuisines.has(cuisineId)) continue
+      if (fullCatalog && body.excludedCuisines?.includes(cuisineId)) continue
 
       if (Array.isArray(body.districts) && body.districts.length && !body.districts.includes(v.location.district)) continue
       if (homeCountry) {
@@ -1319,7 +1320,7 @@ class CatalogStore {
       target = matched
     }
 
-    const page = target.slice(offset, offset + limit).map(({ v, ev, dist }) => this.formatVenueSummary(v, ev, dist))
+    const page = (fullCatalog ? target : target.slice(offset, offset + limit)).map(({ v, ev, dist }) => this.formatVenueSummary(v, ev, dist))
 
     return {
       criteria: { mode: criteria.mode, requiredCertifications: criteria.requiredCertifications, requiredVenueType: criteria.requiredVenueType },
@@ -1398,7 +1399,7 @@ class CatalogStore {
     }
   }
 
-  async queryDishes(body = {}) {
+  async queryDishes(body = {}, fullCatalog = false) {
     await this.ensureLoaded()
     const lat = Number.isFinite(Number(body.lat)) ? Number(body.lat) : CANTON_TOWER.latWgs84
     const lon = Number.isFinite(Number(body.lon)) ? Number(body.lon) : CANTON_TOWER.lonWgs84
@@ -1432,6 +1433,7 @@ class CatalogStore {
       if (radiusMeters !== null && dist > radiusMeters) continue
       const cuisineId = v.path_a_venue_identity?.cuisine_signage_primary || 'other_dining'
       if (cuisines.size > 0 && !cuisines.has(cuisineId)) continue
+      if (fullCatalog && body.excludedCuisines?.includes(cuisineId)) continue
 
       const checks = this.venueRequirements(v, criteria)
       if (!checks.conflicts.length) venueDistMap.set(v.venue_id, { v, dist, checks })
@@ -1508,7 +1510,7 @@ class CatalogStore {
       target = matched
     }
 
-    const page = target.slice(offset, offset + limit).map(({ d, ev, nearest, nearestDist, nearbyCount }) =>
+    const page = (fullCatalog ? target : target.slice(offset, offset + limit)).map(({ d, ev, nearest, nearestDist, nearbyCount }) =>
       this.formatDishCard(d, ev, nearest, nearestDist, nearbyCount)
     )
 
