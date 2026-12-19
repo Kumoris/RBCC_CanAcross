@@ -25,11 +25,11 @@ const { CatalogStore, CANTON_TOWER, haversineMeters } = catalogStoreModule as {
 describe('Real Guangzhou CatalogStore & Distance Engine', () => {
   const store = new CatalogStore()
 
-  it('loads all 1,204 prototype demo venues and 3,165 standard dish records with Canton Tower default', async () => {
+  it('loads all 1,506 prototype demo venues and 3,086 standard dish records with Canton Tower default', async () => {
     const meta = await store.ensureLoaded()
     expect(meta.venueDatasetMode).toBe('prototype_demo')
-    expect(meta.totalVenues).toBe(1204)
-    expect(meta.totalDishes).toBe(3165)
+    expect(meta.totalVenues).toBe(1506)
+    expect(meta.totalDishes).toBe(3086)
     expect(meta.defaultLocation.labelZh).toBe('广州塔')
     expect(meta.defaultLocation.latWgs84).toBeCloseTo(CANTON_TOWER.latWgs84, 4)
   })
@@ -285,6 +285,6 @@ describe('Real Guangzhou CatalogStore & Distance Engine', () => {
     expect(venues.items.length).toBeGreaterThan(0)
     expect(venues.items.every(v => v.district === '天河区')).toBe(true)
     const all = await store.queryDishes({ radiusKm: null })
-    expect(all.pagination.total).toBe(2425)
+    expect(all.pagination.total).toBe(2388)
   })
 })

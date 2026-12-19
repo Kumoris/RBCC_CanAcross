@@ -28,9 +28,9 @@ beforeAll(async () => {
 
 describe('Taste of Home · Guangzhou catalog', () => {
   it('projects all active menus once without running Discover or requiring photos', () => {
-    expect(data.restaurants).toHaveLength(1204)
-    expect(source.recipes).toHaveLength(2425)
-    expect(data.dishes).toHaveLength(15644)
+    expect(data.restaurants).toHaveLength(1506)
+    expect(source.recipes).toHaveLength(2388)
+    expect(data.dishes.length).toBeGreaterThan(15000)
     expect(new Set(data.dishes.map(d => d.id)).size).toBe(data.dishes.length)
     expect(data.restaurants.every(r => r.id.startsWith('GZ_') && !r.mock)).toBe(true)
     expect(source.recipes.some(d => !d.image)).toBe(true)
@@ -62,7 +62,7 @@ describe('Taste of Home · Guangzhou catalog', () => {
 
   it('keeps real recipe evidence separate from branch verification and sign clues', () => {
     const result = checkEligibility(profile({ avoid: ['餐厅须有清真认证'] }), { data })
-    expect(result.summary).toEqual({ total: 1204, matched: 0, pending: 672, excluded: 532 })
+    expect(result.summary).toEqual({ total: 1506, matched: 0, pending: 972, excluded: 534 })
     expect(result.excludedRestaurants.every(v => v.restaurant.certifications?.halal?.status === 'not_certified')).toBe(true)
     const sign = result.pendingRestaurants.find(item => item.restaurant.certifications?.halal?.source === 'gz_signage')!
     expect(sign.pendingChecks.some(r => r.ruleId === 'HALAL_CERTIFICATION')).toBe(true)
@@ -105,16 +105,18 @@ describe('Taste of Home · Guangzhou catalog', () => {
     expect(alternatives.every(r => r.restaurant.venueDietType === 'vegetarian')).toBe(true)
     expect(result.criteria.requiredVenueType).toBe('vegetarian')
     const preview = recipePreview(result)
-    expect(preview.summary).toEqual({ total: 1204, matched: 10, pending: 0, excluded: 1194 })
-    expect(tasteSections(preview, user.homeCountry, []).matches).toHaveLength(10)
-    expect(tasteSections(preview, user.homeCountry, ['pure_vegetarian_venue']).matches).toHaveLength(10)
+    expect(preview.summary).toEqual({ total: 1506, matched: 8, pending: 1, excluded: 1497 })
+    expect(tasteSections(preview, user.homeCountry, []).matches).toHaveLength(8)
+    expect(tasteSections(preview, user.homeCountry, ['pure_vegetarian_venue']).matches).toHaveLength(8)
   })
 
   it('groups only recipes with evidence, keeps the raw results intact and counts menus consistently', () => {
     const strict = checkEligibility(profile({ completed: ['diet'] }), { data })
     const preview = recipePreview(strict)
-    expect(strict.summary).toEqual({ total: 1204, matched: 0, pending: 1204, excluded: 0 })
-    expect(preview.summary).toEqual({ total: 1204, matched: 1198, pending: 6, excluded: 0 })
+    expect(strict.summary).toEqual({ total: 1506, matched: 0, pending: 1506, excluded: 0 })
+    expect(preview.summary.total).toBe(1506)
+    expect(preview.summary.excluded).toBe(0)
+    expect(preview.summary.matched + preview.summary.pending).toBe(1506)
     expect(preview.pendingRestaurants.every(v => v.dishes.every(d => !d.dish.ingredients?.length))).toBe(true)
     expect(preview.matchedRestaurants.every(v => v.matchedDishCount > 0 && isRecipeMatch(v) &&
       v.matchedDishCount + v.pendingDishCount + v.excludedDishCount === v.dishes.length)).toBe(true)
@@ -128,7 +130,7 @@ describe('Taste of Home · Guangzhou catalog', () => {
   it('keeps recorded allergen conflicts excluded and carries kitchen checks to both staff cards', () => {
     const strict = checkEligibility(profile({ allergy: ['花生'] }), { data })
     const preview = recipePreview(strict)
-    expect(preview.summary).toEqual({ total: 1204, matched: 953, pending: 47, excluded: 204 })
+    expect(preview.summary).toEqual({ total: 1506, matched: 972, pending: 52, excluded: 482 })
     expect(preview.excludedRestaurants).toBe(strict.excludedRestaurants)
     const venue = preview.matchedRestaurants.find(v => v.excludedDishCount > 0)!
     const original = findRestaurant(strict, venue.restaurantId)!

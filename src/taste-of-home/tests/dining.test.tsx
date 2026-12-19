@@ -207,10 +207,10 @@ describe('Public Guangzhou listings', () => {
     await store.ensureLoaded()
     const raw = branchCatalog(JSON.parse(JSON.stringify(projection.buildTasteCatalog(store))))
     data = withDiningDirectory(raw)
-    expect(raw.restaurants).toHaveLength(1204)
+    expect(raw.restaurants).toHaveLength(1506)
     expect(raw.restaurants.some(v => v.id.startsWith('GZ_TOH_') || listingFor(v))).toBe(false)
     expect(data.restaurants).toHaveLength(raw.restaurants.length + halalAdditions.length + 1)
-    expect(raw.dishes).toHaveLength(15644)
+    expect(raw.dishes).toHaveLength(15922)
     expect(raw.dishes.every((dish, i) => data.dishes[i] === dish)).toBe(true)
     expect(withDiningDirectory(data).dishes).toBe(data.dishes)
     expect(data.restaurants.find(r => r.id === 'GZ_00890')?.nameEn).toBe('Xinyue Xinjiang Restaurant · Kaisa Plaza')
@@ -316,7 +316,7 @@ describe('Public Guangzhou listings', () => {
     const suffix = '::GZ_DISH_0036'
     const all = [...result.matchedRestaurants, ...result.pendingRestaurants, ...result.excludedRestaurants]
     const dumplings = all.flatMap(row => row.dishes.filter(d => d.dishId.endsWith(suffix)))
-    expect(dumplings).toHaveLength(139)
+    expect(dumplings).toHaveLength(142)
     expect(dumplings.every(d => d.status === 'EXCLUDED' && d.conflicts.some(r => r.ruleId === 'ALLERGEN_CRUSTACEAN'))).toBe(true)
     const sections = tasteSections(result, '', [])
     expect(sections.alternatives).toHaveLength(0)
