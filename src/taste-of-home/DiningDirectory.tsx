@@ -1,18 +1,27 @@
 import { useRef, useState, type ReactNode } from 'react'
-import { ArrowDown, ArrowRight, ArrowUpRight, BookOpen, ChevronDown, ChevronRight, CircleHelp, Compass, MapPin, Settings, Store, Utensils } from 'lucide-react'
+import { ArrowDown, ArrowRight, ArrowUpRight, BookOpen, ChevronDown, ChevronRight, CircleHelp, Compass, Info, MapPin, Settings, Utensils } from 'lucide-react'
 import { Link } from 'react-router-dom'
 import type { RestaurantResult } from '../matching/types'
 import { useOpenRestaurant } from '../restaurant/navigation'
 import { districtName, restaurantName } from '../restaurant/presentation'
 import { diningLabel, listingFor, menuEvidenceFor, type DiningListing, type DiningScope } from './dining'
+import { CardPhoto } from './RestaurantCard'
 import { menuCount, pendingReason } from './cardEvidence'
 import { alternativeNotice } from './matchEvidence'
 
-export function ListingSources({ listing, zh }: { listing: Pick<DiningListing, 'sources'>; zh: boolean }) {
+export function ListingSources({ listing, zh }: { listing: Pick<DiningListing, 'sources' | 'photo'>; zh: boolean }) {
+  const credit = listing.photo?.source
+  const otherAddress = listing.photo?.photoAddress
+  const sources = credit && !listing.sources.some(s => s.url === credit.url)
+    ? [...listing.sources, credit] : listing.sources
   return <div className="taste-sources">
-    {listing.sources.map(source => <a key={source.url} href={source.url} target="_blank" rel="noopener noreferrer">
+    {sources.map(source => <a key={source.url} href={source.url} target="_blank" rel="noopener noreferrer">
+      {source.url === credit?.url && source !== credit && (zh ? '图片及资料 · ' : 'Photo & info · ')}
       {zh ? source.zh : source.en}<ArrowUpRight size={14} aria-hidden="true" />
     </a>)}
+    {otherAddress && <p className="taste-photo-note">{zh
+      ? '图片来源标注为' + otherAddress + '，请向门店核实具体位置。'
+      : 'Photo listing shows ' + otherAddress + '. Confirm the exact location with staff.'}</p>}
   </div>
 }
 
@@ -64,33 +73,59 @@ function ListedRestaurant({ item, zh, userId, cuisines, showKind }: Pick<Props, 
   { item: RestaurantResult; showKind: boolean }) {
   const r = item.restaurant
   const listing = listingFor(r)!
-  const [failed, setFailed] = useState(false)
   const link = useOpenRestaurant(r.id, userId, cuisines, false)
   const district = districtName(r, zh)
   const street = r.address?.replace(/^广州市/, '')
-  const location = district && street?.startsWith(district) ? street : [district, street].filter(Boolean).join(' · ')
+  const address = district && street?.startsWith(district) ? street.slice(district.length) : street
+  const name = restaurantName(r, zh)
+  const translation = restaurantName(r, !zh)
   const pending = item.status === 'NEEDS_CONFIRMATION'
   const past = item.dishes.some(d => menuEvidenceFor(d.dish)?.source.menuYear)
   const message = !item.dishes.length ? zh ? '菜单及配料请向门店确认' : 'Ask the restaurant about its menu and ingredients'
     : pending ? pendingReason(item, zh) : menuCount(item, zh)
   const Icon = pending ? CircleHelp : BookOpen
   return <article className="taste-listing">
-    <a {...link} data-venue={r.id} className="taste-listing-link">
-      <div className="taste-listing-symbol">
-        {r.image && !failed ? <img src={r.image} alt="" referrerPolicy="no-referrer" onError={() => setFailed(true)} />
-          : <Store size={23} aria-hidden="true" />}
+    <a {...link} data-venue={r.id} data-status={item.status} className="card restaurant taste-listing-link">
+      <div className="photo" style={{ objectPosition: listing.photo?.position }}>
+        <CardPhoto item={item} zh={zh} matchedOnly={!pending} />
+        <span className="taste-no-photo">{zh ? '暂无门店照片' : 'No photo available'}</span>
+        {showKind && <span className="badge">{diningLabel(listing.kind, zh)}{zh ? '餐厅' : ' restaurant'}</span>}
+        {listing.photo?.food && <span className="taste-example">{zh ? '门店菜品图' : 'Restaurant dish photo'}</span>}
       </div>
-      <div>
-        <h3>{restaurantName(r, zh)}</h3>
-        <p lang={zh ? 'en' : 'zh-CN'}>{restaurantName(r, !zh)}</p>
-        {showKind && <p>{diningLabel(listing.kind, zh)}{zh ? '餐厅' : ' restaurant'}</p>}
-        <p className="taste-listed-address"><MapPin size={15} aria-hidden="true" />{location}</p>
-        <strong data-status={item.status}><Icon size={16} aria-hidden="true" />{message}</strong>
-        {past && <p>{zh ? '含往期菜品，请确认今日供应。' : 'Includes past items. Ask what’s available today.'}</p>}
+      <div className="info">
+        <div className="venue-card-head">
+          <div className="dish-names">
+            <h2>{name}</h2>
+            {translation !== name && <small lang={zh ? 'en' : 'zh-CN'}>{translation}</small>}
+          </div>
+          {district && <span className="dish-distance-badge"><MapPin size={13} aria-hidden="true" />{district}</span>}
+        </div>
+        {address && <p className="meta venue-meta-rich"><span lang="zh-CN">{address}</span>
+          {listing.photo?.photoAddress && <span className="taste-address-note">
+            {zh ? '门牌待核实' : 'Check street number'}
+          </span>}
+        </p>}
       </div>
-      <ChevronRight size={20} aria-hidden="true" />
+      <footer>
+        <Icon size={17} aria-hidden="true" />
+        <span>{message}
+          {past && <span className="taste-unverified">{zh ? '含往期菜品，请确认今日供应。'
+            : 'Includes past items. Ask what’s available today.'}</span>}
+        </span>
+        <ChevronRight size={17} aria-hidden="true" />
+      </footer>
     </a>
-    <ListingSources listing={listing} zh={zh} />
+    <details className="taste-credits" name="taste-credits" onKeyDown={event => {
+      if (event.key === 'Escape') {
+        event.currentTarget.open = false
+        event.currentTarget.querySelector('summary')?.focus()
+      }
+    }}>
+      <summary aria-label={zh ? name + '的资料来源' : 'Sources for ' + name} title={zh ? '资料来源' : 'Sources'}>
+        <Info size={19} aria-hidden="true" />
+      </summary>
+      <ListingSources listing={listing} zh={zh} />
+    </details>
   </article>
 }
 
@@ -125,7 +160,7 @@ export function DiningDirectory({ items, scope, zh, clearCuisines, cuisines, use
           : 'See ' + count + ' other ' + (alternativeCount === 1 ? 'place' : 'places') + ' with matching dishes'}
         <ArrowDown size={15} aria-hidden="true" />
       </button>}
-      <div className="taste-listed-grid">
+      <div className="cards grid sm:grid-cols-2 lg:grid-cols-3 taste-listed-grid">
         {items.map(item => <ListedRestaurant key={item.restaurantId} item={item} zh={zh}
           cuisines={cuisines} userId={userId} showKind={kinds.length > 1} />)}
       </div>

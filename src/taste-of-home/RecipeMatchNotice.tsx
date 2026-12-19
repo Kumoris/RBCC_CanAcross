@@ -24,7 +24,7 @@ function VenueSources({ item, zh }: { item: RestaurantResult; zh: boolean }) {
       ? '公开资料收录 ' + count + ' 道菜' + (past ? '，其中 ' + past + ' 道来自往期菜单' : '') + '，供应情况以门店为准。'
       : count + (count === 1 ? ' dish' : ' dishes') + ' from public listings' +
         (past ? ', including ' + past + ' from a past menu' : '') + '. Check today’s availability.'}</p>}
-    <ListingSources listing={{ sources: [...sources.values()] }} zh={zh} />
+    <ListingSources listing={{ sources: [...sources.values()], photo: listing.photo }} zh={zh} />
   </div>
 }
 

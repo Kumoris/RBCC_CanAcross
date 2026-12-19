@@ -1,6 +1,7 @@
 import type { Catalog, Restaurant } from '../matching/types'
 import { listingFor, type DiningListing } from './dining'
 import { halalAdditions, halalBranches } from './halalDirectory'
+import { branchPhoto } from './branchPhotos'
 import { attachMenus } from './attachMenus'
 
 const chabad: Restaurant = {
@@ -10,8 +11,6 @@ const chabad: Restaurant = {
   district: 'Yuexiu', address: '广州市越秀区环市东路华侨新村和平路31号',
   openingHours: '09:00–10:00 · 18:00–22:00',
   addressVerified: true, cuisineTags: ['kosher'], venueDietType: 'regular',
-  // Decorative place setting, never a photo of an undocumented dish or branch.
-  image: new URL('./table-setting.svg', import.meta.url).href,
   evidence: 'Chabad of Guangzhou',
 }
 
@@ -56,7 +55,13 @@ export function withDiningDirectory(data: Catalog): Catalog {
     restaurants: venues.map(r => {
       const diningListing = directory.get(r.id)
       const venue = { ...r, diningListing }
-      if (diningListing?.nameEn && listingFor(venue)) venue.nameEn = diningListing.nameEn
+      if (!diningListing || !listingFor(venue)) return venue
+      if (diningListing.nameEn) venue.nameEn = diningListing.nameEn
+      const photo = branchPhoto(r.id, r.address ?? '')
+      if (photo && (!r.image || r.image === photo.src)) {
+        venue.image = photo.src
+        venue.diningListing = { ...diningListing, photo }
+      }
       return venue
     }),
   })

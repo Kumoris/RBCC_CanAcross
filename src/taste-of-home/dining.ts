@@ -3,6 +3,14 @@ import type { CertificationId, Dish, MatchingResult, Restaurant } from '../match
 export type DiningScope = { preferred: CertificationId[]; required: CertificationId[] }
 export type TasteMatches = MatchingResult & { dining?: DiningScope }
 export type DiningSource = { zh: string; en: string; url: string; menuYear?: number }
+export type BranchPhoto = {
+  src: string
+  source: DiningSource
+  position: string
+  food: boolean
+  photoAddress?: string
+}
+
 export type MenuEvidence = {
   source: DiningSource
   catalogId?: string
@@ -32,6 +40,7 @@ export type DiningListing = {
   namePart: string
   address: string
   sources: DiningSource[]
+  photo?: BranchPhoto
   service?: { zh: string; en: string }
 }
 

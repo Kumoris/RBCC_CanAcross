@@ -189,7 +189,7 @@
 
 /* A restaurant listing and a recipe match have different evidence. */
 .taste-directory { padding-block: 18px 6px; }
-.taste-directory-header, .taste-directory-header a, .taste-listed-address, .taste-listing-link strong,
+.taste-directory-header, .taste-directory-header a,
 .taste-sources, .taste-sources a, .taste-discover-link {
   display: flex;
   align-items: center;
@@ -212,52 +212,65 @@
   overflow-wrap: anywhere;
 }
 .taste-extended { color: var(--home-amber, #8a4617); margin: 3px 0; }
-.taste-listed-grid { display: grid; gap: 12px; margin-top: 15px; }
-.taste-listing {
-  display: flex;
-  flex-direction: column;
-  background: white;
-  border: 1px solid var(--home-edge);
-  border-radius: var(--home-radius);
-  overflow-wrap: anywhere;
+.taste-listing { position: relative; display: flex; min-width: 0; }
+.taste-listing-link .photo img { object-position: inherit; }
+.taste-listing-link .photo .rd-fallback ~ .taste-example { display: none; }
+.taste-listing-link .photo .rd-fallback { background: var(--home-tint); color: var(--home-olive); }
+.taste-listing-link .photo:not(:has(.rd-fallback)) .taste-no-photo { display: none; }
+.taste-no-photo {
+  position: absolute;
+  inset: calc(50% + 26px) 12px auto;
+  color: var(--home-muted);
+  font-size: 13px;
+  text-align: center;
 }
-.taste-listing:has(.taste-listing-link:hover) { border-color: #96a885; }
-.taste-listing-link {
-  display: grid;
-  flex: 1;
-  grid-template-columns: auto minmax(0, 1fr) auto;
-  align-items: start;
-  gap: 12px;
-  padding: 18px;
-  border-radius: var(--home-radius);
+@media (max-width: 767px) {
+  .discovery-main .hometown-feed .taste-listing-link h2 { font-size: 17px; }
 }
-.taste-listing-symbol {
+.taste-listing-link .meta { line-height: 1.5; }
+.taste-listing-link footer span { min-width: 0; }
+.taste-listing-link:focus-visible { border-radius: var(--home-radius); }
+.taste-sources { flex-wrap: wrap; gap: 0 17px; }
+.taste-credits {
+  position: absolute;
+  top: 6px;
+  right: 6px;
+  max-width: calc(100% - 12px);
+  color: var(--home-olive);
+}
+.taste-credits summary {
   display: grid;
   place-items: center;
-  background: var(--home-tint);
-  width: 46px;
-  height: 46px;
-  color: var(--home-olive);
+  width: 44px;
+  height: 44px;
+  margin-left: auto;
   border-radius: 50%;
-  overflow: hidden;
+  cursor: pointer;
+  list-style: none;
+  background: #fffefa;
+  background-clip: content-box;
+  padding: 5px;
 }
-.taste-listing-symbol img { width: 100%; height: 100%; object-fit: cover; }
-.taste-listing-link h3 { font-size: 18px; font-weight: 700; line-height: 1.35; }
-.taste-listing-link p { font-size: 14px; line-height: 1.45; color: var(--home-muted); margin-top: 3px; }
-.taste-listing-link .taste-listed-address { align-items: baseline; margin-top: 10px; color: #544d42; }
-.taste-listing-link svg { flex: none; }
-.taste-listing-link > svg { align-self: center; color: var(--home-olive); }
-.taste-listed-address svg { align-self: flex-start; margin-top: 3px; }
-.taste-listing-link strong {
-  margin-top: 8px;
-  font-weight: 650;
-  line-height: 1.4;
-  font-size: 14px;
-  color: var(--home-olive);
+.taste-credits summary::-webkit-details-marker { display: none; }
+.taste-credits[open] summary, .taste-credits summary:hover { color: var(--home-amber); }
+.taste-credits .taste-sources {
+  display: grid;
+  margin-right: 6px;
+  padding: 4px 14px;
+  background: #fffefa;
+  border-radius: 12px;
+  box-shadow: 0 2px 12px #24180b26;
+  overflow-wrap: anywhere;
 }
-.taste-listing-link strong[data-status="NEEDS_CONFIRMATION"] { color: #8a4b14; }
-.taste-sources { flex-wrap: wrap; gap: 0 17px; }
-.taste-listing .taste-sources { margin: 0 18px; border-top: 1px solid var(--home-edge); padding: 3px 0; }
+.taste-credits .taste-sources svg { flex: none; }
+.taste-listing-link .taste-address-note { color: var(--home-amber); font-size: 12px; }
+.taste-credits .taste-photo-note {
+  max-width: 21em;
+  font-size: 12px;
+  line-height: 1.5;
+  padding-block: 4px 8px;
+  color: var(--home-muted);
+}
 .taste-sources a { font-size: 13px; gap: 3px; }
 .taste-venue-record { margin-top: 10px; }
 .taste-venue-record .taste-sources a { margin-left: 0; font-size: 13px; min-height: 44px; }
@@ -348,18 +361,9 @@
 .taste-fair h3 { font-size: 15px; font-weight: 650; margin-bottom: 3px; }
 @media (min-width: 825px) {
   .taste-fair > div { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .taste-listed-grid:has(> :nth-child(2)) { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .taste-listing:only-child .taste-listing-symbol:has(img) { width: 192px; height: 120px; border-radius: 12px; }
-  .taste-listing:only-child .taste-listing-link { align-items: center; gap: 22px; }
 }
 @media (max-width: 599px) {
   .taste-directory { padding-top: 10px; }
+  .taste-directory-header a { font-size: 13px; }
   .taste-extended, .taste-listing-explainer, .taste-discover-link { font-size: 13px; }
-  .taste-listing-link { padding: 15px 12px 15px 14px; gap: 9px; }
-  .taste-listing-symbol { width: 35px; height: 35px; }
-  .taste-listing-symbol svg { width: 19px; }
-  .taste-listing-link h3 { font-size: 16px; }
-  .taste-listing-link p, .taste-listing-link strong, .taste-directory-header a { font-size: 13px; }
-  .taste-listing .taste-sources { margin: 0 14px; gap: 0 13px; }
-  .taste-listing .taste-sources a { font-size: 12px; }
 }
