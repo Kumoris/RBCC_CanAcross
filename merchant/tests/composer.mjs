@@ -48,7 +48,11 @@ try {
   }
   await page.goto(base)
   await stable(page)
-  assert.equal(await loc('.composer-help').innerText(),'支持文字、语音和图片录入，AI 自动整理并生成草稿。')
+  assert.equal(await loc('.composer-help').count(),0)
+  assert.equal(await input.getAttribute('placeholder'),'试试说“加一道虾饺，28元一份”')
+  assert.equal(await loc('.composer-toolbar summary').innerText(),'自动识别任务')
+  assert.equal(await submit.innerText(),'')
+  assert.equal(await submit.getAttribute('aria-label'),'生成草稿')
   assert.ok(await submit.isDisabled())
   for (const [trigger,title] of [['语音输入','语音录入'],['上传图片','拍照录入']]) {
     await button(trigger).click()
@@ -64,7 +68,7 @@ try {
   await input.press('Shift+Tab')
   assert.equal(await input.inputValue(),'')
   await input.press('Tab')
-  assert.equal(await input.inputValue(),'加一道虾饺，28 元一份')
+  assert.equal(await input.inputValue(),'加一道虾饺，28元一份')
   assert.ok(await input.evaluate(el=>el===document.activeElement&&el.selectionStart===el.value.length))
   assert.ok(await submit.isEnabled())
   await page.keyboard.press('Tab')
@@ -96,7 +100,7 @@ try {
   await input.fill('价格改为 28 元')
   await choose('添加菜品')
   assert.match(await input.getAttribute('placeholder'),/鲜虾肠粉/)
-  await choose('批量导入菜单')
+  await choose('导入菜单')
   assert.match(await input.getAttribute('placeholder'),/菜单照片/)
   assert.equal(await input.inputValue(),'价格改为 28 元')
   assert.equal(calls.length,0)
@@ -119,7 +123,7 @@ try {
   assert.deepEqual(calls.slice(3).map(c=>c.path),['/api/dish-analysis','/api/menu-analysis'])
   assert.match(await loc('.hc-list').innerText(),/18/)
   await button('返回首页').click()
-  assert.equal(await loc('.pending-summary a').innerText(),'5 项待确认')
+  assert.equal(await loc('.dashcard .count').innerText(),'5')
 
   // A deterministic final transcript, without opening a real microphone.
   await page.evaluate(()=>{
@@ -132,7 +136,7 @@ try {
       abort(){}
     }
   })
-  await choose('更新门店资料')
+  await choose('完善门店')
   assert.match(await input.getAttribute('placeholder'),/营业时间/)
   await input.fill('每天')
   await button('语音输入').click()

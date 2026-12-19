@@ -1,5 +1,5 @@
 import { WorkspaceHeader } from './WorkspaceHeader'
-import { useEffect, useRef, useState, useSyncExternalStore } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { createRoot } from 'react-dom/client'
 import { HashRouter, Navigate, Route, Routes, useNavigate, useLocation, matchPath } from 'react-router-dom'
 import { CheckCircle2, AlertTriangle } from 'lucide-react'
@@ -15,12 +15,6 @@ import { MenuImport } from './MenuImport'
 import { StoreGuide } from './StoreGuide'
 import { canLoadExample, captureStore } from './storeFlow'
 import './workspace.css'
-
-const desktopLayout = window.matchMedia('(min-width: 1024px)')
-function subscribeLayout(notify: () => void) {
-  desktopLayout.addEventListener('change', notify)
-  return () => desktopLayout.removeEventListener('change', notify)
-}
 
 function App({initial,failed}:{initial:Data;failed:boolean}) {
   const [data,showData]=useState(initial)
@@ -51,7 +45,6 @@ function App({initial,failed}:{initial:Data;failed:boolean}) {
   const existing=drafts.find(item=>item.id===id)||dishes.find(item=>item.id===id)
   const dish=existing||{...blankDish(),id}
   const combined=[...drafts,...dishes]
-  const desktop = useSyncExternalStore(subscribeLayout, () => desktopLayout.matches)
   const from=location.state?.from
   const close=(fallback:string)=>navigate(from||fallback,{replace:true})
   function notice(text:string){
@@ -87,12 +80,12 @@ function App({initial,failed}:{initial:Data;failed:boolean}) {
     setData({...seed(),lang});navigate('/');notice(t('示例已恢复','Examples restored'))
   }
   const shared={data,t,start,setData,notice}
-  return <div className={desktop ? 'desktop-workspace' : undefined}>
-    <WorkspaceHeader data={data} t={t} desktop={desktop} switchLanguage={()=>setData({...data,lang:lang==='zh'?'en':'zh'})}/>
+  return <div className="merchant-workspace">
+    <WorkspaceHeader data={data} t={t} switchLanguage={()=>setData({...data,lang:lang==='zh'?'en':'zh'})}/>
     <main className="shell" data-storage={error?"error":saving?"writing":"ready"}>
       {error&&<p role="alert" className="storage-alert"><AlertTriangle size={18}/>{t('浏览器无法保存，刷新前请检查存储空间及权限。','Local save failed. Check storage and permissions before refreshing.')}</p>}
       <Routes>
-        <Route path="/" element={<Dashboard desktop={desktop} key={chatId} {...shared} chatId={chatId}/>}/>
+        <Route path="/" element={<Dashboard key={chatId} {...shared} chatId={chatId}/>}/>
         <Route path="/review" element={<Review {...shared}/>}/>
         <Route path="/menu" element={<Menu {...shared}/>}/>
         <Route path="/settings" element={<StoreSettings {...shared} reset={reset} standalone/>}/>

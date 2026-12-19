@@ -31,9 +31,9 @@ export function Dropdown({ label, trigger, children }: { label: string; trigger?
   </details>
 }
 
-type Props = { data: Data; t: T; desktop: boolean; switchLanguage: () => void }
+type Props = { data: Data; t: T; switchLanguage: () => void }
 
-export function WorkspaceHeader({data, t, desktop, switchLanguage}: Props) {
+export function WorkspaceHeader({data, t, switchLanguage}: Props) {
   const {pathname} = useLocation()
   const {store} = data
   const name = nameOf(store, t)
@@ -47,49 +47,30 @@ export function WorkspaceHeader({data, t, desktop, switchLanguage}: Props) {
   const links = [
     ['/', House, t('首页', 'Home')],
     ['/menu', BookOpen, t('菜单', 'Menu')],
-    ['/store', Store, desktop ? storeLabel : t('我的门店', 'My store')],
+    ['/store', Store, t('我的门店', 'My store')],
   ] as const
-  const title = pathname === '/settings' ? settings : pathname === '/review' ? review
-    : links.find(([url]) => url === current)?.[2]
-  const account = <img src={media(store.input.photo || '/images/jade.webp')} alt=""/>
-  const brand = <Link className="brand" to="/">
-    <img src={media('/canacross-map.svg')} alt=""/>CanAcross{!desktop && <span>{merchant}</span>}
-  </Link>
-  const nav = <nav aria-label={t('主导航','Navigation')}>
-    {links.map(([url, Icon, label]) => <Link key={url} to={url} aria-current={current === url ? 'page' : undefined}>
-      <Icon size={20}/>{label}
-    </Link>)}
-  </nav>
-  const storeLink = <Link to="/store"><Store size={18}/>{storeLabel}</Link>
-  const settingsLink = <Link to="/settings" aria-current={current === '/settings' ? 'page' : undefined}>
-    <Settings size={20}/>{settings}
-  </Link>
+  const avatar = store.input.photo || (store.initialExample ? storefrontPhoto : '/images/jade.webp')
   return <header className="site-head"><div className="shell head-inner">
-    {desktop ? <>
-      <aside className="workspace-sidebar">
-        {brand}
-        <Dropdown label={name} trigger={<>
-          <img src={media(store.input.photo || (store.initialExample ? storefrontPhoto : '/images/jade.webp'))} alt=""/>
-          <span>{name}</span>
-        </>}>
-          {storeLink}
-          <Link to="/setup"><SquarePen size={18}/>{t('编辑门店资料', 'Edit store details')}</Link>
-        </Dropdown>
-        {nav}
-        <div className="sidebar-settings">{settingsLink}</div>
-      </aside>
-      <div className="workspace-path">{merchant}<span>/</span><strong>{title}</strong></div>
-    </> : <>{brand}{nav}</>}
+    <Link className="brand" to="/">
+      <img src={media('/canacross-map.svg')} alt=""/>CanAcross<span>{merchant}</span>
+    </Link>
+    <nav aria-label={t('主导航','Navigation')}>
+      {links.map(([url, Icon, label]) => <Link key={url} to={url} aria-current={current === url ? 'page' : undefined}>
+        <Icon size={20}/>{label}
+      </Link>)}
+    </nav>
     <div className="top-right">
       <button className="lang" aria-label={t('切换至英文','Switch to Chinese')} onClick={switchLanguage}>
         <Globe2 size={18}/>{t('EN','中文')}
       </button>
       <Link to="/review" className="notify" aria-label={review+' '+pending}><Bell size={21}/>{pending>0&&<i/>}</Link>
-      <Link to="/store" aria-label={name} className="profile">{account}{!desktop && <ChevronDown size={15}/>}</Link>
-      {desktop && <Dropdown label={t('账户菜单','Account menu')}>
-        {storeLink}
-        {settingsLink}
-      </Dropdown>}
+      <Dropdown label={t('账户菜单','Account menu')+' · '+name} trigger={<img src={media(avatar)} alt=""/>}>
+        <Link to="/store"><Store size={18}/>{storeLabel}</Link>
+        <Link to="/setup"><SquarePen size={18}/>{t('编辑门店资料', 'Edit store details')}</Link>
+        <Link to="/settings" aria-current={current === '/settings' ? 'page' : undefined}>
+          <Settings size={18}/>{settings}
+        </Link>
+      </Dropdown>
     </div>
   </div></header>
 }

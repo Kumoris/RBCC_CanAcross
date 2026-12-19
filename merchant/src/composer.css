@@ -1,131 +1,125 @@
 .hero {
-  --accent: var(--primary, #d95f02);
   position: relative;
-  isolation: isolate;
   display: flex;
   align-items: center;
-  background: white;
-  border-radius: 0 16px 16px 0;
-  color: #242424;
-  min-height: 296px;
+  min-height: clamp(300px, 22vw, 320px);
+  padding: 32px 38px;
+  border-radius: 24px;
+  background: linear-gradient(115deg, #ffebcf, #ffe1ae 58%);
 }
+/* Clip just the photograph so the task menu can extend past the banner. */
 .hero-photo {
   position: absolute;
-  z-index: -1;
-  inset: 0 0 0 36%;
-  border-radius: 16px;
-  background: url('/images/morning-dim-sum.jpg') 50% 49% / cover;
-  mask-image: linear-gradient(90deg, transparent, #0001 14%, #000 43%);
+  inset: 0 0 0 40%;
+  border-top-right-radius: inherit;
+  border-bottom-right-radius: inherit;
+  overflow: hidden;
+  background: url('/images/morning-dim-sum.jpg') center 50% / cover;
+  mask-image: linear-gradient(90deg, transparent 2%, #0003 13%, #000d 35%, black 48%);
 }
-.hero-in { width: min(58%, 680px); padding-block: 24px; }
-.pending-summary { display: flex; align-items: center; gap: 18px; margin-bottom: 20px; }
-.pending-summary h1 {
-  min-width: 0; overflow-wrap: anywhere; font-size: 32px; line-height: 1.3;
-  font-weight: 600; letter-spacing: normal;
+.hero-in { position: relative; width: min(55%, 660px); }
+.hero-in h1 {
+  margin-bottom: 20px;
+  font-size: clamp(26px, 2vw, 30px);
+  line-height: 1.3;
+  font-weight: 600;
+  letter-spacing: normal;
+  overflow-wrap: anywhere;
 }
-.pending-summary a {
-  display: inline-flex; align-items: center; flex: none; gap: 4px;
-  border-radius: 0; padding-left: 18px; border-left: 1px solid #ddd;
-  font-size: 15px; font-weight: 400; color: #666;
-}
-.pending-summary svg, .pending-summary a:hover, .composer-heading svg:not(.lucide-chevron-down) { color: var(--accent); }
 .composer {
-  display: flex; flex-direction: column; width: 100%; max-width: 680px;
-  min-height: 140px; gap: 12px; padding: 16px 20px;
-  background: white; border: 1px solid #e2e2e2; border-radius: 16px;
-  box-shadow: 0 3px 12px #2424240a, 0 1px 2px #24242404;
+  display: flex;
+  flex-direction: column;
+  min-height: 180px;
+  padding: 16px 20px;
+  gap: 12px;
+  background: var(--merchant-surface);
+  border: 1px solid #e8ded3;
+  border-radius: 18px;
+  box-shadow: 0 4px 12px #7838000a;
   transition: border-color .18s, box-shadow .18s;
 }
-.composer:focus-within { border-color: var(--accent); box-shadow: 0 0 0 3px #d95f0212; }
-.composer-heading, .composer-heading label, .composer button, .composer-toolbar {
+.composer:focus-within {
+  border-color: var(--merchant-action);
+  box-shadow: 0 0 0 3px #f57c001a;
+}
+.composer-heading, .composer button, .composer-toolbar, .composer-media, .composer-actions {
   display: flex; align-items: center; gap: 6px;
 }
-.composer-heading { justify-content: space-between; }
-.composer-heading label { font-size: 16px; font-weight: 600; gap: 8px; }
-.composer .workspace-dropdown summary {
-  padding: 3px 6px; gap: 4px; color: #666; font-size: 14px; font-weight: 400;
-}
-.composer .workspace-dropdown > div { border: 1px solid #e5e5e5; }
-.composer .workspace-dropdown button { width: 100%; padding: 8px 10px; justify-content: space-between; }
+.composer-heading { font-size: 20px; font-weight: 600; gap: 10px; }
+.composer-heading svg { color: var(--merchant-primary); }
 .composer textarea {
-  min-height: 30px; max-height: 154px; padding: 2px;
-  color: #242424; font-size: 16px; font-weight: 400; line-height: 1.6;
+  min-height: 32px; max-height: 154px; padding: 2px;
+  color: var(--merchant-text-primary); font-size: 17px; font-weight: 400; line-height: 1.6;
   background: transparent; border: 0; border-radius: 0; outline: none; resize: none;
   overflow-y: auto;
 }
-.composer textarea::placeholder { color: #858585; opacity: 1; }
+.composer textarea::placeholder { color: var(--merchant-text-muted); opacity: 1; }
 .composer-preview { position: relative; width: 70px; }
 .composer-preview img { width: 64px; height: 64px; border-radius: 8px; object-fit: cover; }
 .composer-preview button {
   position: absolute; top: -5px; right: 0; padding: 4px;
-  color: white; background: #242424; border-radius: 50%;
+  color: white; background: var(--merchant-text-primary); border-radius: 50%;
 }
-.composer-toolbar { gap: 8px; margin-left: -6px; flex-wrap: wrap; }
+.composer-toolbar {
+  justify-content: space-between; flex-wrap: wrap; margin: auto -4px -2px -6px;
+  color: #514a45; font-size: 15px;
+}
 .composer input[hidden] { display: none; }
-.composer button { font-size: 14px; font-weight: 400; }
-.composer-toolbar button { padding: 0 6px; height: 40px; color: #363636; }
-.composer-toolbar button[aria-pressed=true] { color: var(--danger); }
-.composer-toolbar button[type=button]:enabled:hover, .composer .workspace-dropdown :is(summary,button):hover {
-  background: #f5f5f5;
+.composer-media, .composer-actions { gap: 10px; }
+.composer-actions { margin-left: auto; }
+.composer-toolbar button, .composer .workspace-dropdown summary {
+  padding: 0 6px; min-height: 40px; font-weight: 400; white-space: nowrap;
 }
-.composer-toolbar .composer-cancel, .composer-toolbar button[type=submit] { margin-left: auto; }
-.composer-toolbar .composer-cancel + button { margin-left: 0; }
+.composer .workspace-dropdown summary { font-size: 14px; gap: 4px; }
+.composer .workspace-dropdown button {
+  justify-content: space-between; width: 100%; padding: 0 10px; font-size: 14px;
+}
+.composer .workspace-dropdown button[aria-pressed=true] { color: var(--merchant-primary); }
+.composer-media button[aria-pressed=true] { color: var(--danger); }
+.composer-toolbar button[type=button]:enabled:hover, .composer .workspace-dropdown summary:hover {
+  background: var(--merchant-background);
+}
 .composer-toolbar button[type=submit] {
-  background: var(--accent); color: white; border-radius: 10px; padding: 0 18px; font-weight: 500;
+  justify-content: center;
+  width: 46px; height: 46px; border-radius: 10px;
+  background: var(--merchant-action); color: white;
 }
-.composer-toolbar button[type=submit]:enabled:hover { background: #bf5000; }
-.composer-toolbar button[type=submit]:disabled { opacity: .68; }
+.composer-toolbar button[type=submit]:enabled:hover { background: #da6600; }
+.composer-toolbar button[type=submit]:disabled { opacity: .9; }
 .composer [role=alert] { font-size: 14px; color: var(--danger); }
-.composer-help { font-size: 13px; font-weight: 400; color: #737373; margin-top: 11px; }
+.composer [role=alert] button { display: inline-flex; margin-left: 6px; text-decoration: underline; }
 
-@media (max-height: 800px) {
-  .hero { min-height: 280px; }
-  .hero-in { padding-block: 17px; }
+@container workspace (max-width: 1060px) {
+  .hero { padding-inline: 26px; }
+  .hero-in { width: min(100%, max(525px, 56%)); }
+  .composer-toolbar { font-size: 14px; }
+  .composer-media, .composer-actions { gap: 6px; }
 }
-@container workspace (max-width: 940px) {
-  .hero-in { width: 60%; }
-  .pending-summary h1 { font-size: 30px; }
-  .hero-photo { left: 48%; }
-  .composer-toolbar { column-gap: 2px; }
-  .composer-toolbar button[type=submit] { padding-inline: 12px; }
-  .composer-toolbar button[type=button] { padding-inline: 4px; }
-}
-@media (max-width: 1023px) {
-  .hero { border-radius: 16px; padding-inline: 18px; }
-}
-@container workspace (max-width: 700px) {
-  .hero { padding-inline: 12px; }
-  .hero-in { width: 100%; padding-block: 18px; }
+@container workspace (max-width: 740px) {
+  .hero { padding: 22px 14px 14px; min-height: 0; border-radius: 18px; }
+  .hero-in { width: 100%; }
   .hero-photo {
-    left: 54%; bottom: auto; height: 130px;
-    mask-image: linear-gradient(to right,transparent 8%,black 90%), linear-gradient(black 40%,transparent);
+    left: 46%; bottom: auto; height: 112px; background-position: center 78%;
+    mask-image: linear-gradient(90deg, transparent 12%, black 80%), linear-gradient(black 35%, transparent);
     mask-composite: intersect;
   }
-  .pending-summary { gap: 10px; margin: 0 0 16px 3px; }
-  .pending-summary h1 { font-size: 24px; }
-  .pending-summary a { font-size: 14px; padding-left: 10px; text-shadow: 0 0 4px white; }
+  .hero-in h1 { font-size: 23px; max-width: 66%; margin-bottom: 22px; }
+  .composer { padding: 14px; border-radius: 15px; }
+  .composer-heading { font-size: 17px; gap: 8px; }
+  .composer textarea { font-size: 16px; }
+}
+@container workspace (max-width: 480px) {
+  .hero-in h1 { font-size: 21px; text-wrap: balance; }
   .composer { padding: 12px; }
-  .composer .workspace-dropdown summary { font-size: 13px; }
-  .composer-help { margin-left: 2px; }
+  .composer-toolbar { row-gap: 0; }
+  .composer-media, .composer-actions { width: 100%; }
+  .composer-actions { justify-content: space-between; }
+  .composer-actions .workspace-dropdown { margin-right: auto; }
+  .composer-actions .workspace-dropdown > div { left: 0; right: auto; }
+  .composer-toolbar button[type=submit] { width: 42px; height: 42px; }
 }
-@container workspace (max-width: 465px) {
-  .composer-heading label { font-size: 15px; gap: 5px; }
-  .composer-toolbar { gap: 0; }
-  .composer-toolbar button[type=submit] { padding-inline: 10px; }
-  :lang(en) .composer-toolbar button[type=submit] { justify-content: center; width: 100%; margin: 4px 0 0 6px; }
-  :lang(en) .composer-heading { flex-wrap: wrap; }
-  :lang(en) .composer-heading label { font-size: 14px; }
-  :lang(en) .composer .workspace-dropdown { margin-left: auto; }
-  .pending-summary h1 { font-size: 21px; }
-  .hero-photo { left: 64%; }
-  :lang(en) .hero-photo { left: 75%; }
+@container workspace (max-width: 325px) {
+  .composer-toolbar, .composer .workspace-dropdown summary { font-size: 13px; }
+  .composer-media, .composer-actions { gap: 2px; }
+  .composer-toolbar button { padding-inline: 4px; gap: 4px; }
 }
-@container workspace (max-width: 345px) {
-  .composer-toolbar button[type=submit] { width: 100%; justify-content: center; margin: 4px 0 0 6px; }
-  .composer-heading { flex-wrap: wrap; }
-  .composer .workspace-dropdown { margin-left: auto; }
-  .pending-summary { gap: 6px; }
-  :lang(en) .pending-summary h1 { font-size: 18px; }
-  .pending-summary a { padding-left: 6px; }
-}
-.composer [role=alert] button { display: inline-flex; margin-left: 6px; text-decoration: underline; }
