@@ -150,7 +150,7 @@ export function useListReview(snapshot?: TasteList) {
       window.scrollTo(0, 0)
       return
     }
-    const target = Array.from(document.querySelectorAll<HTMLAnchorElement>('.hometown-feed a.restaurant'))
+    const target = Array.from(document.querySelectorAll<HTMLElement>('.hometown-feed [data-venue]'))
       .find(link => link.dataset.venue === snapshot.restaurantId)
     target?.focus({ preventScroll: true })
     window.scrollTo(0, snapshot.scroll)

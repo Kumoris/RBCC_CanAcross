@@ -1,5 +1,6 @@
 import rules from '../data/religionFilters.json'
-import type { Catalog, Dish, Ingredient, MatchingProfile, MatchingResult, Restaurant } from '../matching/types'
+import type { Catalog, Dish, Ingredient, MatchingProfile, Restaurant } from '../matching/types'
+import type { TasteMatches } from './dining'
 
 export type GuangzhouSource = {
   restaurants: (Restaurant & { menuIds: string[] })[]
@@ -24,7 +25,7 @@ export function branchCatalog(source: GuangzhouSource): Catalog {
   return { restaurants, dishes, ingredients: source.ingredients }
 }
 
-const taboos = new Map(rules.religions.flatMap(r => r.taboos).map(t => [t.id, t]))
+export const taboos = new Map(rules.religions.flatMap(r => r.taboos).map(t => [t.id, t]))
 // Only project selected rules. No inferred requirements from identity, cuisine,
 // or home country. Keep compound/conditional checks pending when the original
 // engine has no equivalent, instead of applying a blanket exclusion.
@@ -36,8 +37,6 @@ export function tasteProfile(profile: MatchingProfile): MatchingProfile {
     const rule = taboos.get(id)
     if (rule?.ruleType === 'ingredient_exclude' && rule.excludeTags) {
       for (const tag of rule.excludeTags) restrictions.add(tag)
-    } else if (id === 'judaism_meat_dairy_separation') {
-      restrictions.add('肉类与乳制品分开')
     } else {
       restrictions.add(rule ? rule.nameZh + ' / ' + rule.nameEn : '其他饮食要求 / Other dietary requirement')
     }
@@ -45,7 +44,7 @@ export function tasteProfile(profile: MatchingProfile): MatchingProfile {
   return { ...profile, restaurantMatching: { ...r, restrictions: [...restrictions] } }
 }
 
-export type TasteResult = { result: MatchingResult; ingredients: Ingredient[]; day: string }
+export type TasteResult = { result: TasteMatches; ingredients: Ingredient[]; day: string }
 export type TasteRequest = Pick<MatchingProfile, 'restaurantMatching' | 'crossCulturalRecommendation'> & {
   completed: string[]
   day: string

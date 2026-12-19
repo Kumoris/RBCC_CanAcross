@@ -1,5 +1,5 @@
 import { useState, useSyncExternalStore, type ReactNode } from 'react'
-import { Link } from 'react-router-dom'
+import { Link, useMatch } from 'react-router-dom'
 import {
   ArrowLeft, BadgeCheck, ChevronDown, ChevronRight, Clock, Info, MapPin, Navigation,
   Phone, SlidersHorizontal, Star,
@@ -57,6 +57,10 @@ export function VenueOverview({ venue, cover, zh, locationActions }: Pick<Props,
   cover: ReactNode
 }) {
   const { location } = useUserLocation()
+  // Discover keeps the catalog's original badges. Taste shows its own
+  // branch sources instead of a prompt to check halal certification.
+  const taste = useMatch('/taste-of-home/restaurants/:restaurantId')
+  const signage = taste ? venue.signageBadges.filter(b => b.id !== 'halal_signage') : venue.signageBadges
   const title = zh ? venue.nameZh || venue.nameEn : venue.nameEn || venue.nameZh
   const translation = zh ? venue.nameEn : venue.nameZh
   // Only split an explicitly labelled branch. Parentheses can also be part of a name.
@@ -77,7 +81,7 @@ export function VenueOverview({ venue, cover, zh, locationActions }: Pick<Props,
         </div>
         <div className="venue-tags">
           {(venue.cuisineZh || venue.cuisineEn) && <span>{zh ? venue.cuisineZh : venue.cuisineEn}</span>}
-          {venue.signageBadges.map(b => <span key={b.id}><BadgeCheck size={15} />{zh ? b.zh : b.en}</span>)}
+          {signage.map(b => <span key={b.id}><BadgeCheck size={15} />{zh ? b.zh : b.en}</span>)}
           {venue.badges.map(b => <span key={b}><BadgeCheck size={15} />{b}</span>)}
         </div>
         <div className="venue-contact">

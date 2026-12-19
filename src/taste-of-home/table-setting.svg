@@ -1,0 +1,43 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 500" fill="none">
+  <defs>
+    <pattern id="linen" width="86" height="86" patternUnits="userSpaceOnUse" patternTransform="rotate(17)">
+      <path d="M0 0H86M0 0V86" stroke="#f7efe0" stroke-width="20" opacity=".48"/>
+      <path d="M17 0V86M0 17H86" stroke="#a4ad8b" stroke-width="2" opacity=".4"/>
+    </pattern>
+    <g id="stem" fill="#71854c">
+      <path d="M0 80Q26 20 112 0" stroke="#596e42" stroke-width="4" fill="none" stroke-linecap="round"/>
+      <path d="M12 60Q-1 0 41-18Q50 21 12 60M13 60Q57 22 92 56Q51 79 13 60M58 17Q58-20 94-39Q101-9 58 17M65 16Q105 1 134 30Q98 46 65 16"/>
+      <path d="M94 5Q124-36 170-21Q155 10 94 5" fill="#9da665"/>
+    </g>
+  </defs>
+  <rect width="800" height="500" fill="#dbe1c7"/>
+  <rect width="800" height="500" fill="url(#linen)"/>
+  <g transform="rotate(-9 400 250)">
+    <rect x="113" y="-70" width="565" height="670" fill="#e4b287"/>
+    <path d="M130-60V580M661-60V580" stroke="#ffdfbb" stroke-width="4" stroke-dasharray="9 6"/>
+  </g>
+  <circle cx="415" cy="267" r="197" fill="#774221" opacity=".15"/>
+  <circle cx="400" cy="250" r="195" fill="#fff9eb"/>
+  <circle cx="400" cy="250" r="182" stroke="#9b6734" stroke-width="3"/>
+  <circle cx="400" cy="250" r="152" fill="#f8eddc" stroke="#e9d9c1" stroke-width="3"/>
+  <circle cx="400" cy="250" r="146" fill="#fffaf1"/>
+  <g transform="rotate(22 400 250)">
+    <path d="M317 107H483V403H317Z" fill="#443e26" opacity=".14"/>
+    <path d="M310 101H475V394H310Z" fill="#a0ac77"/>
+    <path d="M310 101L419 101V394H310Z" fill="#788753"/>
+    <path d="M322 101V394M331 101V394M460 101V394" stroke="#d0d5ad" stroke-width="3"/>
+    <path d="M307 227H478V265H307Z" fill="#cf9243"/>
+    <path d="M307 234H478M307 257H478" stroke="#fce3a3" stroke-width="3"/>
+    <use href="#stem" transform="translate(387 151) rotate(-20) scale(.72)"/>
+    <circle cx="378" cy="227" r="12" fill="#bd5326"/>
+    <circle cx="399" cy="217" r="10" fill="#df733b"/>
+  </g>
+  <g fill="#a6753c" stroke="#a6753c" stroke-linecap="round">
+    <path d="M151 179V380M635 174V380" stroke-width="19"/>
+    <path d="M129 144C129 201 173 201 173 144" stroke-width="8"/>
+    <path d="M129 144V89M144 154V89M158 154V89M173 144V89" stroke-width="7"/>
+    <path d="M634 201C582 201 610 77 637 80Q653 81 644 200Z"/>
+  </g>
+  <use href="#stem" transform="translate(-12 119) rotate(-15) scale(1.15)"/>
+  <use href="#stem" transform="translate(805 405) rotate(175) scale(1.1)"/>
+</svg>

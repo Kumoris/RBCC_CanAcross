@@ -16,6 +16,7 @@ export type MenuRow = Pick<DishDetailRecord, 'dishId' | 'nameEn' | 'nameZh' | 's
   image?: string
   price?: string | number
   description: string
+  statusLabel?: string
   reason?: string
   select: () => void
 }
@@ -54,7 +55,7 @@ function MenuItem({ dish, zh, restricted }: { dish: MenuRow; zh: boolean; restri
         {restricted && <span className="venue-check">
           <Icon size={16} aria-hidden="true" />
           <span>
-            <b>{statusName(status, zh)}</b>
+            <b>{dish.statusLabel ?? statusName(status, zh)}</b>
             {dish.reason && ' · ' + dish.reason}
           </span>
         </span>}

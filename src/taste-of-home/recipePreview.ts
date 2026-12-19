@@ -1,5 +1,6 @@
 import type { Decision, DishResult, MatchingResult, MatchReason, RestaurantResult } from '../matching/types'
 import { reason } from '../matching/reasons'
+import { listingFor, menuEvidenceFor, recipeSource } from './dining'
 
 // Taste of Home only. Standard recipes support a preliminary ingredient match.
 // Keep the original branch checks for staff questions, separate from the
@@ -16,15 +17,19 @@ export function forStaff<T extends Decision>(row: T): T {
 
 function branchOnly(check: MatchReason) {
   if (check.status !== 'NEEDS_CONFIRMATION') return false
-  return (check.ruleId === 'INGREDIENTS_INCOMPLETE' && check.evidenceSource === 'gz_standard_recipe') ||
+  return (check.ruleId === 'INGREDIENTS_INCOMPLETE' &&
+    (check.evidenceSource === 'gz_standard_recipe' || check.evidenceSource === recipeSource)) ||
     (check.ruleType === 'cross_contact' && ['CROSS_CONTACT_FRYER', 'CROSS_CONTACT_UTENSILS',
       'CROSS_CONTACT_PREPARATION'].includes(check.ruleId))
 }
 
-function previewDish(row: DishResult): DishResult {
+function previewDish(row: DishResult, catalogVenue: boolean): DishResult {
   const { dish, pendingChecks } = row
+  const evidence = menuEvidenceFor(dish)
+  const standard = dish.ingredientEvidence === 'gz_standard_recipe' && (catalogVenue || evidence?.catalogId)
+  const referenced = evidence?.recipeUrl && dish.ingredientEvidence === recipeSource
   if (row.status !== 'NEEDS_CONFIRMATION' || row.conflicts.length ||
-      dish.ingredientEvidence !== 'gz_standard_recipe' || !dish.ingredients?.length ||
+      (!standard && !referenced) || !dish.ingredients?.length ||
       !pendingChecks.length || !pendingChecks.every(branchOnly)) return row
   const preview: DishResult & Preview = {
     ...row, status: 'MATCHED', pendingChecks: [], branchChecks: pendingChecks,
@@ -33,17 +38,18 @@ function previewDish(row: DishResult): DishResult {
 }
 
 function previewVenue(row: RestaurantResult): RestaurantResult {
-  if (row.status === 'EXCLUDED' || row.conflicts.length || row.restaurant.evidence !== 'gz_venue') return row
+  const catalogVenue = row.restaurant.evidence === 'gz_venue'
+  if (row.status === 'EXCLUDED' || row.conflicts.length || (!catalogVenue && !listingFor(row.restaurant))) return row
   // Each dish inherits the engine's branch requirements. An unknown required
   // certificate or a missing kitchen requirement still blocks every dish.
-  const dishes = row.dishes.map(previewDish)
+  const dishes = row.dishes.map(dish => previewDish(dish, catalogVenue))
   const promoted = dishes.filter(isRecipeMatch)
   if (!promoted.length) return row
   const matchedDishIds = dishes.filter(d => d.status === 'MATCHED').map(d => d.dishId)
   const pendingDishIds = dishes.filter(d => d.status === 'NEEDS_CONFIRMATION').map(d => d.dishId)
   const count = matchedDishIds.length
   const menu = reason('MENU_MATCH', 'menu', 'MATCHED', count + ' 道菜符合条件。',
-    count + ' matching dishes', { evidenceSource: 'gz_standard_recipe' })
+    count + ' matching dishes', catalogVenue ? { evidenceSource: 'gz_standard_recipe' } : {})
   // A missing or ambiguous ingredient in another dish stays with that dish.
   const checks = new Map<string, MatchReason>()
   for (const item of promoted) {
