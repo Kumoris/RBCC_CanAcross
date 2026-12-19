@@ -125,7 +125,7 @@ export function DishCheck({ match, profile, zh }: Pick<ScanProps, 'profile' | 'z
   return <section className="lens-check" data-status={noRules ? undefined : status}>
     {noRules ? <>
       <h2><Info />{zh ? '尚未设置饮食限制' : 'No dietary restrictions set'}</h2>
-      <Link to="/settings">{zh ? '设置饮食档案' : 'Set up your dietary profile'}</Link>
+      <Link to="/me">{zh ? '设置饮食档案' : 'Set up your dietary profile'}</Link>
     </> : <>
       <h2><Icon />{zh ? cn : en}</h2>
       {status === 'MATCHED' && <p>{zh ? '基于目前可用的配料信息。' : 'Based on the available ingredient information.'}</p>}

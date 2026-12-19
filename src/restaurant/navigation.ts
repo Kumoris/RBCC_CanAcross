@@ -70,10 +70,10 @@ export function useRestaurantVisit() {
 
   // Retain a changed demo selection on reload without replacing the return snapshot.
   useLayoutEffect(() => {
-    if ((detail || onCard || location.pathname === '/taste-of-home' || location.pathname === '/discover') && userId !== activeUser) {
+    if (userId !== activeUser) {
       navigate(location.pathname + location.search + location.hash, { replace: true, state: { ...location.state, tasteUser: userId } })
     }
-  }, [detail, onCard, userId, activeUser, location, navigate])
+  }, [userId, activeUser, location, navigate])
 
   useLayoutEffect(() => {
     if (detail && !location.state?.tasteUser) {
@@ -91,7 +91,7 @@ export function useRestaurantVisit() {
   }, [detail])
 
   function back() {
-    if (entry || fromDiscover || fromSearch) navigate(-1)
+    if (entry || fromDiscover || fromSearch || location.state?.fromSaved) navigate(-1)
     else navigate(catalogDetail ? '/discover#nearby' : '/taste-of-home', { replace: true, state: { tasteUser: userId } })
   }
 

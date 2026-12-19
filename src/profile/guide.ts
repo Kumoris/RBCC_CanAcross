@@ -4,7 +4,7 @@ export type Profile = ReturnType<typeof buildProfile>
 export type Answers = Profile['answers']
 export type Info = Profile['basicInfo']
 export const guideKey = 'canacross.settings.v1'
-export const blank = () => buildProfile(fallbackInfo, normalizeAnswers())
+export const blank = (info = fallbackInfo) => buildProfile(info, normalizeAnswers())
 
 // Read the completed questionnaire, not the reduced recommendation payload.
 export function fromGuide(value: unknown): Profile | null {

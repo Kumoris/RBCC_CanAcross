@@ -170,10 +170,36 @@
   .discovery-main .home-feed .card .info { padding: 12px 2px; }
 }
 
+main[data-discover] .tea-copy { padding-block: 8px; }
+main[data-discover] .tea-copy h1 {
+  color: var(--color-ink);
+  font: 700 clamp(48px, 4.5vw, 52px)/1.1 var(--font-display);
+  letter-spacing: -.02em;
+}
+main[data-discover] .tea-intro { margin-top: 10px; }
+
+@media (max-width: 1024px) {
+  main[data-discover] .tea-copy h1 { font-size: clamp(40px, 4.5vw, 44px); }
+  main[data-discover] .tea-intro { margin-block: 8px; }
+}
+@media (max-width: 900px) {
+  main[data-discover] .tea-copy { padding-block: 1.25vw; }
+}
 @media (max-width: 767px) {
-  main[data-discover] .tea-copy h1 { font-size: clamp(19px, calc(5.6vw - 2px), 26px); }
+  main[data-discover] .tea-copy h1 { font-size: clamp(32px, 5vw, 36px); }
   main[data-discover] .tea-intro { font-size: 13px; }
   main[data-discover] :is(#city-dishes-title, #nearby-title) { font-size: 20px; }
   main[data-discover] .home-feed .card h2 { font-size: 17px; }
   main[data-discover] :is(.discovery-meta, .dish-restaurant, .dish-location) { font-size: 13px; }
+}
+@media (max-width: 639px) {
+  /* Offset the extra height of the two 32px lines within the original banner. */
+  main[data-discover] .tea-copy { padding-block: clamp(4.65px, 6.44vw - 19.5px, 12.7px); }
+  main[data-discover] .tea-copy h1 { padding-right: 7px; }
+}
+@media (max-width: 374px) {
+  main[data-discover] .tea-copy h1 {
+    transform-origin: left;
+    scale: .86 1;
+  }
 }

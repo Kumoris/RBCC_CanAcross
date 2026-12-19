@@ -12,7 +12,7 @@
   display:grid; grid-template-rows:auto minmax(0,1fr) auto; overflow:hidden;
   border:0; border-radius:0; padding:0; background:#fffcf6; color:#29291f;
 }
-body:has(.ca-chat[open]) {overflow:hidden}
+body:has(main:not([hidden]) .ca-chat[open]) {overflow:hidden}
 .ca-chat > header, .ca-chat > footer, .ca-chat-thread {width:min(100%, 800px); margin-inline:auto; box-sizing:border-box}
 .ca-chat > header {position:static; display:flex; align-items:center; justify-content:flex-start; gap:8px; padding:18px 20px; border-bottom:1px solid #e3ded3}
 .ca-chat h1 {font-size:20px; font-weight:650}
@@ -75,7 +75,7 @@ body:has(.ca-chat[open]) {overflow:hidden}
   -webkit-mask-image:linear-gradient(to bottom,#000 0%,rgba(0,0,0,.55) 30%,rgba(0,0,0,.14) 62%,transparent 90%);
   mask-image:linear-gradient(to bottom,#000 0%,rgba(0,0,0,.55) 30%,rgba(0,0,0,.14) 62%,transparent 90%);
 }
-html:has(#root .ca-chat[open]) {scrollbar-gutter:auto; overflow:hidden}
+html:has(#root main:not([hidden]) .ca-chat[open]) {scrollbar-gutter:auto; overflow:hidden}
 
 .ca-result-bubble > .ca-result-toggle {
   justify-self:center; padding:0 12px; min-height:32px; border:0; border-radius:0;

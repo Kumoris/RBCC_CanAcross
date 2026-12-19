@@ -70,7 +70,12 @@ export const options = {
   },
 }
 const dictionary: Record<string, string> = Object.assign(Object.create(null), ...Object.values(options))
-export const label = (value: string, zh: boolean): string => zh ? value : dictionary[value] ?? value
+export function label(value: string, zh: boolean): string {
+  // Legacy demo flavors use catalog IDs instead of questionnaire labels.
+  if (value === 'soft') return zh ? '柔软' : 'Soft'
+  if (value === 'silky') return zh ? '丝滑' : 'Silky'
+  return zh ? value : dictionary[value] ?? value
+}
 export const countryList = countries.filter(code => /^[A-Z]{2}$/.test(code))
 const english = new Intl.DisplayNames('en', { type: 'region' })
 const chinese = new Intl.DisplayNames('zh-CN', { type: 'region' })

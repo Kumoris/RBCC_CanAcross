@@ -144,16 +144,16 @@ export function genericCard(profile: Profile): DietaryCard {
     if (labels.has(id)) continue
     allergens.delete(id)
     exclusions.delete(id)
-    notices.push(pair('部分食材暂时无法翻译，请在设置中核对。', 'Check the untranslated ingredients in Settings.'))
+    notices.push(pair('部分食材暂时无法翻译，请在饮食档案中核对。', 'Check the untranslated ingredients in your dietary profile.'))
   }
   const dietConflict = r.vegetarian === '非素食' && named.size > 0
   let conflict = dietConflict || named.size > 1
-  if (c.uncertainAllergens) notices.push(pair('部分过敏原尚未确认。请先在设置中补充。', 'Confirm any unknown allergens in Settings before showing your card.'))
+  if (c.uncertainAllergens) notices.push(pair('部分过敏原尚未确认。请先在饮食档案中补充。', 'Confirm any unknown allergens in your dietary profile before showing your card.'))
   for (const value of c.unresolvedRestrictions) {
     if (value === '不吃海鲜或部分水产') {
-      notices.push(pair('请在设置中补充需要避开的水产。', 'Specify which seafood to avoid in Settings.'))
+      notices.push(pair('请在饮食档案中补充需要避开的水产。', 'Specify which seafood to avoid in your dietary profile.'))
     } else if (value === '范围不确定，需再确认') {
-      notices.push(pair('请在设置中确认需避开的猪来源成分。', 'Check which pork derivatives to avoid in Settings.'))
+      notices.push(pair('请在饮食档案中确认需避开的猪来源成分。', 'Check which pork derivatives to avoid in your dietary profile.'))
     } else if ((value === r.porkDetails.join('、') && r.porkDetails.includes('只避开猪肉本身'))
       || permission.test(value) || identity.test(value)) {
       conflict = true
@@ -164,11 +164,11 @@ export function genericCard(profile: Profile): DietaryCard {
       originalRestrictions.add(value)
     }
   }
-  if (conflict) notices.push(pair('部分选项需要核对。请在设置中检查后再出示。', 'Review conflicting or unclear entries in Settings before showing your card.'))
+  if (conflict) notices.push(pair('部分选项需要核对。请在饮食档案中检查后再出示。', 'Review conflicting or unclear entries in your dietary profile before showing your card.'))
   if (originalAllergies.size || originalRestrictions.size) notices.push(pair(
     '部分内容保留了未翻译的原文，请在出示前核对。', 'Some items are untranslated. Check the original wording before showing your card.'))
   if (r.vegetarian === '自定义' && !r.vegAvoid.length) notices.push(pair(
-    '请在设置中补充自定义素食范围。', 'Specify your custom vegetarian exclusions in Settings.'))
+    '请在饮食档案中补充自定义素食范围。', 'Specify your custom vegetarian exclusions in your dietary profile.'))
 
   const allergyNotes: Pair[] = []
   const restrictionNotes: Pair[] = []

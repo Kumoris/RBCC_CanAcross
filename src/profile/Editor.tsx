@@ -1,12 +1,13 @@
-import { editableAllergies } from './guide'
-import { useEffect, useRef, useState } from 'react'
+import { blank, editableAllergies } from './guide'
+import { useLayoutEffect, useRef, useState } from 'react'
 import { Camera, Check, Info, X } from 'lucide-react'
 import type { FlavorPreferenceId, IntensityId, ReligionDefinition, ReligionFiltersSpec, SpicinessId } from '../api/catalogApi'
 import religionFiltersRaw from '../data/religionFilters.json'
 import { avatars, buildProfile, normalizeAnswers, sections, strings } from './document.js'
 import type { Profile } from './guide'
 import { DietaryAnalysis } from '../ai/DietaryAnalysis'
-import { countryList, countryName, label, options } from './options'
+import { countryList, countryName } from './options'
+import { AnswerChoices } from './AnswerChoices'
 
 const religionSpec = religionFiltersRaw as ReligionFiltersSpec
 
@@ -35,14 +36,13 @@ function inferRel(tabooIds: string[]): string | null {
 }
 
 export type Section = typeof sections[number]
-export type Panel = Section | 'basic' | 'reset'
+export type Panel = Exclude<Section, 'veg'> | 'basic' | 'reset'
 export const titles = (zh: boolean) => ({
   basic: zh ? '编辑个人资料' : 'Edit profile',
   diet: zh ? '饮食要求与信仰' : 'Dietary requirements & religion',
-  veg: zh ? '素食' : 'Vegetarian',
   allergy: zh ? '过敏原' : 'Allergies',
   taste: zh ? '个人偏好' : 'Preferences',
-  reset: zh ? '重置个人画像？' : 'Reset your profile?',
+  reset: zh ? '重置饮食偏好？' : 'Reset dietary preferences?',
 })
 
 async function readAvatar(file: File) {
@@ -59,7 +59,12 @@ async function readAvatar(file: File) {
   return canvas.toDataURL('image/jpeg', 0.86)
 }
 
-type Props = { panel: Panel; profile: Profile; close: () => void; save: (p: Profile | null) => void }
+type Props = {
+  panel: Panel
+  profile: Profile
+  close: () => void
+  save: (p: Profile) => void
+}
 export function Editor({ panel, profile, close, save }: Props) {
   const dialog = useRef<HTMLDialogElement>(null)
   const [info, changeInfo] = useState(profile.basicInfo)
@@ -71,7 +76,7 @@ export function Editor({ panel, profile, close, save }: Props) {
   const zh = info.language === 'zh-CN'
   const t = (en: string, cn: string) => zh ? cn : en
   const reset = panel === 'reset'
-  useEffect(() => {
+  useLayoutEffect(() => {
     const modal = dialog.current!
     modal.showModal()
     return () => modal.close()
@@ -79,36 +84,17 @@ export function Editor({ panel, profile, close, save }: Props) {
 
   function commit() {
     if (reviewing) return
-    if (reset) return save(null)
+    if (reset) return save(blank(info))
     const answers = { ...a }
     if (panel !== 'basic') answers.completed = strings([...a.completed, panel])
+    if (panel === 'diet' && a.veg) answers.completed = strings([...answers.completed, 'veg'])
     save(buildProfile(info, answers))
   }
 
-  function select(key: keyof typeof options, value: string) {
-    if (key === 'veg') {
-      set(normalizeAnswers({ ...a, veg: a.veg === value ? '' : value }))
-      return
-    }
-    const next = a[key].includes(value) ? a[key].filter(v => v !== value) : [...a[key], value]
-    set(normalizeAnswers({ ...a, [key]: next }))
-  }
+  const choices = { zh, answers: a, initial: profile.answers, set }
 
-  function picks(key: keyof typeof options, title?: string) {
-    return <fieldset className="pick-field">
-      {title && <legend>{title}</legend>}
-      <div className="pick-list">
-        {Object.keys(options[key]).map(v => {
-          const selected = key === 'veg' ? a.veg === v : a[key].includes(v)
-          return <button type="button" key={v} aria-pressed={selected} onClick={() => select(key, v)}>
-            {selected && <Check size={15} />}{label(v, zh)}
-          </button>
-        })}
-      </div>
-    </fieldset>
-  }
-
-  return <dialog className={'profile-modal' + (panel === 'diet' ? ' wide-modal' : '')} ref={dialog} aria-labelledby="edit-title" onCancel={close}
+  return <dialog className={'profile-modal' + (panel === 'diet' ? ' wide-modal' : '')} ref={dialog} aria-labelledby="edit-title"
+    aria-describedby={reset ? 'reset-description' : undefined} onCancel={close}
     onClick={e => { if (e.target === dialog.current) close() }}>
     <form onSubmit={e => { e.preventDefault(); commit() }}>
       <div className="edit-top">
@@ -224,9 +210,7 @@ export function Editor({ panel, profile, close, save }: Props) {
                 )}
               </div>
             </div>
-            {picks('avoid', t('Individual requirements', '单项饮食要求'))}
-            {a.avoid.includes('不吃猪肉') && picks('porkDetails', t('Pork ingredients', '猪来源成分'))}
-            {a.avoid.includes('不吃海鲜或部分水产') && picks('seaDetails', t('Seafood to avoid', '水产范围'))}
+            <AnswerChoices {...choices} section="diet" />
             <label className="profile-field">{t('Other requirements', '其他要求')}
               <textarea rows={2} data-custom-input="other" value={a.other}
                 placeholder={t('e.g. Please put the sauce on the side.', '如：请将酱汁单独盛放。')}
@@ -237,7 +221,7 @@ export function Editor({ panel, profile, close, save }: Props) {
           </>
         })()}
         {panel === 'allergy' && <>
-          {picks('allergy', t('Common allergens (tap again to clear)', '常见过敏原（可多选，再次点击取消）'))}
+          <AnswerChoices {...choices} section="allergy" />
           <label className="profile-field">{t('Other allergens', '其他过敏原')}
             <textarea data-custom-input="custom" value={a.customAllergy ?? ''} rows={2}
               placeholder={t('e.g. Mango, buckwheat', '如：芒果、荞麦')}
@@ -253,7 +237,7 @@ export function Editor({ panel, profile, close, save }: Props) {
             }}>{t('Clear all allergies', '全部取消选择')}</button>
           )}
         </>}
-        {panel === 'veg' && <>
+        {panel === 'diet' && <>
           <fieldset className="pick-field">
             <legend>{t('Vegetarian diet (single, tap again to clear)', '素食流派（单选，再次点击取消）')}</legend>
             <div className="pick-list">
@@ -282,8 +266,7 @@ export function Editor({ panel, profile, close, save }: Props) {
               })}
             </div>
           </fieldset>
-          {a.veg === '自定义' && picks('vegAvoid', t('Ingredients to avoid', '需要避开的成分'))}
-          {a.veg && a.veg !== '非素食' && picks('vegExtra', t('Additional requirements (optional)', '额外要求（可多选 / 取消）'))}
+          <AnswerChoices {...choices} section="veg" />
           {(a.veg || a.vegExtra.length > 0) && (
             <button type="button" className="clear-filters" onClick={() => set(normalizeAnswers({ ...a, veg: '', vegAvoid: [], vegExtra: [] }))}>
               {t('Clear vegetarian filter', '全部取消选择')}
@@ -358,22 +341,17 @@ export function Editor({ panel, profile, close, save }: Props) {
               {t('Clear all preferences', '全部取消选择')}
             </button>
           )}
-          {picks('taste')}
-          {a.taste.includes('熟悉的菜') && <>
-            {picks('familiar', t('Favourite dishes', '喜欢的菜'))}
-            <label className="profile-field">{t('Other familiar food', '其他熟悉的食物')}
-              <input value={a.customFamiliar} onChange={e => set({ ...a, customFamiliar: e.target.value })} />
-            </label>
-          </>}
-          {a.taste.includes('直接选口感/味道') && picks('flavor', t('Flavours & textures', '口感与味道'))}
+          <AnswerChoices {...choices} section="taste" />
         </>}
-        {reset && <p>{t('Clear your profile from this browser and the shared demo file. The four demo profiles will stay unchanged.',
-          '清空此浏览器和演示服务中的个人画像，保留四位演示用户。')}</p>}
+        {reset && <p id="reset-description">{t(
+          'This will clear your dietary restrictions, allergies, taste preferences and familiar cuisines.',
+          '这将清除你的饮食限制、过敏原、口味偏好和熟悉的菜系。'
+        )}</p>}
       </div>
       <div className="edit-actions">
         <button type="button" onClick={close}>{t('Cancel', '取消')}</button>
         <button className={reset ? 'danger' : ''} disabled={reading || reviewing} type="submit">
-          {reset ? t('Reset', '确认重置') : t('Save changes', '保存修改')}
+          {reset ? t('Reset preferences', '重置偏好') : t('Save changes', '保存修改')}
         </button>
       </div>
     </form>

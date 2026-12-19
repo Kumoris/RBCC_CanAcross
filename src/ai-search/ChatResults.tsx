@@ -53,7 +53,7 @@ export function ChatResults({ first, load }: {
         </div>
       </div>
     })}
-    {selected && <DishDetailSheet {...first.detail} dishId={selected.item.dishId} zh={false} browse={selected.browse}
+    {selected && <DishDetailSheet {...first.detail} dishId={selected.item.dishId} venueId={selected.item.nearestVenue?.venueId} zh={false} browse={selected.browse}
       nearbyVenueCount={selected.item.nearbyVenueCount} fallbackPhoto={selected.item.dishImage ?? undefined}
       showNearbyVenues close={() => select(undefined)} />}
     {first.total > 1 && <button className="ca-result-toggle" aria-expanded={expanded} onClick={() => setExpanded(!expanded)}>

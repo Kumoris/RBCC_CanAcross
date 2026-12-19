@@ -1,5 +1,6 @@
+import { DishHeader } from './DishHeader'
 import { useLayoutEffect, useRef } from 'react'
-import { ArrowRight, Check, Sparkles, Store, X } from 'lucide-react'
+import { ArrowRight, Check, Sparkles, Store } from 'lucide-react'
 import type { Dish, DishResult, Ingredient, MatchingCriteria, Restaurant } from '../matching/types'
 import { label } from '../profile/options'
 import { useOpenRestaurant, type TasteList } from '../restaurant/navigation'
@@ -62,10 +63,10 @@ export function DishDetails({ item, restaurant, ingredients, distanceMeters, zh,
   const place = [restaurantName(restaurant, zh), districtName(restaurant, zh), formatDistance(distanceMeters)].filter(Boolean)
   return <dialog ref={dialog} className="dish-details" aria-labelledby="dish-heading"
     onCancel={close} onClick={event => { if (event.target === dialog.current) close() }}>
+    <DishHeader zh={zh} close={close} dishId={dish.id} venueId={dish.restaurantId} />
     <div className="dish-scroll" tabIndex={0}>
       <div className="dish-hero">
         <Photo src={dish.image} food />
-        <button aria-label={zh ? '关闭' : 'Close'} onClick={close}><X size={22} /></button>
       </div>
       <div className="dish-content">
         <DishTitle dish={dish} zh={zh} id="dish-heading" />

@@ -135,7 +135,7 @@ export default function DiscoverFilters({
                 <input type="checkbox" checked={need.checked} onChange={() => onToggleNeed(need.id)} />{need.label}
               </label>)}
             </fieldset>}
-            <Link className="clear-filters" to="/settings">{zh ? '前往设置修改' : 'Edit in Settings'}</Link>
+            <Link className="clear-filters" to="/me">{zh ? '编辑饮食档案' : 'Edit dietary profile'}</Link>
             <fieldset>
               <legend>{zh ? '仅本次浏览追加' : 'Also avoid this session'}</legend>
               {extraOptions.map(id => <label key={id}>

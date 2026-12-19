@@ -59,7 +59,7 @@ async function check(base, width, height, pending = false) {
     await visible('header a[href="/search"]')
     assert.deepEqual(await labels(tabs), zh ? ['探索广州', '家乡味道'] : ['Discover Guangzhou', 'Taste of Home'])
     assert.equal(await tabs.nth(index).getAttribute('aria-pressed'), 'true')
-    assert.deepEqual(await labels(find('nav a')), zh ? ['首页', '饮食卡', '设置'] : ['Home', 'Dietary Card', 'Settings'])
+    assert.deepEqual(await labels(find('nav a')), zh ? ['首页', '扫描', '饮食卡', '我的'] : ['Home', 'Scan', 'Dietary Card', 'Me'])
     assert.deepEqual(await labels(find('nav a[aria-current=page]')), [zh ? '首页' : 'Home'])
   }
   const taste = async (zh = false) => {

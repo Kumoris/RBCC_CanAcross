@@ -1,8 +1,11 @@
 import { renderToStaticMarkup } from 'react-dom/server'
+import { MemoryRouter } from 'react-router-dom'
 import { beforeAll, describe, expect, it } from 'vitest'
 import catalog from '../../backend/catalogStore.cjs'
 import type { DishDetailResponse } from '../api/catalogApi'
 import { buildProfile, fallbackInfo, normalizeAnswers } from '../profile/document.js'
+import { SavedProvider } from '../saved/useSavedDishes'
+import { CatalogDishCard } from './CatalogDiscover'
 import DesktopDishDetails from './DesktopDishDetails'
 import { DietaryCompatibility, specificTags } from './DishDietaryDetails'
 
@@ -27,6 +30,27 @@ function preview(nearbyVenues = detail.nearbyVenues) {
 }
 
 describe('Desktop dish details', () => {
+  it('keeps the bookmark beside Close and off the dish photo', () => {
+    const html = renderToStaticMarkup(<MemoryRouter><SavedProvider userId="test">
+      <DesktopDishDetails dish={detail.dish} detail={detail}
+        openVenue={() => {}} zh={false} browse close={() => {}} error="" />
+    </SavedProvider></MemoryRouter>)
+    expect(html.match(/aria-pressed=/g)).toHaveLength(1)
+    const header = html.slice(0, html.indexOf('class="dish-viewport"'))
+    expect(header).toMatch(/class="dish-actions".*aria-label="Save dish".*aria-label="Close"/)
+    expect(header).toContain('aria-pressed="false"')
+    expect(header).toContain('title="Save dish"')
+  })
+
+  it('only offers a card shortcut in Saved dishes', () => {
+    const item = { ...detail.dish, nearbyVenueCount: 0 }
+    const card = (saved?: { check: string }) => renderToStaticMarkup(<MemoryRouter><SavedProvider userId="test">
+      <CatalogDishCard item={item} zh={false} browse open={() => {}} saved={saved} />
+    </SavedProvider></MemoryRouter>)
+    expect(card()).not.toContain('save-dish')
+    expect(card({ check: 'Needs confirmation' })).toContain('save-dish')
+  })
+
   it('can request the full ranked set while only rendering the nearest preview', async () => {
     const total = detail.servingCounts.inRadius
     expect(total).toBeGreaterThan(50)

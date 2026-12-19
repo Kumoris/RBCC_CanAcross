@@ -2,7 +2,8 @@ import { useLayoutEffect, useRef, useState } from 'react'
 import { ArrowRight, ChevronDown, Landmark, Leaf, Plus, ShieldAlert, Utensils, X } from 'lucide-react'
 import type { FlavorPreferenceId, IntensityId, ReligionDefinition, ReligionFiltersSpec, SpicinessId } from '../api/catalogApi'
 import religionFiltersRaw from '../data/religionFilters.json'
-import { standardAllergens } from '../profile/guide'
+import { standardAllergens, toGuide, type Profile } from '../profile/guide'
+import { AnswerChoices } from '../profile/AnswerChoices'
 import { label } from '../profile/options'
 import { DietaryAnalysis } from '../ai/DietaryAnalysis'
 import type { Confirmed } from '../ai/types'
@@ -39,7 +40,7 @@ const VEG_OPTS: readonly { id: string; zh: string; en: string }[] = [
 const VEG_EXTRA_OPTS: readonly string[] = ['必须是全素食餐厅', '必须是纯素餐厅', '避开葱蒜等五辛']
 
 interface Props {
-  initial: Settings
+  profile: Profile
   zh?: boolean
   onComplete: (answers: Settings) => boolean
   onCancel?: () => void
@@ -113,7 +114,10 @@ function OtherOption({ zh, inputLabel, placeholder, onAdd }: {
   )
 }
 
-export function Onboarding({ initial, zh = false, onComplete, onCancel }: Props) {
+export function Onboarding({ profile, zh = false, onComplete, onCancel }: Props) {
+  const [initial] = useState<Settings>(() => toGuide(profile).settings)
+  const [answers, setAnswers] = useState(profile.answers)
+  const choices = { zh, answers, initial: profile.answers, set: setAnswers }
   const dialog = useRef<HTMLDialogElement>(null)
   const [saveFailed, setSaveFailed] = useState(false)
   const lang = zh ? 'zh' : 'en'
@@ -147,9 +151,7 @@ export function Onboarding({ initial, zh = false, onComplete, onCancel }: Props)
   const custom = customAllergens.filter(item => item.selected).map(item => item.text).join('\n')
 
   // 3. Vegetarian
-  const [veg, setVeg] = useState<string>(() => (typeof initial.veg === 'string' ? initial.veg : ''))
-  const vegAvoid = parseStrings(initial.vegAvoid)
-  const [vegExtra, setVegExtra] = useState<string[]>(() => parseStrings(initial.vegExtra))
+  const { veg, vegExtra } = answers
 
   // 4. Taste intensity, flavours and spiciness
   const [tasteIntensity, setTasteIntensity] = useState<IntensityId | ''>(() => {
@@ -219,14 +221,13 @@ export function Onboarding({ initial, zh = false, onComplete, onCancel }: Props)
     const allergyObj = Object.fromEntries(selectedAllergens.map(item => [item, 1]))
 
     const nextDone = { ...done }
-    if (ruleCount) nextDone.diet = 'answered'
+    if (ruleCount || answers.avoid.length) nextDone.diet = 'answered'
     if (selectedAllergens.length || custom || allergyUncertain) nextDone.allergy = 'answered'
     if (veg) nextDone.veg = 'answered'
-    if (tasteIntensity || tasteFlavors.length || tasteSpiciness) nextDone.taste = 'answered'
+    if (tasteIntensity || tasteFlavors.length || tasteSpiciness || answers.taste.length) nextDone.taste = 'answered'
 
     const saved = onComplete({
-      // Preserve answers edited in Settings outside this shorter questionnaire.
-      ...initial,
+      ...toGuide({ ...profile, answers }).settings,
       done: nextDone,
       religionTaboos,
       other: otherNote,
@@ -238,9 +239,6 @@ export function Onboarding({ initial, zh = false, onComplete, onCancel }: Props)
       dietaryInterpretation,
       allergyInterpretation,
       otherSelected: Boolean(otherNote),
-      veg,
-      vegAvoid: veg === '自定义' ? vegAvoid : [],
-      vegExtra: veg && veg !== '非素食' ? vegExtra : [],
       tasteIntensity,
       tasteFlavors,
       tasteSpiciness,
@@ -275,7 +273,8 @@ export function Onboarding({ initial, zh = false, onComplete, onCancel }: Props)
               id: rel.id, text: zh ? rel.nameZh : rel.nameEn,
               selected: rel === activeReligion, toggle: () => selectSingleReligion(rel),
             }))}>
-            {expanded => (activeReligion || customRules.length > 0 || expanded) && (
+            {expanded => (activeReligion || customRules.length > 0 || expanded) && <>
+              {onCancel && expanded && <div className="onb-extra"><AnswerChoices {...choices} section="diet" /></div>}
               <details className="onb-rules" key={activeReligion?.id} open>
                 <summary>
                   {zh ? `饮食禁忌（已选 ${ruleCount} 项）` : `Dietary restrictions · ${ruleCount} selected`}
@@ -309,7 +308,7 @@ export function Onboarding({ initial, zh = false, onComplete, onCancel }: Props)
                 <OtherOption zh={zh} onAdd={addCustomRule} inputLabel={zh ? '其他饮食要求' : 'Other dietary restriction'}
                   placeholder={zh ? '如：不要香菜' : 'e.g. No cilantro'} />
               </details>
-            )}
+            </>}
           </PreferenceSection>
           <DietaryAnalysis inputType="dietary_requirements" text={otherNote} zh={zh}
             value={dietaryInterpretation} onConfirm={setDietary} onBusy={setReviewingDiet} />
@@ -338,20 +337,21 @@ export function Onboarding({ initial, zh = false, onComplete, onCancel }: Props)
 
           <PreferenceSection id="veg" title={zh ? '素食偏好' : 'Plant-based Diet'} icon={Leaf} zh={zh} limit={3}
             summary={vegExtra.map(item => label(item, zh)).join(' · ')}
-            choices={VEG_OPTS.map(opt => ({
+            choices={(onCancel ? [...VEG_OPTS, { id: '自定义', en: 'Custom', zh: '自定义' }] : VEG_OPTS).map(opt => ({
               id: opt.id, text: opt[lang], selected: veg === opt.id,
               toggle: () => {
                 const next = veg === opt.id ? '' : opt.id
-                setVeg(next)
-                if (!next) setVegExtra([])
+                setAnswers({ ...answers, veg: next, vegAvoid: next === '自定义' ? answers.vegAvoid : [], vegExtra: next ? vegExtra : [] })
               },
             }))}>
+            {veg === '自定义' && onCancel && <AnswerChoices {...choices} section="vegAvoid" />}
             <fieldset>
               <legend>{zh ? '额外要求（选填）' : 'Additional requirements (optional)'}</legend>
               <div className="onb-chips">
                 {VEG_EXTRA_OPTS.map(opt => (
                   <Chip key={opt} text={label(opt, zh)} selected={vegExtra.includes(opt)}
-                    toggle={() => toggleListItem(setVegExtra, opt)} />
+                    toggle={() => setAnswers({ ...answers, vegExtra: vegExtra.includes(opt)
+                      ? vegExtra.filter(item => item !== opt) : [...vegExtra, opt] })} />
                 ))}
               </div>
             </fieldset>
@@ -385,6 +385,7 @@ export function Onboarding({ initial, zh = false, onComplete, onCancel }: Props)
                 ))}
               </div>
             </fieldset>
+            {onCancel && <AnswerChoices {...choices} section="taste" />}
           </PreferenceSection>
         </div>
 

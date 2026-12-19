@@ -6,7 +6,7 @@ import type { TasteRequest, TasteResult } from './guangzhou'
 
 const City = createContext<TasteResult | null>(null)
 
-export function TasteLayout({ zh }: { zh: boolean }) {
+export function useTasteSnapshot(enabled: boolean) {
   const { userId, profile } = useEligibilitySession()
   const day = useGuangzhouDay()
   const { restaurantMatching, crossCulturalRecommendation, answers } = profile
@@ -18,7 +18,7 @@ export function TasteLayout({ zh }: { zh: boolean }) {
   const [snapshot, setSnapshot] = useState<{ request: string; userId: string; value: TasteResult | null }>()
   const mock = import.meta.env.VITE_CATALOG === 'mock'
   useEffect(() => {
-    if (mock) return
+    if (mock || !enabled) return
     let active = true
     const worker = new Worker(new URL('./taste.worker.ts', import.meta.url), { type: 'module' })
     function done(value: TasteResult | null) {
@@ -32,17 +32,22 @@ export function TasteLayout({ zh }: { zh: boolean }) {
       active = false
       worker.terminate()
     }
-  }, [request, userId, retry, mock])
+  }, [request, userId, retry, mock, enabled])
 
-  if (mock) return <Outlet />
   const value = snapshot?.request === request && snapshot.userId === userId ? snapshot.value : undefined
+  return { value, mock, userId, reload: () => { setSnapshot(undefined); setRetry(n => n + 1) } }
+}
+
+export function TasteLayout({ zh }: { zh: boolean }) {
+  const { value, mock, userId, reload } = useTasteSnapshot(true)
+  if (mock) return <Outlet />
   if (value) return <City.Provider value={value}><Outlet /></City.Provider>
   return <div className="home-feed taste-of-home hometown-feed">
     <HomeTabs active="taste-of-home" userId={userId} zh={zh} />
     <div className="taste-loading" role="status">
       {value === undefined ? zh ? '正在核对广州餐厅菜单…' : 'Checking Guangzhou menus…' : <>
         {zh ? '广州餐厅数据暂时无法加载。' : 'Guangzhou restaurants are unavailable.'}
-        <button onClick={() => { setSnapshot(undefined); setRetry(n => n + 1) }}>{zh ? '重试' : 'Retry'}</button>
+        <button onClick={reload}>{zh ? '重试' : 'Retry'}</button>
       </>}
     </div>
   </div>

@@ -10,7 +10,7 @@ import { generateDietaryCard } from './generateDietaryCard'
 import './dietary-card.css'
 
 type Props = { zh: boolean; profile: Profile; userId: string }
-const edit = { to: '/settings', state: { fromDietaryCard: true }, onClick: () => window.scrollTo(0, 0) }
+const edit = { to: '/me', state: { fromDietaryCard: true }, onClick: () => window.scrollTo(0, 0) }
 
 function CardBody({ profile, zh, userId, context, scope }: Props & { context?: CommunicationData; scope: string }) {
   const card = useMemo(() => generateDietaryCard(profile, context), [profile, context])
@@ -21,7 +21,7 @@ function CardBody({ profile, zh, userId, context, scope }: Props & { context?: C
       : <h2>{zh ? '创建你的饮食沟通卡' : 'Create your dietary card'}</h2>}
     {card.notices.map(({ textZh, textEn }, i) => <p key={i}>{zh ? textZh : textEn}</p>)}
     <Link className="dc-primary" {...edit} replace={!!context} state={context ? { fromRestaurant: true } : edit.state}>
-      {zh ? '前往设置' : 'Open Settings'}
+      {zh ? '查看饮食档案' : 'View dietary profile'}
     </Link>
   </div>
   return <>

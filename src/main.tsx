@@ -1,10 +1,10 @@
 import './ai-search/chat.css'
 import { LandingEntry } from './landing/LandingEntry'
-import { fromGuide, toGuide } from './profile/guide'
+import { fromGuide } from './profile/guide'
 import { Activity, lazy, StrictMode, Suspense, useEffect, useMemo, useState } from 'react'
 import { createRoot } from 'react-dom/client'
 import { BrowserRouter, Link, Navigate, NavLink, Route, Routes, useLocation, useMatch, useNavigate } from 'react-router-dom'
-import { ArrowLeft, ChevronDown, House, IdCard, ScanLine, Search, Settings } from 'lucide-react'
+import { ArrowLeft, ChevronDown, House, IdCard, ScanLine, Search, UserRound } from 'lucide-react'
 import { Results } from './Results'
 import { TasteOfHomeRoute } from './taste-of-home/TasteOfHomeRoute'
 import { TasteLayout } from './taste-of-home/TasteLayout'
@@ -14,8 +14,10 @@ import '@fontsource-variable/dm-sans'
 import '@fontsource-variable/fraunces'
 import './styles.css'
 import './welcome.css'
-import { SettingsPage, UserPicker } from './profile/Settings'
-import { useProfile } from './profile/useProfile'
+import './profile/settings.css'
+import { UserPicker } from './profile/UserPicker'
+import { SavedProvider, useSavedReturn } from './saved/useSavedDishes'
+import { useDemoProfiles, useProfile } from './profile/useProfile'
 import { effectiveProfile, myPersona } from './profile/persona'
 import { DietaryCardPage } from './dietary-card/DietaryCardPage'
 import { buildProfile } from './profile/document.js'
@@ -28,6 +30,8 @@ import { LocationProvider } from './location/LocationProvider'
 import { catalogSearchNeeds } from './search/catalogSearch'
 import { LocationButton } from './LocationButton'
 
+const Me = lazy(() => import('./profile/Me').then(m => ({ default: m.Me })))
+const MySaves = lazy(() => import('./saved/MySaves'))
 const RestaurantPage = lazy(() => import('./taste-of-home/RestaurantPage').then(m => ({ default: m.RestaurantPage })))
 const CatalogVenuePage = lazy(() => import('./taste-of-home/CatalogVenuePage').then(m => ({ default: m.CatalogVenuePage })))
 const PublishedVenue = lazy(() => import('./taste-of-home/PublishedVenue'))
@@ -40,14 +44,15 @@ function Header({ startSearch, ...props }: Parameters<typeof UserPicker>[0] & { 
   const { pathname, search: queryString } = useLocation()
   const home = /^\/(?:discover|taste-of-home)?\/?$/.test(pathname)
   const search = useMatch('/search')
-  const showProfile = home ? pathname.startsWith('/taste-of-home') : !search
+  const me = useMatch('/me')
+  const showProfile = home ? pathname.startsWith('/taste-of-home') : !search && !me
   return (
     <header inert={Boolean(search && new URLSearchParams(queryString).get('mode') === 'ai')} className={home ? 'discovery-header' : 'bg-white border-b border-line'}>
       <div className={home ? 'wrap discovery-header-content' : 'wrap header-content compact'}>
-        <Link to="/" className="brand flex items-center gap-2">
+        <a href="/" className="brand flex items-center gap-2">
           <img src="/canacross-map.svg" alt="" />
           CanAcross
-        </Link>
+        </a>
         {home && (
           <div className="ca-search-launch"><Link className="discovery-search" to="/search" state={{ fromHome: true }} onClick={startSearch}>
             <span>{zh ? '搜索菜品或餐厅…' : "Search dishes or restaurants..."}</span>
@@ -69,12 +74,12 @@ function Header({ startSearch, ...props }: Parameters<typeof UserPicker>[0] & { 
   )
 }
 
-function Greeting({ zh }: { zh: boolean }) {
+function Greeting({ zh, discover }: { zh: boolean; discover: boolean }) {
   return (
     <section className="tea-welcome" aria-labelledby="welcome-title">
       <img className="tea-photo" src="/images/guangzhou-dim-sum.webp" alt="" />
       <div className="tea-copy">
-        <h1 id="welcome-title">{zh ? '品味广州' : 'TASTE GUANGZHOU'}</h1>
+        <h1 id="welcome-title">{zh ? '品味广州' : discover ? 'Taste Guangzhou' : 'TASTE GUANGZHOU'}</h1>
         <p className="tea-intro">{zh ? '发现符合你口味和饮食要求的广州菜。' : 'Find local dishes that fit your tastes and dietary needs.'}</p>
         <LocationButton zh={zh} />
       </div>
@@ -97,30 +102,38 @@ function App({ fromWelcome }: { fromWelcome: boolean }) {
   const [editing, setEditing] = useState(false)
   const visit = useRestaurantVisit()
   const { userId, change, onCard, clearTaste } = visit
+  const onSaved = pathname === '/saved'
+  const background = useSavedReturn()
   const onDiscover = pathname === '/discover'
   const onHome = onDiscover || pathname === '/taste-of-home'
   const home = onHome || pathname === '/'
   const homeActive = home || (visit.onDetail && !visit.fromSearch)
   // Direct list and restaurant links support browsing before onboarding.
-  const [direct, setDirect] = useState(visit.onDetail || visit.fromDetails || onHome || pathname === '/scan' || pathname === '/nearby')
+  const [direct, setDirect] = useState(visit.onDetail || visit.fromDetails || onHome || ['/scan', '/nearby', '/me', '/saved', '/settings'].includes(pathname))
   useEffect(() => {
     if (state.sync !== 'loading' && !state.showGuide) setDirect(false)
     if (state.showGuide && !direct) clearTaste()
   }, [state.showGuide, state.sync, direct, clearTaste])
-  const [demoLanguage, setDemoLanguage] = useState<boolean>()
   const mine = useMemo(() => myPersona(state.profile), [state.profile])
-  const user = users.find(u => u.id === userId) ?? mine
-  const zh = user === mine && !state.showGuide ? mine.language === 'zh-CN' : demoLanguage ?? mine.language === 'zh-CN'
+  const { profiles, saveDemo } = useDemoProfiles()
+  const persona = users.find(u => u.id === userId) ?? mine
+  const profile = useMemo(() => effectiveProfile(persona, state.profile, profiles[persona.id]),
+    [persona, state.profile, profiles])
+  const user = persona === mine ? mine : { ...persona, name: profile.basicInfo.name || persona.name,
+    avatar: profile.basicInfo.avatar, homeCountry: profile.basicInfo.country }
+  function saveActive(next: typeof profile) {
+    if (user === mine) state.save(next)
+    else saveDemo(user.id, next)
+  }
+  const zh = profile.basicInfo.language === 'zh-CN'
   const picker = { user, mine, change, zh }
-  const profile = useMemo(() => effectiveProfile(user, state.profile), [user, state.profile])
   // Keep temporary filters in memory across list/detail visits, scoped to the active answers.
   const scope = JSON.stringify([userId, profile.answers])
   const search = useMemo<{ current: SearchVisit | null }>(() => ({ current: null }), [scope])
   const [session, setSession] = useState(() => ({ scope, filters: filtersFromProfile(profile) }))
   if (session.scope !== scope) setSession({ scope, filters: filtersFromProfile(profile) })
   function switchLanguage() {
-    if (user !== mine || state.showGuide) return setDemoLanguage(!zh)
-    state.save(buildProfile({ ...state.profile.basicInfo, language: zh ? 'en' : 'zh-CN' }, state.profile.answers))
+    saveActive(buildProfile({ ...profile.basicInfo, language: zh ? 'en' : 'zh-CN' }, profile.answers))
   }
   useEffect(() => { document.documentElement.lang = zh ? 'zh-CN' : 'en' }, [zh])
 
@@ -142,12 +155,12 @@ function App({ fromWelcome }: { fromWelcome: boolean }) {
     <Suspense fallback={loading}>
       <Header {...picker} startSearch={visit.startSearch} />
       {(editing || firstVisit) && <Suspense fallback={null}>
-        <Onboarding initial={toGuide(state.profile).settings} zh={zh}
+        <Onboarding profile={profile} zh={zh}
           onCancel={editing ? () => setEditing(false) : undefined}
           onComplete={settings => {
             const imported = fromGuide({ version: 1, initialized: true, settings })
             if (!imported) return false
-            state.save(buildProfile(state.profile.basicInfo, imported.answers))
+            saveActive(buildProfile(profile.basicInfo, imported.answers))
             if (entryGuide) {
               setEntryGuide(false)
               navigate('/discover', { replace: true })
@@ -156,11 +169,12 @@ function App({ fromWelcome }: { fromWelcome: boolean }) {
             return true
           }} />
       </Suspense>}
-      <main data-discover={onDiscover || undefined} className={home ? 'wrap discovery-main' : 'wrap'}>
+      <SavedProvider key={user.id} userId={user.id}>
+      <main hidden={onSaved} data-discover={onDiscover || undefined} className={home ? 'wrap discovery-main' : 'wrap'}>
         <EligibilityProvider userId={user.id} profile={activeProfile}>
           {!firstVisit && catalog === null && import.meta.env.VITE_CATALOG !== 'mock' && (pathname === '/discover' || pathname === '/search') &&
             <p role="status">{zh ? '广州目录暂不可用，当前展示模拟数据。' : 'Guangzhou catalog unavailable. Showing mock data.'}</p>}
-          {home && <Greeting zh={zh} />}
+          {home && <Greeting zh={zh} discover={onDiscover} />}
           {onDiscover && catalog?.publicMenu && !firstVisit &&
             <Link className="merchant-menu-link" to="/restaurants/GZ_M_RONGJI">
               {zh ? '榕记点心 · 查看商家实时菜单' : 'Rong Ji Dim Sum · View live menu'} →
@@ -170,7 +184,8 @@ function App({ fromWelcome }: { fromWelcome: boolean }) {
               live={{ catalog, profile, filters: session.filters, restore: visit.nearbyEntry,
                 setFilters: update => setSession(prev => ({ ...prev, filters: trackTasteChanges(prev.filters, update(prev.filters)) })) }} />
           </Activity>}
-          {!firstVisit && <Routes>
+          {!firstVisit && <Routes location={background}>
+            <Route path="/saved" element={null} />
             <Route path="/" element={<Navigate replace to="/discover" />} />
             <Route path="/nearby" element={<Navigate replace to="/discover#nearby" />} />
             <Route path="/discover" element={catalog ? <></> : catalog === undefined ? loading :
@@ -194,34 +209,42 @@ function App({ fromWelcome }: { fromWelcome: boolean }) {
                   }))
                 }}/>
             } />
-            <Route path="/restaurants/:restaurantId" element={pathname.startsWith('/restaurants/GZ_')
+            <Route path="/restaurants/:restaurantId" element={background.pathname.startsWith('/restaurants/GZ_')
               ? <CatalogVenuePage key={scope} profile={profile} zh={zh} userId={user.id} back={visit.back}
                   switchLanguage={switchLanguage} filters={detailNeeds} searchNeeds={searchNeeds} />
               : <RestaurantPage profile={profile} zh={zh}
               userId={user.id} back={visit.back} switchLanguage={switchLanguage} />} />
-            <Route path="/settings" element={<>
+            <Route path="/settings" element={<Navigate replace to="/me" state={origin} />} />
+            <Route path="/me" element={<>
               {fromCard && <button className="restaurant-return" onClick={() => navigate(-1)}>
                 <ArrowLeft size={17} />{zh ? '返回饮食卡' : 'Back to Dietary Card'}
               </button>}
               {visit.fromDetails && <button className="restaurant-return" onClick={visit.backToRestaurant}>
                 <ArrowLeft size={17} />{zh ? '返回餐厅' : 'Back to restaurant'}
               </button>}
-              <SettingsPage editGuide={() => setEditing(true)} key={userId} {...picker} state={state} setDemoLanguage={setDemoLanguage} fromCard={fromCard} />
+              <Me {...picker} profile={profile} save={saveActive} editGuide={() => setEditing(true)}
+                switchLanguage={switchLanguage} sync={state.sync} retry={state.retry} />
             </>} />
             <Route path="/search" element={catalog === undefined ? loading : <SearchPage catalog={catalog} key={scope}
               initialDietary={catalog ? session.filters : undefined} userId={userId} zh={zh} visit={search} />} />
           </Routes>}
         </EligibilityProvider>
       </main>
+      {onSaved && !firstVisit && <main className="wrap">
+        <EligibilityProvider userId={user.id} profile={profile}><MySaves /></EligibilityProvider>
+      </main>}
+      </SavedProvider>
       <nav aria-label={zh ? '主导航' : 'Main'} className="fixed inset-x-0 bottom-0 flex justify-center bg-white border-t border-line">
         <Link to="/" className={homeActive ? 'active' : undefined} aria-current={homeActive ? 'page' : undefined} onClick={() => window.scrollTo(0, 0)}>
           <House />{zh ? '首页' : 'Home'}
         </Link>
         <NavLink to="/scan" state={{ tasteUser: userId }}><ScanLine />{zh ? '扫描' : 'Scan'}</NavLink>
         <NavLink to="/dietary-card" state={{ tasteUser: userId }}><IdCard />{zh ? '饮食卡' : 'Dietary Card'}</NavLink>
-        <NavLink to="/settings" state={visit.onDetail ? { fromRestaurant: true } : onCard ? { fromDietaryCard: true } : null}>
-          <Settings />{zh ? '设置' : 'Settings'}
-        </NavLink>
+        <Link to="/me" state={{ tasteUser: user.id }}
+          className={onSaved || pathname === '/me' ? 'active' : undefined}
+          aria-current={pathname === '/me' ? 'page' : undefined} onClick={() => window.scrollTo(0, 0)}>
+          <UserRound />{zh ? '我的' : 'Me'}
+        </Link>
       </nav>
     </Suspense>
   )

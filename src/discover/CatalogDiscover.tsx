@@ -1,3 +1,4 @@
+import { SaveButton } from '../saved/useSavedDishes'
 import { useCatalogPage } from '../api/useCatalogPage'
 import { Photo } from '../restaurant/presentation'
 import { memo, useEffect, useMemo, useState } from 'react'
@@ -118,7 +119,7 @@ export const CatalogDiscover = memo(function CatalogDiscover({ userId, active, z
 
     {selectedDish && (
       <DishDetailSheet userId={userId} cuisines={cuisines}
-        dishId={selectedDish.dishId}
+        dishId={selectedDish.dishId} venueId={selectedDish.nearestVenue?.venueId}
         nearbyVenueCount={selectedDish.nearbyVenueCount}
         fallbackPhoto={selectedDish.dishImage ?? undefined}
         profile={profile}
@@ -137,7 +138,13 @@ export const CatalogDiscover = memo(function CatalogDiscover({ userId, active, z
   </>
 })
 
-type DetailsProps = { item: DishCardItem; zh: boolean; pending: boolean }
+type CardData = Pick<DishCardItem, 'dishId' | 'nameEn' | 'nameZh' | 'dishImage' | 'tasteTags' |
+  'status' | 'pendingChecks' | 'flavorBridgeNotes' | 'flavorBridgeNotesZh' | 'nearbyVenueCount'> & {
+  nearestVenue?: Pick<NonNullable<DishCardItem['nearestVenue']>, 'venueId' | 'nameEn' | 'nameZh'> | null
+  nearestVenueDistanceMeters?: number
+}
+
+type DetailsProps = { item: CardData; zh: boolean; pending: boolean }
 
 function DiscoveryDetails({ item, zh, pending }: DetailsProps) {
   const { nameZh, nameEn, tasteTags, nearestVenue } = item
@@ -170,9 +177,10 @@ function DiscoveryDetails({ item, zh, pending }: DetailsProps) {
   </>
 }
 
-export function CatalogDishCard({ item, zh, browse, open, discovery = false }: {
+export function CatalogDishCard({ item, zh, browse, open, discovery = false, saved }: {
+  saved?: { venueId?: string; price?: number; check: React.ReactNode }
   discovery?: boolean
-  item: DishCardItem; zh: boolean; browse: boolean; open: () => void
+  item: CardData; zh: boolean; browse: boolean; open: () => void
 }) {
   const pending = !browse && item.status === 'NEEDS_CONFIRMATION'
   const Details = discovery ? DiscoveryDetails : SearchDetails
@@ -181,23 +189,25 @@ export function CatalogDishCard({ item, zh, browse, open, discovery = false }: {
       className="card dish-card dish-card-clickable"
       data-status={browse ? 'BROWSE' : item.status}
       data-dish={item.dishId}
-      tabIndex={0}
-      role="button"
-      onClick={() => open()}
-      onKeyDown={e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); open() } }}
     >
+      <button className="open-dish" aria-haspopup="dialog" onClick={open}
+        aria-label={(zh ? '查看详情 · ' : 'View details · ') + (zh ? item.nameZh : item.nameEn || item.nameZh)} />
       <div className="photo">
+        {saved && <SaveButton dishId={item.dishId} venueId={saved.venueId} name={item.nameEn || item.nameZh} />}
         {item.dishImage ? (
           <img src={item.dishImage} alt={zh ? item.nameZh : item.nameEn} loading="lazy" />
         ) : <Photo food />}
       </div>
-      <Details item={item} zh={zh} pending={pending} />
+      <Details item={item} zh={zh} pending={!saved && pending} />
+      {saved?.price != null && <span className="saved-price">¥{saved.price.toFixed(2)}</span>}
+      {saved?.check}
     </article>
   )
 }
 
 function SearchDetails({ item, zh, pending }: DetailsProps) {
   const topNote = item.pendingChecks[0]
+  const distance = formatDistance(item.nearestVenueDistanceMeters, zh)
   return <>
     <div className="info">
       <div className="dish-title">
@@ -205,10 +215,10 @@ function SearchDetails({ item, zh, pending }: DetailsProps) {
           <h2>{zh ? item.nameZh : (item.nameEn || item.nameZh)}</h2>
           {item.nameEn && item.nameEn !== item.nameZh && <small>{zh ? item.nameEn : item.nameZh}</small>}
         </div>
-        <span className="dish-distance-badge">
+        {distance && <span className="dish-distance-badge">
           <MapPin size={13} aria-hidden="true" />
-          {formatDistance(item.nearestVenueDistanceMeters, zh)}
-        </span>
+          {distance}
+        </span>}
       </div>
 
       <div className="dish-attributes">
@@ -243,11 +253,11 @@ function SearchDetails({ item, zh, pending }: DetailsProps) {
     <div className="dish-restaurant">
       <Store size={15} aria-hidden="true" />
       <span className="truncate" title={item.nearestVenue?.nameZh}>
-        {zh ? item.nearestVenue?.nameZh : item.nearestVenue?.nameEn}
+        {item.nearestVenue ? zh ? item.nearestVenue.nameZh : item.nearestVenue.nameEn || item.nearestVenue.nameZh : 'Standard recipe'}
       </span>
-      <span className="dish-location">
+      {item.nearbyVenueCount > 0 && <span className="dish-location">
         {zh ? `附近 ${item.nearbyVenueCount} 店` : `${item.nearbyVenueCount} nearby`}
-      </span>
+      </span>}
     </div>
   </>
 }

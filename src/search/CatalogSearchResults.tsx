@@ -106,7 +106,7 @@ export function CatalogSearchResults({ catalog, restore, zh, userId, query, tab,
           </button>
         </div>}
       </>}
-    {selected && <DishDetailSheet userId={userId} dishId={selected.dishId} profile={profile}
+    {selected && <DishDetailSheet userId={userId} dishId={selected.dishId} venueId={selected.nearestVenue?.venueId} profile={profile}
       extras={params.dishes.extras} overrideAllergens={params.dishes.overrideAllergens}
       pausedNeeds={params.dishes.pausedNeeds} religionTabooIds={params.dishes.religionTabooIds}
       overrideVeg={params.dishes.overrideVeg} overrideVegExtra={params.dishes.overrideVegExtra}

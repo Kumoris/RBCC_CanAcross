@@ -1,3 +1,4 @@
+import { SaveVenueButton } from '../saved/useSavedDishes'
 import { useEffect, useMemo, useRef } from 'react'
 import { Link, useLocation, useParams } from 'react-router-dom'
 import { ArrowLeft, BookOpen, ChevronRight, CircleHelp, Clock, Info, Languages, MapPin, Phone, ShieldCheck, ShieldX, Store } from 'lucide-react'
@@ -44,7 +45,7 @@ function MatchSummary({ venue, result, zh, userId }: Pick<Props, 'result' | 'zh'
     {mode === 'unrestricted' && <p>{zh ? '您未设置特殊饮食限制。' : 'No dietary restrictions selected.'}</p>}
     {mode !== 'browse' && <ReasonList checks={reasons(venue, zh)} zh={zh} count={venue.matchedDishCount} />}
     <RecipeMatchNotice item={venue} zh={zh} alternative={diningTier(venue, result) === 'alternative' ? result.dining : undefined} />
-    <Link to="/settings" state={{ fromRestaurant: true }} onClick={() => window.scrollTo(0, 0)}>
+    <Link to="/me" state={{ fromRestaurant: true }} onClick={() => window.scrollTo(0, 0)}>
       {userId === 'mine' ? zh ? '修改饮食偏好' : 'Edit dietary preferences'
         : zh ? '查看演示用户偏好' : 'View demo preferences'}<ChevronRight size={16} />
     </Link>
@@ -67,7 +68,7 @@ export function RestaurantDetails({ profile, result, userId, day, zh, back, swit
   useEffect(() => { heading.current?.focus({ preventScroll: true }) }, [restaurantId])
 
   const { state } = useLocation()
-  const backText = state?.fromSearch ? zh ? '返回搜索' : 'Back to search' : state?.fromDiscover
+  const backText = state?.fromSaved ? zh ? '返回我的收藏' : 'Back to My saves' : state?.fromSearch ? zh ? '返回搜索' : 'Back to search' : state?.fromDiscover
     ? zh ? '返回探索广州' : 'Back to Discover Guangzhou'
     : zh ? '返回家乡味道' : 'Back to Taste of Home'
   const language = <button className="rd-language" onClick={switchLanguage}
@@ -96,6 +97,7 @@ export function RestaurantDetails({ profile, result, userId, day, zh, back, swit
     </div>
     <div className="rd-rail">
       <div className="rd-intro">
+        <SaveVenueButton venueId={r.id} zh={zh} />
         <div className="rd-title">
           <h1 ref={heading} tabIndex={-1}>{title}</h1>
           {r.mock && <span className="demo">Mock</span>}

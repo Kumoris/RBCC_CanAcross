@@ -1,5 +1,6 @@
+import { DishHeader } from './DishHeader'
 import { useLayoutEffect, useRef, useState, type KeyboardEvent, type ReactNode } from 'react'
-import { ArrowLeft, ArrowRight, ChevronRight, MapPin, Star, Utensils, X } from 'lucide-react'
+import { ArrowLeft, ArrowRight, ChevronRight, MapPin, Star } from 'lucide-react'
 import type { DishDetailRecord, DishDetailResponse, VenueSummary } from '../api/catalogApi'
 import { formatDistance, useUserLocation } from '../location/LocationProvider'
 import { Photo } from '../restaurant/presentation'
@@ -12,6 +13,7 @@ type VenueProps = {
 }
 type Props = VenueProps & {
   dish?: DishDetailRecord
+  venueId?: string
   detail: DishDetailResponse | null
   photo?: string
   browse: boolean
@@ -26,7 +28,9 @@ function DishOverview({ dish, zh, photo, title, listing }: { listing: boolean; d
   const score = taste.factors?.composite_score ?? taste.compositeScore
   const description = zh ? dish.flavorBridgeNotesZh || dish.flavorBridgeNotes : dish.flavorBridgeNotes
   return <section className="dish-overview">
-    <div className="dish-picture"><Photo src={photo} food /></div>
+    <div className="dish-picture">
+      <Photo src={photo} food />
+    </div>
     <div>
       <h2 id={listing ? undefined : 'rd-dish-title'}>{title}</h2>
       {translation && translation !== title && <p lang={zh ? 'en' : 'zh'}>{translation}</p>}
@@ -105,7 +109,7 @@ function cycleFocus(event: KeyboardEvent<HTMLDivElement>) {
   }
 }
 
-export default function DesktopDishDetails({ dish, detail, photo, zh, browse, openVenue, close, actionSlot, error }: Props) {
+export default function DesktopDishDetails({ dish, venueId, detail, photo, zh, browse, openVenue, close, actionSlot, error }: Props) {
   const { location } = useUserLocation()
   // Keep long lists within the current frame, but let short lists fit their content.
   const [listMaxHeight, setListMaxHeight] = useState<number>()
@@ -135,7 +139,7 @@ export default function DesktopDishDetails({ dish, detail, photo, zh, browse, op
 
   return <div className="dish-window" ref={frame} onKeyDown={cycleFocus}
     style={{ maxHeight: listing ? `min(88vh, ${listMaxHeight}px)` : undefined }}>
-    <div className="dish-top">
+    <DishHeader zh={zh} close={close} dishId={listing ? undefined : dish?.dishId} venueId={venueId}>
       {listing ? <>
         <button type="button" aria-label={zh ? '返回菜品详情' : 'Back to dish details'} onClick={() => setListMaxHeight(undefined)}>
           <ArrowLeft size={21} aria-hidden="true" />
@@ -144,13 +148,8 @@ export default function DesktopDishDetails({ dish, detail, photo, zh, browse, op
           <h2 id="rd-dish-title" ref={heading} tabIndex={-1}>{zh ? '供应这道菜的餐厅' : 'Restaurants serving this dish'}</h2>
           <p>{title}</p>
         </div>
-      </> : <div className="dish-kicker">
-        <Utensils size={17} aria-hidden="true" />{zh ? '菜品详情' : 'Dish details'}
-      </div>}
-      <button type="button" className="dish-close" autoFocus aria-label={zh ? '关闭' : 'Close'} onClick={close}>
-        <X size={21} aria-hidden="true" />
-      </button>
-    </div>
+      </> : null}
+    </DishHeader>
     <div className="dish-viewport" ref={scroll}>
       <div className="dish-summary" hidden={listing}>
         {!dish && <p id="rd-dish-title" role={error ? 'alert' : 'status'}>

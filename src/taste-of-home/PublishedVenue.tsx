@@ -1,5 +1,7 @@
+import { SaveVenueButton } from '../saved/useSavedDishes'
+import { DishActions } from '../discover/DishHeader'
 import { useEffect, useRef, useState } from 'react'
-import { ArrowLeft, Check, ChevronDown, CircleAlert, Globe2, SlidersHorizontal, Store, X } from 'lucide-react'
+import { ArrowLeft, Check, ChevronDown, CircleAlert, Globe2, SlidersHorizontal, Store } from 'lucide-react'
 import { fetchPublishedVenue, type DishDetailRecord, type PublishedVenueResponse } from '../api/catalogApi'
 import { ContextCard } from '../dietary-card/DietaryCardPage'
 import { label } from '../profile/options'
@@ -100,15 +102,15 @@ function ScopeEditor({profile,saveScope,zh,close}:{close:()=>void} & Pick<Props,
   </section>
 }
 
-function preferenceText(props:Props) {
+function preferenceText(props:Pick<Props,'zh'|'profile'>) {
   const {zh,profile:{answers}}=props
   if(!answers.avoid.includes('不吃猪肉')) return zh?'设置猪来源偏好':'Set pork preference'
   return answers.porkDetails.length ? answers.porkDetails.map(v=>label(v,zh)).join(zh?'、':', ')
     : zh?'不吃猪肉 · 范围待定':'No pork · scope undecided'
 }
 
-function MenuDialog({page,detail,dish,close,stale}:{
-  page:Props;detail:PublishedVenueResponse;dish:DishDetailRecord;close:()=>void;stale:boolean
+export function MenuDialog({page,detail,dish,close,stale}:{
+  page:Pick<Props,'zh'|'userId'|'profile'|'saveScope'>;detail:PublishedVenueResponse;dish:DishDetailRecord;close:()=>void;stale:boolean
 }) {
   const {zh,userId,profile,saveScope}=page
   const ref=useRef<HTMLDialogElement>(null)
@@ -129,7 +131,7 @@ function MenuDialog({page,detail,dish,close,stale}:{
       <header>
         <div><p>{zh?'榕记点心 · 菜品详情':'Rong Ji Dim Sum · Dish details'}</p>
           <h2 id="local-dish">{zh?dish.nameZh:dish.nameEn} <span>¥{dish.dishPriceRmb?.toFixed(2)}</span></h2></div>
-        <button type="button" aria-label={zh?'关闭':'Close'} onClick={close}><X size={22}/></button>
+        <DishActions zh={zh} close={close} dishId={dish.dishId} venueId={detail.venue.venueId} />
       </header>
       {dish.dishImage && <img className="live-dish-photo" src={dish.dishImage} alt=""/>}
       <section className="live-decision" data-result={status} aria-live="polite">
@@ -174,6 +176,7 @@ export default function PublishedVenue(props:Props) {
   return <article className="venue-desktop live-venue" data-revision={detail?.revision}>
     <div className="live-tools">
       <button onClick={back}><ArrowLeft size={18}/>{zh?'返回':'Back'}</button>
+      {venue && <SaveVenueButton venueId={venue.venueId} zh={zh} />}
       <button onClick={switchLanguage}><Globe2 size={17}/>{zh?'EN':'中文'}</button>
     </div>
     <div className="live-banner">

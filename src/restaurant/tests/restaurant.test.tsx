@@ -54,7 +54,7 @@ describe('Restaurant details route', () => {
   it('distinguishes an unanswered questionnaire from explicit unrestricted dining', () => {
     const browse = page(run({}), 'palm', true)
     expect(browse).toContain('当前仅供浏览，尚未核对您的饮食要求。')
-    expect(browse).toContain('href="/settings"')
+    expect(browse).toContain('href="/me"')
     expect(browse).not.toContain('rd-groups')
     expect(browse).not.toContain('符合条件')
     expect(page(run({ completed: ['diet'] }), 'palm')).toContain('No dietary restrictions selected.')

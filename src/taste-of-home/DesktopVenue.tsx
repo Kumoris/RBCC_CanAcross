@@ -1,3 +1,4 @@
+import { SaveVenueButton } from '../saved/useSavedDishes'
 import { useState, useSyncExternalStore, type ReactNode } from 'react'
 import { Link, useMatch } from 'react-router-dom'
 import {
@@ -32,7 +33,7 @@ type Props = Omit<CatalogVenueProps, 'switchLanguage'> & {
   onSelect: (dish: DishDetailRecord) => void
 }
 
-function VenueCover({ detail, zh }: Pick<Props, 'detail' | 'zh'>) {
+export function VenueCover({ detail, zh }: Pick<Props, 'detail' | 'zh'>) {
   const [failed, setFailed] = useState(false)
   const { coverPhoto } = detail.venue
   if (coverPhoto && !failed) return (
@@ -169,7 +170,7 @@ export function DietaryBanner({ zh, userId, restricted, labels, checks, status, 
         {restricted && <ReasonList checks={checks} zh={zh} count={count} />}
         {children}
       </div>
-      <Link to="/settings" state={{ fromRestaurant: true }} onClick={() => window.scrollTo(0, 0)}>
+      <Link to="/me" state={{ fromRestaurant: true }} onClick={() => window.scrollTo(0, 0)}>
         {userId !== 'mine' ? (zh ? '查看演示用户偏好' : 'View demo preferences')
           : restricted ? (zh ? '修改饮食偏好' : 'Edit preferences') : (zh ? '设置饮食偏好' : 'Set preferences')}
         <ChevronRight size={17} />
@@ -221,6 +222,7 @@ export function DesktopVenue(props: Props) {
   return <>
     <div className="venue-tools">
       <button type="button" onClick={back}><ArrowLeft size={19} />{zh ? '返回列表' : 'Back to list'}</button>
+      <SaveVenueButton venueId={detail.venue.venueId} zh={zh} />
       {languageButton}
     </div>
     <VenueOverview venue={detail.venue} cover={<VenueCover detail={detail} zh={zh} />} zh={zh} locationActions={locationActions} />

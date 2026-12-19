@@ -130,11 +130,7 @@
 .taste-branch-link > span { display: grid; gap: 4px; color: var(--home-muted); font-size: 13px; }
 .taste-branch-link strong { color: var(--home-ink); font-size: 16px; }
 .taste-branch-link b { color: var(--home-olive); font-weight: 600; }
-.rd-sheet-image.taste-no-image { height: 56px; }
-.rd-sheet-image.taste-no-image button { top: 8px; }
-.rd-sheet-image:has(.rd-fallback):has(+ .rd-sheet-body .taste-menu-evidence) { height: 56px; }
-.rd-sheet-image:has(+ .rd-sheet-body .taste-menu-evidence) button { top: 8px; }
-.rd-sheet-image:has(+ .rd-sheet-body .taste-menu-evidence) .rd-fallback { display: none; }
+.rd-sheet-image:has(.rd-fallback):has(+ .rd-sheet-body .taste-menu-evidence) { display: none; }
 .hometown-feed .taste-clear-cuisines, .hometown-feed .taste-loading button, .hometown-feed .taste-more {
   min-height: 44px;
   color: var(--color-teal);
