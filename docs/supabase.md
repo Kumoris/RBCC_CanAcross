@@ -72,12 +72,19 @@ SUPABASE_DB_CA_FILE=backend/data/prod-ca-2021.crt
 
 ## 首次导入或切换目录版本
 
-默认来源是 [main 的 ffb625c](https://github.com/Kumoris/RBCC_CanAcross/tree/ffb625cd237cd2db478b7badbe7f587d3550e25a)。导入使用 Git 中的文件，工作树和数据库中的个人数据均不参与目录导入。更新应用代码不会切换已部署的数据库。执行 `db:import` 前请核对目标环境与当前活动版本。
+`db:source`、`db:import` 和 `db:verify` 默认使用 [tan8leddd/catalog-search-location 的 8bb8b3f](https://github.com/Kumoris/RBCC_CanAcross/tree/8bb8b3ff8f50a81745825872da778f47c0673df8)。三个命令共用 `scripts/catalog-source.cjs` 中的 `defaultCommit`。数据库分支继续更新时，核对新版本的统计数和图片覆盖情况后，再同步更新该提交、校验值及下表。
+
+只克隆了 `main` 或本地缺少指定提交时，先获取该提交。脚本找不到提交会停止，不会改用工作区文件。更新应用代码不会切换已部署的数据库。
 
 ```sh
-git fetch origin ffb625cd237cd2db478b7badbe7f587d3550e25a
+git fetch origin 8bb8b3ff8f50a81745825872da778f47c0673df8
 npm run db:source
 npm run db:check
+```
+
+核对目标环境和活动版本。若已启用目标目录，直接运行 `npm run db:verify`。仅在首次导入或需要切换时执行以下命令。
+
+```sh
 npm run db:import
 npm run db:verify
 npm run dev:supabase
@@ -93,17 +100,17 @@ npm run dev:supabase
 
 打开 Table Editor，将 schema 切换到 `canacross`。底层表保留历史版本，查看最新目录请使用下表中的 `current_*` 视图。
 
-| 名称 | 用途 | ffb625c 导入预期 |
+| 名称 | 用途 | 8bb8b3f 导入预期 |
 | --- | --- | ---: |
-| `current_venues` | 广州餐厅 | 1,204 |
-| `current_dishes` | 标准菜品，保留未关联菜品 | 3,165 |
-| `current_venue_dishes` | 菜单关联与排序 | 15,644 |
-| `current_dishes.image_path` | 有图片映射的菜品 | 246 |
+| `current_venues` | 广州餐厅 | 1,506 |
+| `current_dishes` | 标准菜品，保留未关联菜品 | 3,086 |
+| `current_venue_dishes` | 菜单关联与排序 | 15,922 |
+| `current_dishes.image_path` | 有图片映射的菜品 | 2,389 |
 | `menus`、`published_dishes`、`published_photos` | 当前商家菜单版本、已发布菜品、上传照片 | 随发布变化 |
 
-2,425 道标准菜出现在至少一家餐厅菜单中。其余 740 条保留在标准菜谱库中。246 条图片映射中，白灼菜心（`GZ_DISH_3402`）没有关联餐厅，所以 Discover 在全广州、无饮食筛选时可展示 245 道菜。普通搜索和 Taste of Home 允许无图菜品。
+2,388 道标准菜关联了至少一家餐厅，全部有图片映射。其余 698 条保留在标准菜谱库中，其中白灼菜心（`GZ_DISH_3402`）也有图片。因此 Discover 在全广州、无饮食筛选时可展示 2,388 道菜。统计以实际记录和菜单关联为准，旧 CSV 和文件头中的数量可能不同。
 
-`documents` 保存原始头信息、清单、双语补充、规则及仓库内的示例数据。`image_paths` 保留 250 个资源路径，包含示例餐厅与人物资源。`catalog_images` 按哈希复用图片。发布菜品的自传照片独立存储，最后一条公开引用消失后删除。
+`documents` 保存原始头信息、清单、双语补充、规则及仓库内的示例数据。`image_paths` 保留 2,393 个资源路径，包含示例餐厅与人物资源。`catalog_images` 按哈希去重后，该版本引用 2,327 张图片。商家上传的菜品照片独立存储，最后一条公开引用消失后删除。
 
 ```sql
 select id, counts from canacross.releases where active;
